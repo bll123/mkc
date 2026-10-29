@@ -21,6 +21,11 @@
 extern "C" {
 #endif
 
+enum {
+  PROC_DBG_WRITE_LOCAL,
+  PROC_DBG_WRITE_NORM,
+};
+
 typedef struct mkc_foreach_t mkc_foreach_t;
 typedef struct process_t process_t;
 
@@ -50,6 +55,7 @@ int process_stmt_debug (process_t *process, value_t *value, value_t *subvalue);
 void process_stmt_executable (process_t *process, value_t *valnm);
 void process_stmt_function_call (process_t *process, value_t *valparams, value_t *valfuncargs);
 void process_stmt_function_call_finish (process_t *process);
+void process_stmt_library (process_t *process, value_t *valnm);
 void process_stmt_loadcache (process_t *process, value_t *valvers);
 void process_stmt_loadcache_post (process_t *process);
 void process_stmt_mark (process_t *process, value_t *vala, value_t *valb);
@@ -66,10 +72,9 @@ void process_attr_compiler (process_t *process, value_t *name);
 void process_attr_header (process_t *process, value_t *value);
 void process_attr_link_flags (process_t *process, value_t *value);
 void process_attr_lib_flags (process_t *process, value_t *value);
-void process_attr_path (process_t *process, value_t *path);
 void process_attr_replace (process_t *process, value_t *str, value_t *name);
-void process_attr_command (process_t *process, value_t *str);
-void process_attr_source (process_t *process, value_t *value);
+void process_attr_list_set (process_t *process, value_t *str, astnode_token_t asttype);
+void process_attr_list_combine (process_t *process, value_t *value, astnode_token_t asttype);
 
 int32_t process_check (process_t *process, value_t *valtype, astnode_token_t asttype);
 int32_t process_check_flag (process_t *process, value_t *valflag, int addchk, astnode_token_t asttype);
@@ -78,7 +83,7 @@ int32_t process_chk_shell_extract (process_t *process, value_t *valpath);
 
 void process_local_set (process_t *process, value_t *nmval, value_t *argval);
 int32_t process_get_loop_limit (process_t *process);
-void process_save_cache (process_t *process, const char *outfile, value_write_t flag);
+void process_save_cache (process_t *process, const char *outfile, value_write_t flag, int dbgflag);
 bool process_profile_is_current (process_t *process, value_t *valnm);
 
 #if defined (__cplusplus) || defined (c_plusplus)

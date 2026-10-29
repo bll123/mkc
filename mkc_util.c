@@ -25,9 +25,9 @@ mkc_flag_is_libloc (mkc_compiler_id_t compid, const char *str)
     str += len;
   }
 
-  len = compiler_get_flag_len (compid, MKC_COMP_FLAG_LIBPATH);
+  len = compiler_get_flag_len (compid, MKC_COMP_FLAG_LIB_SRCH_PATH);
   if (strncmp (str,
-      compiler_get_flag (compid, MKC_COMP_FLAG_LIBPATH), len) == 0) {
+      compiler_get_flag (compid, MKC_COMP_FLAG_LIB_SRCH_PATH), len) == 0) {
     return true;
   }
 

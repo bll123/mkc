@@ -282,7 +282,8 @@ ast_start (astmain_t *astmain)
   astmain->rdepth = 0;
   astmain->nodecount = 0;
   ast_process (astmain, astmain->mainnode, &ifcond, &stmtcontrol, &funcret, 0);
-  process_save_cache (astmain->process, NULL, MKC_VAL_WRITE_NO_TS);
+  process_save_cache (astmain->process, NULL,
+      MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
   return mkc_error_value (astmain->mkcerr);
 }
 
@@ -1204,7 +1205,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     /* statements */
 
     case MKC_T_STMT_AUTOBUILD: {
-      process_save_cache (astmain->process, NULL, MKC_VAL_WRITE_NO_TS);
+      process_save_cache (astmain->process, NULL,
+          MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
       process_stmt_autobuild (astmain->process);
       break;
     }
@@ -1216,7 +1218,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_save_cache (astmain->process, NULL, MKC_VAL_WRITE_NO_TS);
+      process_save_cache (astmain->process, NULL,
+          MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
       process_stmt_build (astmain->process, val);
       break;
     }
@@ -1312,7 +1315,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_STMT_EXECUTABLE: {
       value_t   *valnm;
 
-      context_push (astmain->context, MKC_CONTEXT_EXECUTABLE, astmain->mkcerr);
+      context_push (astmain->context, MKC_CONTEXT_TARGET, astmain->mkcerr);
       ast_process (astmain, astnode->stmt_val_stmtblock.stmtblock,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);
@@ -1453,6 +1456,19 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
         ast_process (astmain, astnode->stmt_if.elseblock,
             &ifstmtcond, stmtcontrol, funcret, depth + 1);
       }
+      break;
+    }
+
+    case MKC_T_STMT_LIBRARY: {
+      value_t   *valnm;
+
+      context_push (astmain->context, MKC_CONTEXT_TARGET, astmain->mkcerr);
+      ast_process (astmain, astnode->stmt_val_stmtblock.stmtblock,
+          ifcond, stmtcontrol, funcret, depth + 1);
+      context_pop (astmain->context);
+
+      valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+      process_stmt_library (astmain->process, valnm);
       break;
     }
 
@@ -1625,7 +1641,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_ATTR_COMP_FLAGS:
     case MKC_T_ATTR_LINK_FLAGS:
     case MKC_T_ATTR_LIBRARIES:
-    case MKC_T_ATTR_RUN_COMMAND:
+    case MKC_T_ATTR_OBJECTS:
+    case MKC_T_ATTR_COMMAND:
     case MKC_T_ATTR_SOURCE: {
       value_t   *val;
 
@@ -1651,12 +1668,13 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
           process_attr_lib_flags (astmain->process, val);
           break;
         }
-        case MKC_T_ATTR_RUN_COMMAND: {
-          process_attr_command (astmain->process, val);
+        case MKC_T_ATTR_OBJECTS:
+        case MKC_T_ATTR_SOURCE: {
+          process_attr_list_combine (astmain->process, val, astnode->asttype);
           break;
         }
-        case MKC_T_ATTR_SOURCE: {
-          process_attr_source (astmain->process, val);
+        case MKC_T_ATTR_COMMAND: {
+          process_attr_list_set (astmain->process, val, astnode->asttype);
           break;
         }
       }
@@ -1675,6 +1693,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     }
 
     case MKC_T_ATTR_DEFINE_ZERO:
+    case MKC_T_ATTR_LIBRARY_RUNPATH:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_MATCH:
@@ -1730,13 +1749,13 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     }
 
     case MKC_T_ATTR_PATH: {
-      value_t   *path;
+      value_t   *str;
 
-      path = ast_get_value (astmain, astnode->attribute.name);
+      str = ast_get_value (astmain, astnode->attribute.name);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_attr_path (astmain->process, path);
+      process_attr_list_set (astmain->process, str, astnode->asttype);
       break;
     }
 

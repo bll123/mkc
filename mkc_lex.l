@@ -87,7 +87,7 @@ SINGLE_QUOTE          [']
 COMMENT               ("//"|"#")[^\r\n]*[\r\n]
 WHITESPACE            [ \t\r\n]|{COMMENT}
 
-%s RUN_COMMAND
+%s COMMAND
 
 %%
 
@@ -162,9 +162,10 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".create_file"                { return T_STMT_CREATE_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
+".include"                    { return T_STMT_INCLUDE; }
+".library"                    { return T_STMT_LIBRARY; }
 ".load_cache"                 { return T_STMT_LOADCACHE; }
 ".mark"                       { return T_STMT_MARK_VAR; }
-".include"                    { return T_STMT_INCLUDE; }
 ".mkcdebug"                   { return T_STMT_DEBUG; }
 ".project"                    { return T_STMT_PROJECT; }
 
@@ -198,12 +199,14 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".method"                   { return T_ATTR_METHOD; }
 ".name"                     { return T_ATTR_NAME; }
 ".negate"                   { return T_ATTR_NEGATE; }
+".objects"                  { return T_ATTR_OBJECTS; }
 ".output"                   { return T_ATTR_OUTPUT; }
 ".path"                     { return T_ATTR_PATH; }
 ".replace"                  { return T_ATTR_REPLACE; }
+".runpath"                  { return T_ATTR_LIBRARY_RUNPATH; }
 ".command" {
-    BEGIN(RUN_COMMAND);
-    return T_ATTR_RUN_COMMAND;
+    BEGIN(COMMAND);
+    return T_ATTR_COMMAND;
   }
 ".on_success"               { return T_ATTR_SUCCESS; }
 ".vcontext"                 { return T_ATTR_VCONTEXT; }
@@ -264,7 +267,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 
 ({WHITESPACE})+   { }
 
-<RUN_COMMAND>{
+<COMMAND>{
   [^$;({ \t\r\n][^;)} \t\r\n]* {
     yylval->sval = strdup (yytext);
     return T_VAL_UNASSOC_STRING;

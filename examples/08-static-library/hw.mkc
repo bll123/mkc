@@ -1,0 +1,17 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+}
+
+.library world {
+  .method static;
+  .source world.c;
+}
+
+.executable hw {
+  .source hw.c;
+  .library_flags '-L.' '-lworld';
+}
+
+.auto_build;

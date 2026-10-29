@@ -48,6 +48,10 @@ chk900() {
 }
 
 for e in examples/*; do
+  if [ -f ${e}/disable.txt ]; then
+    continue
+  fi
+
   cd ${e}
 
   enm=`basename ${e}`

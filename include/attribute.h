@@ -17,6 +17,7 @@ extern "C" {
 
 typedef enum {
   MKC_ATTR_INPUT,
+  MKC_ATTR_LIB_RUNPATH,
   MKC_ATTR_LIB_VERSION,
   MKC_ATTR_MATCH,
   MKC_ATTR_METHOD,
@@ -36,6 +37,7 @@ typedef struct mkc_attribute_t {
   list_t            * pathlist;
   list_t            * replacelist;
   list_t            * sourcelist;
+  list_t            * objectlist;
   list_t            * commandlist;
   mkc_compiler_t    currcompiler;
   mkc_compiler_id_t compid;

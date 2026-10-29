@@ -108,8 +108,8 @@ target_free (target_t *target)
 
 MKC_NODISCARD
 chararr_t *
-target_get_flags (target_t *target, const char *flagname,
-    chararr_t *include_paths)
+target_get_flags (target_t *target, comp_flag_t compflag,
+    const char *flagname, chararr_t *include_paths)
 {
   scopedvar_t     * sv;
   sv_iter_t       * sviter = NULL;
@@ -129,6 +129,7 @@ target_get_flags (target_t *target, const char *flagname,
     value_t     * value = NULL;
     sv_type_t   svtype;
 
+fprintf (stderr, "gf: chk-profile: %s flag: %s\n", profnm, flagname);
     if (mkc_error_chk_err (target->mkcerr)) {
       break;
     }
@@ -138,8 +139,13 @@ target_get_flags (target_t *target, const char *flagname,
     if (value == NULL || value->vtype != MKC_VT_LIST) {
       continue;
     }
+{
+char tmp [2000];
+value_to_str (value, tmp, sizeof (tmp), 0, MKC_VAL_WRITE_ALL);
+fprintf (stderr, "    %s\n", tmp);
+}
 
-    target_append_flags (target, COMP_COMPFLAGS, value, flags, include_paths);
+    target_append_flags (target, compflag, value, flags, include_paths);
   }
   sv_iter_finish (sviter);
   chararr_append (flags, NULL);
@@ -620,7 +626,7 @@ target_object_source (target_t *target, const char *objpath,
     chararr_t   * compflags;
 
     mkc_message (MKC_V_INFO, "getting dependencies for %s\n", objpath);
-    compflags = target_get_flags (target, MKC_C_COMPFLAGS, NULL);
+    compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
     target_get_dependencies (target,
         target->attr->currcompiler, objpath, srcname, tgtflags, compflags,
         SV_T_BUILD_DATA);
@@ -730,9 +736,9 @@ target_build (target_t *target, list_t *blist)
   dep = tmppath_get (target->tmppath);
   *dep = '\0';
 
-  compflags = target_get_flags (target, MKC_C_COMPFLAGS, NULL);
-  linkflags = target_get_flags (target, MKC_C_LINKFLAGS, NULL);
-  libs = target_get_flags (target, MKC_C_LIBS, NULL);
+  compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
+  linkflags = target_get_flags (target, COMP_LINKFLAGS, MKC_C_LINKFLAGS, NULL);
+  libs = target_get_flags (target, COMP_LIBS, MKC_C_LIBS, NULL);
 
   toposort_iter_start (topo);
   while ((builditem = toposort_iter_next_reverse (topo)) != NULL) {

@@ -1,0 +1,16 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+}
+
+.object world {
+  .source world.c;
+}
+
+.executable hw {
+  .source hw.c;
+  .object world;
+}
+
+.auto_build;

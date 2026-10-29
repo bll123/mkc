@@ -1634,14 +1634,12 @@ sv_create (scopedvar_t *sv, sv_type_t svtype,
       }
     }
 
-    if (svtype == SV_T_LOCAL) {
-      snprintf (tbuff, sizeof (tbuff), "%s-%" PRId32, name, sv->local_id);
-    } else {
-      stpecpy (tbuff, tbuff + sizeof (tbuff), name);
-    }
+    snprintf (tbuff, sizeof (tbuff), "%s-%" PRId32, name, sv->local_id);
     svprof = sv_create_profile (sv, svtype, tbuff);
+fprintf (stderr, "sv: create local: %s\n", tbuff);
   } else {
     svprof = sv_create_profile (sv, svtype, name);
+fprintf (stderr, "sv: create %s: %s\n", svtypenames [svtype], name);
   }
 
   return svprof;

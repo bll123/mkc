@@ -1,0 +1,19 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+}
+
+.library world {
+  .method shared;
+  .source world.c;
+  .runpath origin;
+.mkcdebug savecache 'hw-lib';
+}
+
+.executable hw {
+  .source hw.c;
+  .libraries 'world';
+}
+
+.auto_build;

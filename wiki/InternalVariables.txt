@@ -35,7 +35,7 @@ system types.
 * Windows Variants
     * MKC_SYS_ID_CYGWIN (not supported at this time)
     * MKC_SYS_ID_MSYS2
-* BSD Flavors
+* BSD Variants
     * MKC_SYS_ID_DRAGONFLYBSD
     * MKC_SYS_ID_FREEBSD
     * MKC_SYS_ID_NETBSD
@@ -82,14 +82,15 @@ The compiler identification.
 
   Name|Type|Notes
   ----|----|-----
-  MKC_EXECUTABLE_EXTENSION|string|
+  MKC_EXTENSION_EXECUTABLE|string|
+  MKC_EXTENSION_LIBRARY_SHARED|string|
+  MKC_EXTENSION_LIBRARY_STATIC|string|
+  MKC_EXTENSION_OBJECT|string|
   MKC_I_VARIADIC_MACRO|boolean|internal
-  MKC_OBJECT_EXTENSION|string|
   MKC_PATH|list|from the environment
   MKC_PATH_PKGCONF|string|path to pkgconf
   MKC_PATH_PKG_CONFIG|string|path to pkg-config
   MKC_PROFILE_NAME|string|
   MKC_PROJECT_NAME|string|
-  MKC_SHARED_LIBRARY_EXTENSION|string|
 
 [Wiki Home](Home)
