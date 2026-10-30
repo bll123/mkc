@@ -60,6 +60,7 @@ void process_stmt_loadcache (process_t *process, value_t *valvers);
 void process_stmt_loadcache_post (process_t *process);
 void process_stmt_mark (process_t *process, value_t *vala, value_t *valb);
 void process_stmt_print (process_t *process, value_t *value, int depth);
+void process_stmt_object (process_t *process, value_t *valnm);
 void process_stmt_profile (process_t *process, value_t *valnm);
 void process_stmt_profile_post (process_t *process);
 void process_stmt_project (process_t *process, value_t *valnm);

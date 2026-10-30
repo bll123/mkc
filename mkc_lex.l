@@ -167,6 +167,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".load_cache"                 { return T_STMT_LOADCACHE; }
 ".mark"                       { return T_STMT_MARK_VAR; }
 ".mkcdebug"                   { return T_STMT_DEBUG; }
+".object"                     { return T_STMT_OBJECT; }
 ".project"                    { return T_STMT_PROJECT; }
 
 ".check_arg_count"          { return T_CHK_ARG_COUNT; }

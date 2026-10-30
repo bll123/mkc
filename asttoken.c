@@ -100,6 +100,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_STMT_LIBRARY] = "stmt_library",
   [MKC_T_STMT_LOADCACHE] = "stmt_load_cache",
   [MKC_T_STMT_MARK_VAR] = "stmt_mark_var",
+  [MKC_T_STMT_OBJECT] = "stmt_object",
   [MKC_T_STMT_PRINT] = "stmt_print",
   [MKC_T_STMT_PROFILE] = "stmt_profile",
   [MKC_T_STMT_PROJECT] = "stmt_project",

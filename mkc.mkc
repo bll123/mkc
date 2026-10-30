@@ -159,7 +159,6 @@
 .check_compile_flag '-pedantic-errors';
 .check_compile_flag '-Wall';
 .check_compile_flag '-Wextra';
-.check_compile_flag '-Wno-unused-parameter' { .negate; }
 .check_compile_flag '-Wdeprecated-declarations';
 .check_compile_flag '-Wformat';
 .if (${MKC_COMP_ID_CLANG}) {

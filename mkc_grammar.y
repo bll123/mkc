@@ -147,6 +147,7 @@
 %token T_STMT_LIBRARY         ".library"
 %token T_STMT_LOADCACHE       ".load_cache"
 %token T_STMT_MARK_VAR        ".mark"
+%token T_STMT_OBJECT          ".object"
 %token T_STMT_PROJECT         ".project"
 
 // commands
@@ -240,7 +241,8 @@
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards
 %type <astnode> stmt_configure stmt_create_file stmt_executable stmt_library
-%type <astnode> stmt_mark_var stmt_print stmt_profile stmt_project stmt_set
+%type <astnode> stmt_mark_var stmt_object
+%type <astnode> stmt_print stmt_profile stmt_project stmt_set
 // other statements
 %type <astnode> directive stmt_loadcache
 // checks
@@ -364,6 +366,10 @@ stmt[v]:
       $v = $a;
     }
   | stmt_mark_var[a]
+    {
+      $v = $a;
+    }
+  | stmt_object[a]
     {
       $v = $a;
     }
@@ -815,6 +821,14 @@ stmt_mark_var[v]:
     T_STMT_MARK_VAR varname[a] varname[b] T_SEMICOLON
     {
       $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_MARK_VAR,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_object[v]:
+    T_STMT_OBJECT varname[a] stmtblock[b]
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_OBJECT,
           yylloc.first_line, yylloc.first_column);
     }
   ;

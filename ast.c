@@ -1509,6 +1509,19 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_OBJECT: {
+      value_t   *valnm;
+
+      context_push (astmain->context, MKC_CONTEXT_TARGET, astmain->mkcerr);
+      ast_process (astmain, astnode->stmt_val_stmtblock.stmtblock,
+          ifcond, stmtcontrol, funcret, depth + 1);
+      context_pop (astmain->context);
+
+      valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+      process_stmt_object (astmain->process, valnm);
+      break;
+    }
+
     case MKC_T_STMT_PROFILE: {
       value_t   *valnm;
 

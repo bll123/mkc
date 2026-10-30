@@ -10,7 +10,7 @@
 
 .executable hw {
   .source hw.c;
-  .object world;
+  .objects 'world';
 }
 
 .auto_build;
