@@ -17,6 +17,7 @@
 #include "fileop.h"
 #include "mkc_log.h"
 #include "strutil.h"
+#include "tmutil.h"
 
 typedef struct mkc_log_t {
   FILE        * fh;
@@ -27,6 +28,7 @@ typedef struct mkc_log_t {
 } mkc_log_t;
 
 static log_verbose_t gmkcverbose = MKC_V_STATS;
+static bool gmkcvtimestamps = false;
 
 MKC_NODISCARD
 mkc_log_t *
@@ -44,6 +46,7 @@ mkc_log_init (mkc_error_t *mkcerr)
   log->fname = NULL;
   log->dispfname = NULL;
   log->mkcerr = mkcerr;
+  gmkcvtimestamps = false;
 
   return log;
 }
@@ -104,18 +107,24 @@ mkc_log_free (mkc_log_t *log)
 }
 
 void
-mkc_msg_set_level (log_verbose_t vlevel)
+mkc_message_set_level (log_verbose_t vlevel)
 {
   gmkcverbose = vlevel;
 }
 
 bool
-mkc_msg_check_level (log_verbose_t vlevel)
+mkc_message_check_level (log_verbose_t vlevel)
 {
   if (vlevel > gmkcverbose) {
     return false;
   }
   return true;
+}
+
+void
+mkc_message_set_timestamp (bool tsflag)
+{
+  gmkcvtimestamps = tsflag;
 }
 
 void
@@ -131,6 +140,12 @@ mkc_message (log_verbose_t vlevel, const char *fmt, ...)
   if (vlevel <= MKC_V_STATS) {
     /* no indent for level 1 (basic), 2 (stats) */
     vlevel = 0;
+  }
+  if (gmkcvtimestamps) {
+    char    tstamp [40];
+
+    mstimestamp (tstamp, sizeof (tstamp));
+    fprintf (stderr, "%s ", tstamp);
   }
   if (vlevel > 0) {
     fprintf (stderr, "%*s", vlevel * 1, "");
@@ -149,6 +164,12 @@ mkc_message_no_indent (log_verbose_t vlevel, const char *fmt, ...)
   }
 
   va_start (vap, fmt);
+  if (gmkcvtimestamps) {
+    char    tstamp [40];
+
+    mstimestamp (tstamp, sizeof (tstamp));
+    fprintf (stderr, "%s ", tstamp);
+  }
   vfprintf (stderr, fmt, vap);
   va_end (vap);
 }
@@ -163,6 +184,12 @@ mkc_message_chararr (log_verbose_t vlevel, const char *tag, chararr_t *carr)
     return;
   }
 
+  if (gmkcvtimestamps) {
+    char    tstamp [40];
+
+    mstimestamp (tstamp, sizeof (tstamp));
+    fprintf (stderr, "%s ", tstamp);
+  }
   if (tag != NULL) {
     fprintf (stderr, "%s ", tag);
   }
@@ -196,6 +223,7 @@ void
 mkc_log (mkc_log_t *log, int32_t logflag, const char *fmt, ...)
 {
   va_list   vap;
+  char      tstamp [40];
 
   if (log == NULL) {
     return;
@@ -209,6 +237,8 @@ mkc_log (mkc_log_t *log, int32_t logflag, const char *fmt, ...)
   }
 
   va_start (vap, fmt);
+  mstimestamp (tstamp, sizeof (tstamp));
+  fprintf (log->fh, "%s ", tstamp);
   vfprintf (log->fh, fmt, vap);
   va_end (vap);
 }
@@ -232,6 +262,8 @@ mkc_log_loc (mkc_log_t *log, int32_t logflag,
   }
 
   va_start (vap, fmt);
+  mstimestamp (tbuff, sizeof (tbuff));
+  fprintf (log->fh, "%s ", tbuff);
   if (log->dispfname != NULL) {
     fprintf (log->fh, "%s:", log->dispfname);
   }
@@ -272,26 +304,32 @@ mkc_log_chararr (mkc_log_t *log, const char *tag, chararr_t *carr)
   int           count;
   int           csz;
   const char    **targv;
+  char          tstamp [40];
+
+  if (! mkc_log_check_flag (log, MKC_LOG_CHECK)) {
+    return;
+  }
 
   targv = chararr_get_arr (carr);
   count = 0;
-  mkc_log (log, MKC_LOG_CHECK, "%s ", tag);
+  mstimestamp (tstamp, sizeof (tstamp));
+  fprintf (log->fh, "%s %s ", tstamp, tag);
   if (targv == NULL) {
-    mkc_log (log, MKC_LOG_CHECK, "\n");
+    fprintf (log->fh, "\n");
     return;
   }
 
   while (targv [count] != NULL) {
-    mkc_log (log, MKC_LOG_CHECK, "%s ", targv [count]);
+    fprintf (log->fh, "%s ", targv [count]);
     ++count;
   }
-  mkc_log (log, MKC_LOG_CHECK, "\n");
+  fprintf (log->fh, "\n");
   if (count == 0) {
-    mkc_log (log, MKC_LOG_CHECK, "invalid count %d\n", count);
+    fprintf (log->fh, "invalid count %d\n", count);
   }
   csz = chararr_size (carr);
   if (count + 1 != csz) {
-    mkc_log (log, MKC_LOG_CHECK, "mismatch count %d %d\n", count + 1, csz);
+    fprintf (log->fh, "mismatch count %d %d\n", count + 1, csz);
   }
   mkc_log_flush (log);
 }

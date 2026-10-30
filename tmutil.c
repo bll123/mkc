@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 #include <time.h>
 #include <sys/time.h>
 
@@ -20,6 +21,9 @@
 #endif
 
 #include "tmutil.h"
+#include "strutil.h"
+
+static struct tm * getlocaltime (const time_t * const s, struct tm *t);
 
 void
 mssleep (uint32_t ms)
@@ -85,3 +89,39 @@ mstimeend (mstime_t *mstm)
   return m;
 }
 
+const char *
+mstimestamp (char *buff, size_t sz)
+{
+  struct timeval    curr;
+  struct tm         *tp;
+  char              tbuff [20];
+  time_t            s, u, m;
+  struct tm         t;
+
+  gettimeofday (&curr, NULL);
+  s = curr.tv_sec;
+  u = curr.tv_usec;
+  m = u / 1000;
+  tp = getlocaltime (&s, &t);
+  strftime (buff, sz, "%H:%M:%S", tp);
+  snprintf (tbuff, sizeof (tbuff), ".%03zd", m);
+  stpecpy (buff + strlen (buff), buff + sz, tbuff);
+  return buff;
+}
+
+/* internal routines */
+
+static struct tm *
+getlocaltime (const time_t * const s, struct tm *t)
+{
+  struct tm   *tp = t;
+
+#if _function_localtime_s || (MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
+  localtime_s (t, s);
+#elif _function_localtime_r
+  localtime_r (s, t);
+#else
+  tp = localtime (s);
+#endif
+  return tp;
+}

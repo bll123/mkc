@@ -26,6 +26,9 @@
 .check_function fork {
   .header unistd.h;
 }
+.check_function localtime_r {
+  .header time.h;
+}
 .check_function nanosleep {
   .header time.h;
 }
@@ -62,6 +65,10 @@
   .header windows.h;
 }
 .check_function WideCharToMultiByte {
+  .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
+  .header windows.h;
+}
+.check_function localtime_s {
   .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
   .header windows.h;
 }

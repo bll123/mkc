@@ -1021,7 +1021,7 @@ sv_set (scopedvar_t *sv, sv_type_t svtype,
     return rc;
   }
 
-  if (mkc_msg_check_level (MKC_V_TMI)) {
+  if (mkc_message_check_level (MKC_V_TMI)) {
     char    tmp [MKC_VNAME_MAX];
 
     if (value->vtype == MKC_VT_LIST || value->vtype == MKC_VT_DICT) {
@@ -1210,7 +1210,7 @@ sv_append_str_list (scopedvar_t *sv, sv_type_t svtype,
     tvalue.vtype = MKC_VT_STRING;
     tvalue.sval = strdup (data);
 
-    if (mkc_msg_check_level (MKC_V_TMI)) {
+    if (mkc_message_check_level (MKC_V_TMI)) {
       mkc_message (MKC_V_TMI, "append %s %s (%s): %s\n",
           vname, tag == NULL ? "" : tag, svtypenames [svtype], data);
     }

@@ -187,7 +187,7 @@ $(MKC_TARGET): bootstrap-pass2
 
 .PHONY: bootstrap-process
 bootstrap-process:
-	@./$(MKC_EXEC) --prefix '' \
+	@./$(MKC_EXEC) --timestamp \
 	    --profile $(MKC_PROFILE) $(MKC_DEBUG) $(MKC_MKC)
 
 $(MKC_LOCAL): $(MKC_TARGET)
@@ -202,7 +202,7 @@ $(MKC_LOCAL): $(MKC_TARGET)
 # if the bootstrap flag is not set,
 # a complete build is performed using mkc.mkc.
 mkc_config.h: mkc.mkc
-	$(MKC_EXEC) --no-cache --clean --prefix '' \
+	$(MKC_EXEC) --no-cache --clean --timestamp \
 	    --profile $(MKC_PROFILE) $(MKC_DEBUG) $(MKC_MKC)
 
 $(BOOTSTRAP_TMPDIR):

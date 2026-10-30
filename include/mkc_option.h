@@ -25,6 +25,7 @@ typedef struct mkc_option_t {
   bool          retest;
   bool          loadcache;
   bool          parsedebug;
+  bool          vtimestamp;
 } mkc_option_t;
 
 #if defined (__cplusplus) || defined (c_plusplus)

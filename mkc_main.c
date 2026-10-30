@@ -78,6 +78,7 @@ main (int argc, char *argv [])
   mkcoptions.loglevel = MKC_LOG_NORMAL;
   mkcoptions.loadcache = true;
   mkcoptions.parsedebug = false;
+  mkcoptions.vtimestamp = false;
 
   mkcerr = mkc_error_init ();
   copyargs (&argcopy, argc, argv, mkcerr);
@@ -91,7 +92,9 @@ main (int argc, char *argv [])
     if (uid == 0) {
       mkc_error_set (mkcerr, MKC_ERR_ROOT_EXEC, 0, NULL);
     }
-    setuid (uid);
+    if (setuid (uid) < 0) {
+      mkc_error_set (mkcerr, MKC_ERR_ROOT_EXEC, errno, NULL);
+    }
   }
 #endif
 
@@ -131,12 +134,16 @@ main (int argc, char *argv [])
     return rc;
   }
 
-  mkc_msg_set_level (mkcoptions.verbose);
   log = mkc_log_init (mkcerr);
   path_build (MKC_PATH_MKCFILES, tbuff, sizeof (tbuff), "internal-log.txt", mkcerr);
   mkc_log_open (log, tbuff, mkcoptions.loglevel);
   path_build (MKC_PATH_CWD, tbuff, sizeof (tbuff), NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
+
+  mkc_message_set_level (mkcoptions.verbose);
+  if (mkcoptions.vtimestamp) {
+    mkc_message_set_timestamp (true);
+  }
 
   fnidx = optind;
   if (fnidx >= argcopy.nargc) {
@@ -376,6 +383,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
     { "profile",              required_argument,  NULL, 'p' },
     { "quiet",                no_argument,        NULL, 'q' },
     { "retest",               no_argument,        NULL, 'r' },
+    { "timestamp",            no_argument,        NULL, 9   },
     { "verbose",              no_argument,        NULL, 'v' },
     { "verboselevel",         required_argument,  NULL, 8 },
     { "version",              no_argument,        NULL, 'V' },
@@ -456,6 +464,10 @@ main_process_arguments (mkc_option_t *mkcoptions,
             mkcoptions->verbose = atoi (optarg);
           }
         }
+        break;
+      }
+      case 9: {
+        mkcoptions->vtimestamp = true;
         break;
       }
       default: {

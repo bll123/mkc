@@ -61,8 +61,10 @@ MKC_NODISCARD mkc_log_t * mkc_log_init (mkc_error_t *mkcerr);
 void mkc_log_open (mkc_log_t *log, const char *fname, int32_t logflag);
 void mkc_log_free (mkc_log_t *log);
 
-void mkc_msg_set_level (log_verbose_t vlevel);
-bool mkc_msg_check_level (log_verbose_t vlevel);
+void mkc_message_set_level (log_verbose_t vlevel);
+bool mkc_message_check_level (log_verbose_t vlevel);
+void mkc_message_set_timestamp (bool tsflag);
+
 void mkc_message (log_verbose_t vlevel, const char *fmt, ...);
 void mkc_message_no_indent (log_verbose_t vlevel, const char *fmt, ...);
 void mkc_message_chararr (log_verbose_t vlevel, const char *tag, chararr_t *targv);

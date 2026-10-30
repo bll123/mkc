@@ -21,6 +21,7 @@ void mssleep (uint32_t ms);
 int64_t mstime (void);
 void mstimestart (mstime_t *mstm);
 int64_t mstimeend (mstime_t *mstm);
+const char * mstimestamp (char *buff, size_t sz);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }
