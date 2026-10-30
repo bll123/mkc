@@ -68,10 +68,15 @@
   .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
   .header windows.h;
 }
-.check_function localtime_s {
-  .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
-  .header windows.h;
+# the check for localtime_s on windows doesn't work
+.if (${MKC_SYS_WINDOWS}) {
+  .set _function_localtime_s 1;
+  .mark _function_localtime_s enable;
 }
+#.check_function localtime_s {
+#  .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
+#  .header windows.h;
+#}
 .check_function _wgetcwd {
   .header wchar.h;
 }

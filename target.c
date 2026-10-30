@@ -302,8 +302,8 @@ target_get_dependencies (target_t *target,
   compile_preprocess (target->compile);
   compile_set_flags (target->compile, compflags, NULL, NULL);
   target->attr->printerrors = true;
-  rc = compile_exec (target->compile, COMPILE_COMPILE, compiler,
-      filepath, rbuff, rsz);
+  rc = compile_exec (target->compile, COMPILE_COMPILE, COMPILE_STAT_DEP,
+      compiler, filepath, rbuff, rsz);
   compile_reset (target->compile);
   if (rc != MKC_OK) {
     free (rbuff);
@@ -713,6 +713,7 @@ target_build (target_t *target, list_t *blist)
   chararr_t     * compflags;
   chararr_t     * linkflags;
   chararr_t     * libs;
+  comp_stat_t   stype = COMPILE_STAT_COMPILE;
 
   *target->oodname = '\0';
 
@@ -768,6 +769,7 @@ target_build (target_t *target, list_t *blist)
         target_create_stage_bin (target);
         compile_set_output (target->compile, builditem);
         comptype = COMPILE_LINK;
+        stype = COMPILE_STAT_LINK;
         buildtag = "link";
         break;
       }
@@ -881,8 +883,8 @@ target_build (target_t *target, list_t *blist)
       }
 
       target->attr->printerrors = true;
-      rc = compile_exec (target->compile, comptype, target->attr->currcompiler,
-          source, NULL, 0);
+      rc = compile_exec (target->compile, comptype, stype,
+          target->attr->currcompiler, source, NULL, 0);
       compile_reset (target->compile);
       if (rc != MKC_OK) {
         continue;

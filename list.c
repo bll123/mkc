@@ -22,6 +22,7 @@
 #include "mkc_error.h"
 #include "list.h"
 #include "strutil.h"
+#include "tmutil.h"
 
 typedef struct list_t {
   /* create as a char * so that we can do arithmetic on it */
@@ -32,7 +33,10 @@ typedef struct list_t {
   mkc_error_t       * mkcerr;
   list_free_t       freefunc;
   list_compare_t    compare;
+  uint64_t          tottm;
   size_t            itemsz;
+  uint32_t          search_count;
+  uint32_t          fail_search_count;
   listidx_t         allocsz;
   listidx_t         sz;
   listidx_t         idxsz;
@@ -70,6 +74,9 @@ list_init (list_type_t type, list_free_t freefunc,
   list->idxsz = 0;
   list->type = type;
   list->mkcerr = mkcerr;
+  list->tottm = 0;
+  list->search_count = 0;
+  list->fail_search_count = 0;
 
   return list;
 }
@@ -432,8 +439,11 @@ list_binary_search (list_t *list,
   listidx_t   r = list->idxsz - 1;
   listidx_t   m = 0;
   listidx_t   rm;
-  int             rc;
+  int         rc;
+  mstime_t    starttm;
+  uint64_t    etm;
 
+  mstimestart (&starttm);
   rm = 0;
   while (l <= r) {
     listidx_t   dataidx;
@@ -444,6 +454,11 @@ list_binary_search (list_t *list,
     rc = (*list->compare) (list->data + list->itemsz * dataidx, data);
     if (rc == 0) {
       *loc = m;
+
+      etm = mstimeend (&starttm);
+      list->tottm += etm;
+      list->search_count += 1;
+
       return MKC_LIST_FOUND;
     }
 
@@ -457,6 +472,12 @@ list_binary_search (list_t *list,
   }
 
   *loc = rm;
+
+  etm = mstimeend (&starttm);
+  list->tottm += etm;
+  list->search_count += 1;
+  list->fail_search_count += 1;
+
   return MKC_LIST_NOTFOUND;
 }
 

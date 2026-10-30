@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <string.h>
 #include <errno.h>
@@ -21,6 +22,7 @@
 #include "pathutil.h"
 #include "strutil.h"
 #include "tmppath.h"
+#include "tmutil.h"
 
 typedef struct compile_t {
   scopedvar_t       * sv;
@@ -39,6 +41,9 @@ typedef struct compile_t {
   chararr_t         * targv;
   const char        * output;
   mkc_compiler_t    compiler;
+  uint64_t          tottm;
+  uint64_t          maxtm;
+  int32_t           stat_counts [COMPILE_STAT_MAX];
   bool              preprocess;
   bool              usetemplate;
 } compile_t;
@@ -74,6 +79,11 @@ compile_init (scopedvar_t *sv,
   compile->mkcoptions = mkcoptions;
   compile->mkcerr = mkcerr;
   compile->tmppath = tmppath_init (mkcerr, 4);
+  compile->tottm = 0;
+  compile->maxtm = 0;
+  for (int i = 0; i < COMPILE_STAT_MAX; ++i) {
+    compile->stat_counts [i] = 0;
+  }
 
   compile->objects = chararr_init (mkcerr);
   if (compile->objects == NULL) {
@@ -109,6 +119,19 @@ compile_free (compile_t *compile)
   if (compile == NULL) {
     return;
   }
+
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- compile: total: %" PRId64 "ms\n", compile->tottm);
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- compile: max: %" PRId64 "ms\n", compile->maxtm);
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- compile: check: %" PRId32 " files\n", compile->stat_counts [COMPILE_STAT_CHECK]);
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- compile: %" PRId32 " files\n", compile->stat_counts [COMPILE_STAT_COMPILE]);
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- link: %" PRId32 " files\n", compile->stat_counts [COMPILE_STAT_LINK]);
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- compile: dependencies: %" PRId32 " files\n", compile->stat_counts [COMPILE_STAT_DEP]);
 
   tmppath_free (compile->tmppath);
   chararr_free (compile->objects);
@@ -308,19 +331,22 @@ compile_file_sub_copy (compile_t *compile,
 }
 
 int
-compile_exec (compile_t *compile, comp_type_t ctype,
+compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype,
     mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz)
 {
   int             rc = MKC_ERR_FAILURE;
   int             altsz;
   mkc_alternate_t * oldcurr;
-  list_t      * alternates;
+  list_t          * alternates;
   mkc_alternate_t * alt;
-  listidx_t   iteridx;
-  listidx_t   aidx;
+  listidx_t       iteridx;
+  listidx_t       aidx;
   test_func_t     func = NULL;
   bool            first = true;
+  mstime_t        starttm;
+  uint64_t        etm;
 
+  mstimestart (&starttm);
   alternates = compile->attr->alternates;
   altsz = list_size (alternates);
 
@@ -372,6 +398,14 @@ compile_exec (compile_t *compile, comp_type_t ctype,
   }
 
   compile->attr->curralt = oldcurr;
+
+  etm = mstimeend (&starttm);
+  compile->tottm += etm;
+  if (etm > compile->maxtm) {
+    compile->maxtm = etm;
+  }
+  compile->stat_counts [stype] += 1;
+
   return rc;
 }
 

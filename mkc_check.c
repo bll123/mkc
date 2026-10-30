@@ -141,8 +141,8 @@ check_compiler_works (check_t *check, mkc_compiler_t compiler)
     compile_append_flag (check->compile, COMP_COMPFLAGS, nodeprecateflag);
   }
   compile_append_flag (check->compile, COMP_COMPFLAGS, NULL);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "int-main", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "int-main", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -154,8 +154,8 @@ check_header_modern (check_t *check, mkc_compiler_t compiler)
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: header-modern\n");
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "int-header-modern", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "int-header-modern", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -180,8 +180,8 @@ check_system_type (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, compiler,
-      "int-system", rbuff, sizeof (rbuff));
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
+      compiler, "int-system", rbuff, sizeof (rbuff));
   if (rc == 0) {
     systype = atoi (rbuff);
   }
@@ -209,8 +209,8 @@ check_system_id (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, compiler,
-      "int-sysid", rbuff, sizeof (rbuff));
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
+      compiler, "int-sysid", rbuff, sizeof (rbuff));
   if (rc == 0) {
     sysid = atoi (rbuff);
   }
@@ -227,8 +227,8 @@ check_variadic_macro (check_t *check, mkc_compiler_t compiler)
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: variadic-macro\n");
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "int-variadic-macro", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "int-variadic-macro", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -254,8 +254,8 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, compiler,
-      "int-libloc", rbuff, sizeof (rbuff));
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
+      compiler, "int-libloc", rbuff, sizeof (rbuff));
   if (rc == 0) {
     libloc = atoi (rbuff);
   }
@@ -282,8 +282,8 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, compiler,
-      "int-compid", rbuff, sizeof (rbuff));
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
+      compiler, "int-compid", rbuff, sizeof (rbuff));
   if (rc == 0) {
     compid = atoi (rbuff);
   }
@@ -358,8 +358,8 @@ check_arg_count (check_t *check, mkc_compiler_t compiler,
 
   compile_preprocess (check->compile);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-argcount", rbuff, rsz);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-argcount", rbuff, rsz);
   compile_reset (check->compile);
 
   /*  int mkdir (const char *__path, __mode_t __mode) */
@@ -447,8 +447,8 @@ check_compiler_flag (check_t *check,
   compile_usetemplate (check->compile);
   compile_append_flag (check->compile, COMP_COMPFLAGS, tbuff);
   compile_append_flag (check->compile, COMP_COMPFLAGS, NULL);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-main", rbuff, rsz);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-main", rbuff, rsz);
   compile_reset (check->compile);
   if (rc == 0) {
     /* clang does not return an error code on a unknown warning */
@@ -473,8 +473,8 @@ check_const (check_t *check,
       MKC_VCTXT_TEMP);
 
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-const", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-const", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -491,8 +491,8 @@ check_define (check_t *check,
       MKC_VCTXT_TEMP);
 
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-define", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-define", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -638,8 +638,8 @@ check_link_flag (check_t *check,
   compile_append_flag (check->compile, COMP_LINKFLAGS, flag);
   compile_append_flag (check->compile, COMP_LINKFLAGS, NULL);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, compiler,
-      "c-main", rbuff, rsz);
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, COMPILE_STAT_CHECK,
+      compiler, "c-main", rbuff, rsz);
   compile_reset (check->compile);
   if (rc == 0) {
     /* clang does not return an error code on a unknown warning */
@@ -666,8 +666,8 @@ check_size (check_t *check,
       MKC_VCTXT_TEMP);
 
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, compiler,
-      "c-size", rbuff, sizeof (rbuff));
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
+      compiler, "c-size", rbuff, sizeof (rbuff));
   if (rc == 0) {
     sz = atoi (rbuff);
   }
@@ -687,8 +687,8 @@ check_type (check_t *check,
       MKC_VCTXT_TEMP);
 
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-type", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-type", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -709,8 +709,8 @@ check_struct_member (check_t *check,
       MKC_VCTXT_TEMP);
 
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-struct-member", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-struct-member", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -728,8 +728,8 @@ check_function (check_t *check, mkc_compiler_t compiler,
       MKC_VCTXT_TEMP);
 
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, compiler,
-      "c-function", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, COMPILE_STAT_CHECK,
+      compiler, "c-function", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }
@@ -757,8 +757,8 @@ check_header (check_t *check, mkc_compiler_t compiler,
 
   compile_set_flags (check->compile, compflags, NULL, NULL);
   compile_usetemplate (check->compile);
-  rc = compile_exec (check->compile, COMPILE_COMPILE, compiler,
-      "c-header", NULL, 0);
+  rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
+      compiler, "c-header", NULL, 0);
   compile_reset (check->compile);
   return rc;
 }

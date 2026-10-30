@@ -6,12 +6,14 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include "mkc_def.h"
 #include "mkc_error.h"
 #include "list.h"
 #include "strutil.h"
+#include "tmutil.h"
 #include "toposort.h"
 
 enum {
@@ -33,12 +35,13 @@ typedef struct mkc_topocount_t {
 } mkc_topocount_t;
 
 typedef struct toposort_t {
-  list_t    *items;
-  list_t    *pairs;
-  list_t    *counts;
-  list_t    *results;
-  mkc_error_t   *mkcerr;
-  listidx_t riteridx;
+  list_t        * items;
+  list_t        * pairs;
+  list_t        * counts;
+  list_t        * results;
+  mkc_error_t   * mkcerr;
+  uint64_t      elapsedtm;
+  listidx_t     riteridx;
 } toposort_t;
 
 static int mkc_topo_item_compare (void *ta, void *tb);
@@ -64,6 +67,7 @@ toposort_init (mkc_error_t *mkcerr)
       sizeof (mkc_topocount_t), mkcerr);
   topo->results = list_init (MKC_LIST_UNSORTED, NULL, NULL,
       sizeof (listidx_t), mkcerr);
+  topo->elapsedtm = 0;
 
   return topo;
 }
@@ -131,10 +135,13 @@ toposort (toposort_t *topo)
 {
   listidx_t   iteridx;
   listidx_t   idx;
-  bool            done = false;
-  int32_t         itemcount = 0;
-  int             rc = MKC_ERR_FAILURE;
+  bool        done = false;
+  int32_t     itemcount = 0;
+  int         rc = MKC_ERR_FAILURE;
+  mstime_t    starttm;
+  uint64_t    etm;
 
+  mstimestart (&starttm);
   itemcount = list_size (topo->items);
 
   /* create the initial counts list */
@@ -199,6 +206,9 @@ toposort (toposort_t *topo)
     toposort_disp_cycle (topo, tbuff, sizeof (tbuff));
     mkc_error_set (topo->mkcerr, MKC_ERR_DEPENDENCY_CYCLE, 0, tbuff);
   }
+
+  etm = mstimeend (&starttm);
+  topo->elapsedtm = etm;
 
   return rc;
 }
