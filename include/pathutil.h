@@ -35,8 +35,9 @@ typedef enum {
   MKC_PATH_SHARE,               /* .../share */
   MKC_PATH_STAGE_BIN,           /* mkcf-stage/prefix/bin */
   MKC_PATH_STAGE_INCLUDE,       /* mkcf-stage/prefix/include */
+  MKC_PATH_STAGE_LIB,           /* mkcf-stage/prefix/lib (or lib64) */
+  MKC_PATH_STAGE_LIB_SHARED,    /* mkcf-stage/prefix/lib (or lib64 or bin) */
   MKC_PATH_STAGE_SHARE,         /* mkcf-stage/prefix/share */
-  MKC_PATH_STAGE_LIB,           /* mkcf-stage/prefix/lib */
   MKC_PATH_BUILD_MAX,
 } mkc_path_t;
 
@@ -45,8 +46,9 @@ typedef enum {
   MKC_IDIR_EXEC,
   MKC_IDIR_EXEC_PREFIX,
   MKC_IDIR_HOME,
-  MKC_IDIR_MKC_FILES,
   MKC_IDIR_LIB,
+  MKC_IDIR_LIB_SHARED,
+  MKC_IDIR_MKC_FILES,
   MKC_IDIR_ORIG_CWD,
   MKC_IDIR_PREFIX,
   MKC_IDIR_PREFIX_STRIP,

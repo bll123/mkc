@@ -565,6 +565,9 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
     svtype = svprof->svtype;
   }
 
+  mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "sv: get: %s /%s %s/\n",
+      svtypenames [svtype], vname, tag);
+
   /* handle special type to variable mappings */
   if (svtype == SV_T_BUILD_DATA ||
       svtype == SV_T_INCLUDE_DATA) {
@@ -590,6 +593,9 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
     return value;
   }
 
+  /* note that there may be more than one SV_T_LOCAL. */
+  /* if svtype is SV_T_LOCAL, then all local hierarchies will be checked */
+  /* until the variable is found (or not) */
   for (int i = sv->hierarchy.sz - 1; i >= 0; --i) {
     varlist_t       *varlist;
 
@@ -667,7 +673,7 @@ sv_value_get_integer (scopedvar_t *sv, value_t *value)
     }
   }
 
-  mkc_log (sv->log, MKC_LOG_PROCESS, "  scope-get-int: %" PRId32 "\n", ival);
+  mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "  scope-get-int: %" PRId32 "\n", ival);
   return ival;
 }
 
@@ -731,7 +737,7 @@ sv_value_get_timestamp (scopedvar_t *sv, value_t *value)
     }
   }
 
-  mkc_log (sv->log, MKC_LOG_PROCESS, "  pv-get-int: %" PRId64 "\n", tmval);
+  mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "  sv-get-ts: %" PRId64 "\n", tmval);
   return tmval;
 }
 
@@ -796,7 +802,7 @@ sv_value_get_str (scopedvar_t *sv, value_t *value,
     }
   }
 
-  mkc_log (sv->log, MKC_LOG_PROCESS, "  scope-get-str: %s\n", buff);
+  mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "  sv-get-str: %s\n", buff);
 }
 
 /* get the actual value of a value */
@@ -1636,10 +1642,8 @@ sv_create (scopedvar_t *sv, sv_type_t svtype,
 
     snprintf (tbuff, sizeof (tbuff), "%s-%" PRId32, name, sv->local_id);
     svprof = sv_create_profile (sv, svtype, tbuff);
-fprintf (stderr, "sv: create local: %s\n", tbuff);
   } else {
     svprof = sv_create_profile (sv, svtype, name);
-fprintf (stderr, "sv: create %s: %s\n", svtypenames [svtype], name);
   }
 
   return svprof;
@@ -1717,10 +1721,10 @@ sv_get_variable_str (scopedvar_t *sv, value_t *value,
     snprintf (buff, sz, "%" PRId32, tvalue->ival);
   }
 
-  if (mkc_log_check_flag (sv->log, MKC_LOG_PROCESS)) {
+  if (mkc_log_check_flag (sv->log, MKC_LOG_SCOPED_VAR)) {
     char    dbuff [MKC_PATH_MAX];
 
-    mkc_log (sv->log, MKC_LOG_PROCESS, "  scope-get-var-str: %s\n",
+    mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "  sv-get-var-str: %s\n",
         value_to_str (tvalue, dbuff, sizeof (dbuff), 0, MKC_VAL_WRITE_ALL));
   }
 }

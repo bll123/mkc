@@ -106,6 +106,7 @@ typedef struct process_t {
   bool              cleaned;
   bool              compiler_mm;
   bool              inloadcache;
+  bool              iswindows;
   bool              mkc_changed;
   bool              mkc_ts_checked;
   bool              reset_stage;
@@ -309,6 +310,7 @@ process_init (scopedvar_t *sv,
   process->cacheloaded = false;
   process->cacheinvalidated = false;
   process->inloadcache = false;
+  process->iswindows = false;
   process->mkc_changed = false;
   process->mkc_ts_checked = false;
   process->reset_stage = false;
@@ -1629,11 +1631,9 @@ process_stmt_executable (process_t *process, value_t *valnm)
 
     valobj = list_get_by_idx (process->attr.objectlist, sidx);
     sv_value_get_str (process->sv, valobj, objnm, MKC_PATH_MAX);
-fprintf (stderr, "....obj: %s\n", objnm);
     tmpvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
     if (tmpvalue != NULL) {
       sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
-fprintf (stderr, "....obj-path: %s\n", objpath);
     } else {
 // ### error, object not found.
       continue;
@@ -1719,8 +1719,8 @@ process_stmt_function_call_finish (process_t *process)
 void
 process_stmt_library (process_t *process, value_t *valnm)
 {
-  char            nm [MKC_VNAME_MAX];
-  char            libnm [MKC_VNAME_MAX];
+  char            nm [MKC_VNAME_MAX];       // as supplied by user
+  char            libnm [MKC_VNAME_MAX];    // with extension
   listidx_t       siteridx;
   listidx_t       sidx;
   char            * libpath = NULL;
@@ -1732,6 +1732,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   mkc_alternate_t * curralt;
   const char      * libmethodflag;
   const char      * picflag;
+  bool            isshared = false;
 
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
@@ -1743,6 +1744,7 @@ process_stmt_library (process_t *process, value_t *valnm)
     libext = process->ext_lib_shared;
     libmethodflag =
         compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SHARED);
+    isshared = true;
   } else if (strcmp (process->attr.str [MKC_ATTR_METHOD], "static") == 0) {
     libext = process->ext_lib_static;
     libmethodflag =
@@ -1752,8 +1754,7 @@ process_stmt_library (process_t *process, value_t *valnm)
     return;
   }
 
-  picflag =
-      compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_PIC);
+  picflag = compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_PIC);
 
   sv_push (process->sv, SV_T_LOCAL, "library");
 
@@ -1784,8 +1785,6 @@ process_stmt_library (process_t *process, value_t *valnm)
     }
   }
 
-process_save_cache (process, "proc-lib-a", MKC_VAL_WRITE_ALL, PROC_DBG_WRITE_LOCAL);
-
   process_check_mkc_timestamp (process);
   process_clean_check (process);
 
@@ -1795,9 +1794,13 @@ process_save_cache (process, "proc-lib-a", MKC_VAL_WRITE_ALL, PROC_DBG_WRITE_LOC
   libpath = tmppath_get (process->tmppath);
   *libpath = '\0';
 
-// ### windows would stage in bin...
-  path_build (MKC_PATH_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
-  sv_set_str (process->sv, SV_T_PATHS, libnm, NULL, libpath, MKC_VCTXT_MKC);
+  if (isshared) {
+    path_build (MKC_PATH_STAGE_LIB_SHARED, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+  } else {
+    path_build (MKC_PATH_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+  }
+  sv_set_str (process->sv, SV_T_PATHS, nm, NULL, libpath, MKC_VCTXT_MKC);
+fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
 
   changed = process->mkc_changed;
 
@@ -1989,10 +1992,8 @@ process_stmt_object (process_t *process, value_t *valnm)
   objpath = tmppath_get (process->tmppath);
   *objpath = '\0';
 
-fprintf (stderr, "...obj: obj: %s\n", objnm);
   snprintf (objwithext, sizeof (objwithext), "%s%s", objnm, process->ext_object);
   path_build (MKC_PATH_MKCF_OBJECTS, objpath, MKC_PATH_MAX, objwithext, process->mkcerr);
-fprintf (stderr, "...obj: obj-path: %s\n", objpath);
   sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
 
   changed = process->mkc_changed;
@@ -3278,6 +3279,7 @@ process_initial_checks (process_t *process)
     process->ext_exec = ".exe";
     process->ext_lib_shared = ".dll";
     process->ext_lib_static = ".a";
+    process->iswindows = true;
   }
   if (process->systype == MKC_ISYS_MACOS) {
     process->ext_lib_shared = ".dylib";
@@ -3345,8 +3347,12 @@ process_initial_checks (process_t *process)
     sv_set_integer (process->sv, SV_T_INTERNAL,
         MKC_C_LIBLOCNAME, NULL, process->libloc, MKC_VCTXT_MKC_BASE);
     if (process->libloc == MKC_ILIB_LOC_LIB64) {
-      path_set_dir (MKC_IDIR_LIB, "lib64");
+      path_set_dir (MKC_IDIR_LIB_SHARED, "lib64");
     }
+  }
+  if (process->iswindows) {
+    /* windows shared libraries are in the path */
+    path_set_dir (MKC_IDIR_LIB_SHARED, "bin");
   }
 
   /* check if compiler supports the -MM flag */

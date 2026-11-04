@@ -1080,7 +1080,7 @@ attr_libraries[v]:
   ;
 
 attr_librunpath[v]:
-    T_ATTR_LIBRARY_RUNPATH varvalue[a] T_SEMICOLON
+    T_ATTR_LIBRARY_RUNPATH varany[a] T_SEMICOLON
     {
       $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_LIBRARY_RUNPATH,
           yylloc.first_line, yylloc.first_column);

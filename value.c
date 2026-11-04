@@ -198,6 +198,8 @@ value_to_str (value_t *value, char *buff, size_t sz, int depth,
       value_t       * tvalue = NULL;
       listidx_t     lsz;
       const char    * name;
+      char          comment [40];
+      bool          commentflag = false;
 
       tdict = value->dict;
       lsz = dict_size (tdict);
@@ -243,7 +245,17 @@ value_to_str (value_t *value, char *buff, size_t sz, int depth,
         if (value_is_string_type (tvalue)) {
           p = stpecpy (p, eptr, "'");
         }
+        if (tvalue->vtype == MKC_VT_INTEGER &&
+           strcmp (name, MKC_C_BVAR_TYPE) == 0) {
+          /* solely to make the cache file easier to read */
+          snprintf (comment, sizeof (comment), "    # %c", tvalue->ival);
+          commentflag = true;
+        }
         if (lsz > 1) {
+          if (commentflag) {
+            p = stpecpy (p, eptr, comment);
+            commentflag = false;
+          }
           p = stpecpy (p, eptr, "\n");
         }
       }
@@ -253,6 +265,10 @@ value_to_str (value_t *value, char *buff, size_t sz, int depth,
         p = stpecpy (p, eptr, "    ]]");
       } else {
         p = stpecpy (p, eptr, " ]]");
+        if (commentflag) {
+          p = stpecpy (p, eptr, comment);
+          commentflag = false;
+        }
       }
       break;
     }

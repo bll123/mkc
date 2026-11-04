@@ -129,7 +129,6 @@ target_get_flags (target_t *target, comp_flag_t compflag,
     value_t     * value = NULL;
     sv_type_t   svtype;
 
-fprintf (stderr, "gf: chk-profile: %s flag: %s\n", profnm, flagname);
     if (mkc_error_chk_err (target->mkcerr)) {
       break;
     }
@@ -139,13 +138,14 @@ fprintf (stderr, "gf: chk-profile: %s flag: %s\n", profnm, flagname);
     if (value == NULL || value->vtype != MKC_VT_LIST) {
       continue;
     }
-{
-char tmp [2000];
-value_to_str (value, tmp, sizeof (tmp), 0, MKC_VAL_WRITE_ALL);
-fprintf (stderr, "    %s\n", tmp);
-}
 
     target_append_flags (target, compflag, value, flags, include_paths);
+
+    if (svtype == SV_T_LOCAL) {
+      /* all local scopes are searched for the variable, and there */
+      /* is no need to search any more local scopes */
+      break;
+    }
   }
   sv_iter_finish (sviter);
   chararr_append (flags, NULL);
@@ -756,6 +756,7 @@ target_build (target_t *target, list_t *blist)
       break;
     }
 
+fprintf (stderr, "tgt: build: %s\n", builditem);
     value = sv_get_value (target->sv, SV_T_BUILD_DATA,
         builditem, MKC_C_BVAR_TYPE);
     if (value == NULL) {

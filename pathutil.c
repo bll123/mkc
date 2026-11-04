@@ -35,6 +35,7 @@ static char mkc_dirs [MKC_IDIR_MAX][MKC_PATH_MAX] = {
   [MKC_IDIR_EXEC_PREFIX] = "",
   [MKC_IDIR_HOME] = "",
   [MKC_IDIR_LIB] = "lib",
+  [MKC_IDIR_LIB_SHARED] = "lib",
   [MKC_IDIR_MKC_FILES] = "",
   [MKC_IDIR_ORIG_CWD] = "",
   [MKC_IDIR_PROJECT] = "default",
@@ -47,20 +48,21 @@ const char * const pathdesc [MKC_PATH_BUILD_MAX] = {
   [MKC_PATH_EXEC_PATH] = "exec",
   [MKC_PATH_EXEC_PREFIX] = "exec_prefix",
   [MKC_PATH_HOME] = "home",
-  [MKC_PATH_MKC_TEMPLATES] = "mkc_templates",
   [MKC_PATH_MKCFILES] = "mkc_files",
   [MKC_PATH_MKCF_OBJECTS] = "mkcf_obj",
   [MKC_PATH_MKCF_STAGE] = "mkcf_stage",
   [MKC_PATH_MKCF_TMP] = "mkcf_tmp",
   [MKC_PATH_MKC_SHR_INCLUDE] = "mkc-include",
   [MKC_PATH_MKC_SHR_UNITS] = "mkc-units",
+  [MKC_PATH_MKC_TEMPLATES] = "mkc_templates",
   [MKC_PATH_ORIG_CWD] = "orig_cwd",
   [MKC_PATH_PREFIX] = "prefix",
   [MKC_PATH_SHARE] = "share",
   [MKC_PATH_STAGE_BIN] = "stage-bin",
   [MKC_PATH_STAGE_INCLUDE] = "stage-include",
-  [MKC_PATH_STAGE_SHARE] = "stage-share",
+  [MKC_PATH_STAGE_LIB_SHARED] = "stage-lib-shared",
   [MKC_PATH_STAGE_LIB] = "stage-lib",
+  [MKC_PATH_STAGE_SHARE] = "stage-share",
 };
 
 static path_t   gmkcpath = { NULL, false };
@@ -172,12 +174,16 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       p = path_build_stage_dir (buff, sz, "include");
       break;
     }
-    case MKC_PATH_STAGE_SHARE: {
-      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_SHARE]);
-      break;
-    }
     case MKC_PATH_STAGE_LIB: {
       p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB]);
+      break;
+    }
+    case MKC_PATH_STAGE_LIB_SHARED: {
+      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB_SHARED]);
+      break;
+    }
+    case MKC_PATH_STAGE_SHARE: {
+      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_SHARE]);
       break;
     }
     case MKC_PATH_BUILD_MAX: {
