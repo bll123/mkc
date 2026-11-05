@@ -60,8 +60,7 @@ MKC_NODISCARD astnode_t * ast_mk_chk_struct_member (astmain_t *astmain, astnode_
 MKC_NODISCARD astnode_t * ast_mk_attribute (astmain_t *astmain, astnode_t *name, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_attr_nodelist (astmain_t *astmain, astnode_t *list, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_attr_stmtblock (astmain_t *astmain, astnode_t *stmtblock, astnode_token_t asttype, int32_t lineno, int colno);
-MKC_NODISCARD astnode_t * ast_mk_attr_match (astmain_t *astmain, astnode_t *value, int32_t lineno, int colno);
-MKC_NODISCARD astnode_t * ast_mk_attr_replace (astmain_t *astmain, astnode_t *valstr, astnode_t *value, int32_t lineno, int colno);
+MKC_NODISCARD astnode_t * ast_mk_attr_val_val (astmain_t *astmain, astnode_t *valstr, astnode_t *value, astnode_token_t asttype, int32_t lineno, int colno);
 
 MKC_NODISCARD astmain_t * ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
 int32_t ast_start (astmain_t *);

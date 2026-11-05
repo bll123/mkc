@@ -1019,6 +1019,14 @@ attr_alternate[v]:
     }
   ;
 
+attr_command[v]:
+    T_ATTR_COMMAND unassocstringlist[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_COMMAND,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 /* a list of compiler flags */
 attr_compilerflags[v]:
     T_ATTR_COMP_FLAGS valuelist[l] T_SEMICOLON
@@ -1082,7 +1090,12 @@ attr_libraries[v]:
 attr_librunpath[v]:
     T_ATTR_LIBRARY_RUNPATH varany[a] T_SEMICOLON
     {
-      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_LIBRARY_RUNPATH,
+      $v = ast_mk_attr_val_val (ast, $a, NULL, MKC_T_ATTR_LIBRARY_RUNPATH,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | T_ATTR_LIBRARY_RUNPATH varany[a] pathname[b] T_SEMICOLON
+    {
+      $v = ast_mk_attr_val_val (ast, $a, $b, MKC_T_ATTR_LIBRARY_RUNPATH,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1107,7 +1120,7 @@ attr_linkflags[v]:
 attr_match[v]:
     T_ATTR_MATCH varvalue[a] T_SEMICOLON
     {
-      $v = ast_mk_attr_match (ast, $a,
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_MATCH,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1167,15 +1180,7 @@ attr_path[v]:
 attr_replace[v]:
     T_ATTR_REPLACE varvalue[a] varvalue[b] T_SEMICOLON
     {
-      $v = ast_mk_attr_replace (ast, $a, $b,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
-attr_command[v]:
-    T_ATTR_COMMAND unassocstringlist[a] T_SEMICOLON
-    {
-      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_COMMAND,
+      $v = ast_mk_attr_val_val (ast, $a, $b, MKC_T_ATTR_REPLACE,
           yylloc.first_line, yylloc.first_column);
     }
   ;

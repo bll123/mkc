@@ -129,14 +129,10 @@ typedef struct ast_chk_member_t {
 /* attributes */
 
 typedef struct ast_attribute_t {
-  astnode_t     * name;
+  astnode_t     * node;
 } ast_attribute_t;
 
-typedef struct ast_attr_match_t {
-  astnode_t     * str;
-} ast_attr_match_t;
-
-typedef struct ast_val_val_t ast_attr_replace_t;
+typedef struct ast_val_val_t ast_attr_val_val_t;
 
 typedef struct ast_attr_success_fail_t {
   astnode_t     * stmtblock;
@@ -147,8 +143,7 @@ typedef struct astnode_t {
     ast_attribute_t         attribute;
     ast_nodelist_t          attr_list;
     ast_stmtblock_t         attr_stmtblock;
-    ast_attr_match_t        attr_match;
-    ast_attr_replace_t      attr_repl;
+    ast_attr_val_val_t      attr_val_val;
     ast_check_flag_t        chk_flag;
     ast_chk_member_t        chk_member;
     ast_stmt_stmtblock_t    stmt_stmtblock;
@@ -936,7 +931,7 @@ ast_mk_attribute (astmain_t *astmain,
     return NULL;
   }
 
-  astnode->attribute.name = nm;
+  astnode->attribute.node = nm;
   return astnode;
 }
 
@@ -980,46 +975,24 @@ ast_mk_attr_stmtblock (astmain_t *astmain,
   return astnode;
 }
 
-
 MKC_NODISCARD
 astnode_t *
-ast_mk_attr_match (astmain_t *astmain,
-    astnode_t *value,
+ast_mk_attr_val_val (astmain_t *astmain,
+    astnode_t *valstr, astnode_t *value, astnode_token_t asttype,
     int32_t lineno, int colno)
 {
   astnode_t   *astnode;
 
   mkc_log_loc (astmain->log, MKC_LOG_AST, lineno, colno, -1,
-      "ast-mk: attr-find\n");
+      "ast-mk: attr-%s\n", typenames [asttype]);
 
-  astnode = astnode_init (astmain, MKC_T_ATTR_MATCH, lineno, colno);
+  astnode = astnode_init (astmain, asttype, lineno, colno);
   if (astnode == NULL) {
     return NULL;
   }
 
-  astnode->attr_match.str = value;
-  return astnode;
-}
-
-
-MKC_NODISCARD
-astnode_t *
-ast_mk_attr_replace (astmain_t *astmain,
-    astnode_t *valstr, astnode_t *value,
-    int32_t lineno, int colno)
-{
-  astnode_t   *astnode;
-
-  mkc_log_loc (astmain->log, MKC_LOG_AST, lineno, colno, -1,
-      "ast-mk: attr-replace\n");
-
-  astnode = astnode_init (astmain, MKC_T_ATTR_REPLACE, lineno, colno);
-  if (astnode == NULL) {
-    return NULL;
-  }
-
-  astnode->attr_repl.vala = valstr;
-  astnode->attr_repl.valb = value;
+  astnode->attr_val_val.vala = valstr;
+  astnode->attr_val_val.valb = value;
   return astnode;
 }
 
@@ -1697,7 +1670,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_ATTR_COMPILER: {
       value_t   *valnm;
 
-      valnm = ast_get_value (astmain, astnode->attribute.name);
+      valnm = ast_get_value (astmain, astnode->attribute.node);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -1706,7 +1679,6 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     }
 
     case MKC_T_ATTR_DEFINE_ZERO:
-    case MKC_T_ATTR_LIBRARY_RUNPATH:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_MATCH:
@@ -1720,7 +1692,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_ATTR_VOUTPUT: {
       value_t   *valnm;
 
-      valnm = ast_get_value (astmain, astnode->attribute.name);
+      valnm = ast_get_value (astmain, astnode->attribute.node);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -1764,7 +1736,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_ATTR_PATH: {
       value_t   *str;
 
-      str = ast_get_value (astmain, astnode->attribute.name);
+      str = ast_get_value (astmain, astnode->attribute.node);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -1776,15 +1748,31 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t   *str;
       value_t   *val;
 
-      str = ast_get_value (astmain, astnode->attr_repl.vala);
+      str = ast_get_value (astmain, astnode->attr_val_val.vala);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      val = ast_get_value (astmain, astnode->attr_repl.valb);
+      val = ast_get_value (astmain, astnode->attr_val_val.valb);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
       process_attr_replace (astmain->process, str, val);
+      break;
+    }
+
+    case MKC_T_ATTR_LIBRARY_RUNPATH: {
+      value_t   * type;
+      value_t   * path;
+
+      type = ast_get_value (astmain, astnode->attr_val_val.vala);
+      if (mkc_error_chk_err (astmain->mkcerr)) {
+        break;
+      }
+      path = ast_get_value (astmain, astnode->attr_val_val.valb);
+      if (mkc_error_chk_err (astmain->mkcerr)) {
+        break;
+      }
+      process_attr_runpath (astmain->process, type, path);
       break;
     }
 

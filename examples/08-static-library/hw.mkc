@@ -4,14 +4,14 @@
   .compiler c;
 }
 
-.library world {
+.library libworld {
   .method static;
   .source world.c;
 }
 
 .executable hw {
   .source hw.c;
-  .library_flags '-L.' '-lworld';
+  .libraries 'libworld';
 }
 
 .auto_build;

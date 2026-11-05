@@ -4,16 +4,15 @@
   .compiler c;
 }
 
-.library world {
+.library libworld {
   .method shared;
   .source world.c;
-  .runpath origin;
-.mkcdebug savecache 'hw-lib';
 }
 
 .executable hw {
   .source hw.c;
-  .libraries 'world';
+  .runpath origin ../lib;
+  .libraries 'libworld';
 }
 
 .auto_build;

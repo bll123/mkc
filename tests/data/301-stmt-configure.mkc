@@ -8,5 +8,5 @@
 
 .configuration_file {
   .method auto;
-  .define_zero;
+  .define_if_zero;
 }

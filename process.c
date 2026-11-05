@@ -88,6 +88,7 @@ typedef struct process_t {
   const char        * ext_exec;
   const char        * ext_lib_shared;
   const char        * ext_lib_static;
+  const char        * mkc_prefix;
   mkc_regex_t       * rxshellvar;
   mkc_regex_t       * rxincguard;
   list_t            * user_rx_list;
@@ -106,6 +107,7 @@ typedef struct process_t {
   bool              cleaned;
   bool              compiler_mm;
   bool              inloadcache;
+  bool              ismacos;
   bool              iswindows;
   bool              mkc_changed;
   bool              mkc_ts_checked;
@@ -233,6 +235,7 @@ static void process_list_to_flags (process_t *process, value_t *value, list_t *f
 static void process_check_mkc_timestamp (process_t *process);
 static void process_clean_check (process_t *process);
 static void process_init_build_vars (process_t *process);
+static void process_set_runpath (process_t *process);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -310,6 +313,7 @@ process_init (scopedvar_t *sv,
   process->cacheloaded = false;
   process->cacheinvalidated = false;
   process->inloadcache = false;
+  process->ismacos = false;
   process->iswindows = false;
   process->mkc_changed = false;
   process->mkc_ts_checked = false;
@@ -1592,6 +1596,8 @@ process_stmt_executable (process_t *process, value_t *valnm)
 
   target_create_target (process->target, epath, TGT_T_USER_EXEC, NULL);
 
+  process_set_runpath (process);
+
   list_iter_start (process->attr.sourcelist, &siteridx);
   while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
     value_t     * valsrc;
@@ -1727,11 +1733,13 @@ process_stmt_library (process_t *process, value_t *valnm)
   char            * objpath = NULL;
   char            * objnm = NULL;
   char            * srcpath = NULL;
+  char            * tbuff = NULL;
   const char      * libext = NULL;
   bool            changed;
   mkc_alternate_t * curralt;
   const char      * libmethodflag;
   const char      * picflag;
+  const char      * linksoname;
   bool            isshared = false;
 
 
@@ -1752,37 +1760,6 @@ process_stmt_library (process_t *process, value_t *valnm)
   } else {
     mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
     return;
-  }
-
-  picflag = compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_PIC);
-
-  sv_push (process->sv, SV_T_LOCAL, "library");
-
-// ### this needs to get into the src 'cf' list.
-  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_COMPFLAGS, NULL,
-      picflag, MKC_VCTXT_MKC);
-
-  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
-      libmethodflag, MKC_VCTXT_MKC);
-  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
-      picflag, MKC_VCTXT_MKC);
-
-  if (process->attr.str [MKC_ATTR_LIB_RUNPATH] != NULL) {
-    const char    * runpathstr;
-
-    runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH];
-
-    if (strcmp (runpathstr, "absolute") == 0) {
-      ;
-    }
-    if (strcmp (runpathstr, "origin") == 0 ||
-        strcmp (runpathstr, "executable") == 0) {
-      /* assuming macos @executable and linux $ORIGIN work the same */
-      ;
-    }
-    if (strcmp (runpathstr, "loader_path") == 0) {
-      ;
-    }
   }
 
   process_check_mkc_timestamp (process);
@@ -1813,6 +1790,30 @@ fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
     return;
   }
 
+  picflag = compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_PIC);
+
+  sv_push (process->sv, SV_T_LOCAL, "library");
+
+// ### this needs to get into the src 'cf' list.
+  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_COMPFLAGS, NULL,
+      picflag, MKC_VCTXT_MKC);
+
+  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
+      libmethodflag, MKC_VCTXT_MKC);
+  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
+      picflag, MKC_VCTXT_MKC);
+
+  tbuff = tmppath_get (process->tmppath);
+  *tbuff = '\0';
+
+  if (isshared) {
+    linksoname =
+        compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SONAME);
+    snprintf (tbuff, MKC_PATH_MAX, "%s%s", linksoname, libnm);
+    sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
+        tbuff, MKC_VCTXT_MKC);
+  }
+
   srcpath = tmppath_get (process->tmppath);
   *srcpath = '\0';
   objpath = tmppath_get (process->tmppath);
@@ -1823,6 +1824,8 @@ fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
   curralt = process->attr.curralt;
 
   target_create_target (process->target, libpath, TGT_T_USER_LIBRARY, NULL);
+
+  process_set_runpath (process);
 
   list_iter_start (process->attr.sourcelist, &siteridx);
   while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
@@ -1858,6 +1861,7 @@ fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
       curralt->libs, MKC_VCTXT_MKC);
 
   process_attr_clear (process);
+  tmppath_release (process->tmppath, tbuff);
   tmppath_release (process->tmppath, libpath);
   tmppath_release (process->tmppath, objnm);
   tmppath_release (process->tmppath, objpath);
@@ -2230,7 +2234,6 @@ process_attribute (process_t *process, value_t *valname,
   switch (iasttype) {
     case MKC_T_ATTR_VCONTEXT:     { attrtype = MKC_ATTR_VCONTEXT; break; }
     case MKC_T_ATTR_INPUT:        { attrtype = MKC_ATTR_INPUT; break; }
-    case MKC_T_ATTR_LIBRARY_RUNPATH: { attrtype = MKC_ATTR_LIB_RUNPATH; break; }
     case MKC_T_ATTR_LIBRARY_VERSION: { attrtype = MKC_ATTR_LIB_VERSION; break; }
     case MKC_T_ATTR_MATCH:        { attrtype = MKC_ATTR_MATCH; break; }
     case MKC_T_ATTR_METHOD:       { attrtype = MKC_ATTR_METHOD; break; }
@@ -2243,7 +2246,6 @@ process_attribute (process_t *process, value_t *valname,
   switch (iasttype) {
     case MKC_T_ATTR_VCONTEXT:
     case MKC_T_ATTR_INPUT:
-    case MKC_T_ATTR_LIBRARY_RUNPATH:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:
@@ -2287,7 +2289,6 @@ process_attribute (process_t *process, value_t *valname,
   switch (iasttype) {
     case MKC_T_ATTR_VCONTEXT:
     case MKC_T_ATTR_INPUT:
-    case MKC_T_ATTR_LIBRARY_RUNPATH:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:
@@ -2482,6 +2483,44 @@ process_attr_replace (process_t *process,
 
   list_set (process->attr.replacelist, str);
   list_set (process->attr.replacelist, name);
+  return;
+}
+
+void
+process_attr_runpath (process_t *process,
+    value_t *type, value_t *path)
+{
+  char    ** p;
+  char    * tbuff;
+
+  if (process == NULL) {
+    return;
+  }
+
+  if (! context_check (process->context, MKC_CONTEXT_TARGET)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
+    return;
+  }
+
+  tbuff = tmppath_get (process->tmppath);
+
+  *tbuff = '\0';
+  if (type != NULL) {
+    sv_value_get_str (process->sv, type, tbuff, MKC_PATH_MAX);
+  }
+  p = &process->attr.str [MKC_ATTR_LIB_RUNPATH];
+  datafree (*p);
+  *p = strdup (tbuff);
+
+  *tbuff = '\0';
+  if (path != NULL) {
+    sv_value_get_str (process->sv, path, tbuff, MKC_PATH_MAX);
+  }
+  datafree (*p);
+  p = &process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
+  *p = strdup (tbuff);
+
+  tmppath_release (process->tmppath, tbuff);
   return;
 }
 
@@ -3283,6 +3322,7 @@ process_initial_checks (process_t *process)
   }
   if (process->systype == MKC_ISYS_MACOS) {
     process->ext_lib_shared = ".dylib";
+    process->ismacos = true;
   }
   if (process->systype == MKC_ISYS_AIX) {
     process->ext_lib_shared = ".a";
@@ -4117,6 +4157,71 @@ process_init_build_vars (process_t *process)
   dict_free (dict);
 }
 
+static void
+process_set_runpath (process_t *process)
+{
+  char        * runpath;
+  char        * tbuff;
+  char        * mkc_prefix;
+  char        * p = NULL;
+  const char  * runpathstr;
+  value_t     * value;
+  const char  * linkrunpath;
+
+  mkc_prefix = tmppath_get (process->tmppath);
+  tbuff = tmppath_get (process->tmppath);
+  *tbuff = '\0';
+  runpath = tmppath_get (process->tmppath);
+  *runpath = '\0';
+
+  linkrunpath =
+      compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_RUNPATH);
+
+  value = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_PREFIX, NULL);
+  sv_value_get_str (process->sv, value, mkc_prefix, MKC_PATH_MAX);
+
+  if (process->attr.str [MKC_ATTR_LIB_RUNPATH] != NULL) {
+    const char    * runpathtype;
+
+    runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
+
+    if (strcmp (runpathtype, "absolute") == 0) {
+      p = stpecpy (runpath, runpath + MKC_PATH_MAX, mkc_prefix);
+    }
+    if (strcmp (runpathtype, "origin") == 0 ||
+        strcmp (runpathtype, "executable") == 0) {
+      /* assuming macos @executable and linux $ORIGIN work the same */
+      if (process->ismacos) {
+        p = stpecpy (runpath, runpath + MKC_PATH_MAX, "@executable");
+      } else {
+        p = stpecpy (runpath, runpath + MKC_PATH_MAX, "${ORIGIN}");
+      }
+    }
+    if (strcmp (runpathtype, "loader_path") == 0) {
+      if (process->ismacos) {
+        p = stpecpy (runpath, runpath + MKC_PATH_MAX, "@loader_path");
+      }
+    }
+  }
+
+  runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
+  if (p != NULL && *runpathstr) {
+    p = stpecpy (p, runpath + MKC_PATH_MAX, "/");
+    p = stpecpy (p, runpath + MKC_PATH_MAX, runpathstr);
+  }
+
+  if (*runpath) {
+    p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, linkrunpath);
+    p = stpecpy (p, tbuff + MKC_PATH_MAX, runpath);
+    sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
+        tbuff, MKC_VCTXT_MKC);
+  }
+
+  tmppath_release (process->tmppath, mkc_prefix);
+  tmppath_release (process->tmppath, runpath);
+  tmppath_release (process->tmppath, tbuff);
+}
+
 /* debug processing */
 
 static void
@@ -4294,4 +4399,3 @@ process_dbg_print_info (process_t *process)
   fprintf (stdout, "  int %zd\n", sizeof (int));
   fprintf (stdout, "  time_t %zd\n", sizeof (time_t));
 }
-
