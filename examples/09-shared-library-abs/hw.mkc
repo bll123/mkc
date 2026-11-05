@@ -1,0 +1,18 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+}
+
+.library libworld {
+  .method shared;
+  .source world.c;
+}
+
+.executable hw {
+  .source hw.c;
+  .runpath absolute ${MKC_STAGE_DIR};
+  .libraries 'libworld';
+}
+
+.auto_build;

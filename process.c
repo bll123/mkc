@@ -1812,6 +1812,8 @@ fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
     snprintf (tbuff, MKC_PATH_MAX, "%s%s", linksoname, libnm);
     sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
         tbuff, MKC_VCTXT_MKC);
+
+// ### library version
   }
 
   srcpath = tmppath_get (process->tmppath);
@@ -4180,13 +4182,19 @@ process_set_runpath (process_t *process)
   value = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_PREFIX, NULL);
   sv_value_get_str (process->sv, value, mkc_prefix, MKC_PATH_MAX);
 
+  runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
+
   if (process->attr.str [MKC_ATTR_LIB_RUNPATH] != NULL) {
     const char    * runpathtype;
 
     runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
 
-    if (strcmp (runpathtype, "absolute") == 0) {
+    if (strcmp (runpathtype, "absolute") == 0 &&
+        ! *runpathstr) {
+      /* 'absolute' without any runpath-string : use <prefix>/<lib-loc> */
       p = stpecpy (runpath, runpath + MKC_PATH_MAX, mkc_prefix);
+      p = stpecpy (p, runpath + MKC_PATH_MAX, "/");
+      p = stpecpy (p, runpath + MKC_PATH_MAX, process->libloc);
     }
     if (strcmp (runpathtype, "origin") == 0 ||
         strcmp (runpathtype, "executable") == 0) {
@@ -4204,7 +4212,6 @@ process_set_runpath (process_t *process)
     }
   }
 
-  runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
   if (p != NULL && *runpathstr) {
     p = stpecpy (p, runpath + MKC_PATH_MAX, "/");
     p = stpecpy (p, runpath + MKC_PATH_MAX, runpathstr);
