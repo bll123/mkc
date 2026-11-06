@@ -55,6 +55,7 @@ typedef int (*test_func_t)(compile_t *compile, mkc_compiler_t compiler, const ch
 static int compile_compile (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 static int compile_link (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 static int compile_link_run (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
+static int compile_ar (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 static void compile_append_list_arg (compile_t *compile, list_t *list);
 static bool compile_append_chararr (compile_t *compile, chararr_t *flags);
 static void compile_display_output (compile_t *compile, const char *rbuff, size_t retsz, const char *tag, int rc);
@@ -124,6 +125,8 @@ compile_free (compile_t *compile)
       "-- compile: total: %" PRId64 "ms\n", compile->tottm);
   mkc_log (compile->log, MKC_LOG_STATISTICS,
       "-- compile: max: %" PRId64 "ms\n", compile->maxtm);
+  mkc_log (compile->log, MKC_LOG_STATISTICS,
+      "-- compile: ar: %" PRId32 " files\n", compile->stat_counts [COMPILE_STAT_AR]);
   mkc_log (compile->log, MKC_LOG_STATISTICS,
       "-- compile: check: %" PRId32 " files\n", compile->stat_counts [COMPILE_STAT_CHECK]);
   mkc_log (compile->log, MKC_LOG_STATISTICS,
@@ -353,6 +356,10 @@ compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype,
   oldcurr = compile->attr->curralt;
 
   switch (ctype) {
+    case COMPILE_AR: {
+      func = compile_ar;
+      break;
+    }
     case COMPILE_COMPILE: {
       func = compile_compile;
       break;
@@ -718,6 +725,75 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   compile_display_output (compile, rbuff, retsz, "run log", rc);
 
   tmppath_release (compile->tmppath, exefile);
+  if (rallocated) {
+    free (rbuff);
+  }
+
+  return rc;
+}
+
+static int
+compile_ar (compile_t *compile, mkc_compiler_t compiler,
+    const char *fname, char *rbuff, size_t rsz, comp_type_t ctype)
+{
+  int               rc;
+  size_t            retsz;
+  bool              rallocated = false;
+  char              * cmdstr;
+  char              * outfile;
+  char              * objfile;
+
+  if (rbuff == NULL) {
+    rsz = MKC_LARGE_BUFF_SZ;
+    rbuff = malloc (rsz);
+    if (rbuff == NULL) {
+      mkc_error_set (compile->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+      return MKC_ERR_FAILURE;
+    }
+    *rbuff = '\0';
+    rallocated = true;
+  }
+
+  cmdstr = tmppath_get (compile->tmppath);
+  objfile = tmppath_get (compile->tmppath);
+  outfile = tmppath_get (compile->tmppath);
+
+  chararr_append (compile->targv, MKC_C_PROG_AR);
+  chararr_append (compile->targv, MKC_C_PROG_AR_ARGS);
+
+  if (compile->output == NULL) {
+    path_build (MKC_PATH_MKCF_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    chararr_append (compile->targv, outfile);
+  } else {
+    chararr_append (compile->targv, compile->output);
+  }
+
+  compile_append_chararr (compile, compile->objects);
+  chararr_append (compile->targv, NULL);
+
+  if (mkc_error_chk_err (compile->mkcerr)) {
+    tmppath_release (compile->tmppath, cmdstr);
+    tmppath_release (compile->tmppath, objfile);
+    tmppath_release (compile->tmppath, outfile);
+    if (rallocated) {
+      free (rbuff);
+    }
+    return MKC_ERR_FAILURE;
+  }
+
+  mkc_log_chararr (compile->log, "ar: cmd:", compile->targv);
+  if (compile->attr->display) {
+    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  }
+
+  rc = os_process_pipe (chararr_get_arr (compile->targv),
+      OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
+
+  compile_display_output (compile, rbuff, retsz, "ar log", rc);
+
+  tmppath_release (compile->tmppath, cmdstr);
+  tmppath_release (compile->tmppath, objfile);
+  tmppath_release (compile->tmppath, outfile);
   if (rallocated) {
     free (rbuff);
   }

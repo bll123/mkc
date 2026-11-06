@@ -48,6 +48,7 @@ typedef struct target_t {
   tmppath_t           * tmppath;
   char                * oodname;
   bool                create_stage_bin;
+  bool                create_stage_lib;
   bool                mkc_changed;
 } target_t;
 
@@ -61,6 +62,7 @@ static const char * const dependency_delim = " \n\r\\";
 static bool target_chk_last_libloc (mkc_compiler_id_t compid, char *lastlibloc, size_t sz, const char *str);
 static void target_topo_add_items_deps (target_t *target, toposort_t *topo, list_t *itemlist, sv_type_t svtype);
 static void target_create_stage_bin (target_t *target);
+static void target_create_stage_lib (target_t *target);
 static void target_set_target_flags (target_t *target, const char *builditem, const char *bvarname, comp_flag_t ftype);
 static void target_append_flags (target_t *target, comp_flag_t ftype, value_t *value, chararr_t *flags, chararr_t *include_paths);
 static int64_t target_get_timestamp (target_t *target, const char *filepath);
@@ -86,6 +88,7 @@ target_init (scopedvar_t *sv, compile_t *compile,
   target->log = log;
   target->mkcerr = mkcerr;
   target->create_stage_bin = false;
+  target->create_stage_lib = false;
   target->mkc_changed = false;
   target->tmppath = tmppath_init (mkcerr, 6);
   target->oodname = tmppath_get (target->tmppath);
@@ -765,7 +768,6 @@ fprintf (stderr, "tgt: build: %s\n", builditem);
 
     tgttype = sv_value_get_integer (target->sv, value);
     switch (tgttype) {
-      case TGT_T_EXEC:
       case TGT_T_USER_EXEC: {
         target_create_stage_bin (target);
         compile_set_output (target->compile, builditem);
@@ -777,8 +779,20 @@ fprintf (stderr, "tgt: build: %s\n", builditem);
       case TGT_T_INCLUDE: {
         continue;
       }
-      case TGT_T_LIBRARY:
-      case TGT_T_USER_LIBRARY: {
+      case TGT_T_USER_LIBRARY_STATIC: {
+        target_create_stage_lib (target);
+        compile_set_output (target->compile, builditem);
+        comptype = COMPILE_AR;
+        stype = COMPILE_STAT_AR;
+        buildtag = "create";
+        break;
+      }
+      case TGT_T_USER_LIBRARY_SHARED: {
+        target_create_stage_lib (target);
+        compile_set_output (target->compile, builditem);
+        comptype = COMPILE_LINK;
+        stype = COMPILE_STAT_LINK;
+        buildtag = "link";
         break;
       }
       case TGT_T_USER_FILE: {
@@ -829,10 +843,13 @@ fprintf (stderr, "tgt: build: %s\n", builditem);
       }
 
       ttgttype = sv_value_get_integer (target->sv, value);
-      if ((tgttype == TGT_T_EXEC ||
-          tgttype == TGT_T_USER_EXEC) &&
+      if ((tgttype == TGT_T_USER_EXEC ||
+          tgttype == TGT_T_USER_LIBRARY_STATIC ||
+          tgttype == TGT_T_USER_LIBRARY_SHARED) &&
           (ttgttype == TGT_T_OBJECT ||
-          ttgttype == TGT_T_USER_OBJECT)) {
+          ttgttype == TGT_T_USER_OBJECT ||
+          ttgttype == TGT_T_USER_LIBRARY_STATIC ||
+          ttgttype == TGT_T_USER_LIBRARY_SHARED)) {
         char    *tmp;
 
         tmp = strdup (dep);
@@ -858,10 +875,11 @@ fprintf (stderr, "tgt: build: %s\n", builditem);
       target_update_timestamp (target, builditem);
     }
 
-    if (tgttype == TGT_T_EXEC ||
-        tgttype == TGT_T_USER_EXEC ||
-        tgttype == TGT_T_LIBRARY ||
-        tgttype == TGT_T_USER_LIBRARY ||
+    /* the compile interface is used for a static library also */
+    /* as it has the logic needed */
+    if (tgttype == TGT_T_USER_EXEC ||
+        tgttype == TGT_T_USER_LIBRARY_SHARED ||
+        tgttype == TGT_T_USER_LIBRARY_STATIC ||
         tgttype == TGT_T_OBJECT ||
         tgttype == TGT_T_USER_OBJECT) {
       int         rc;
@@ -1001,17 +1019,35 @@ target_topo_add_items_deps (target_t *target, toposort_t *topo,
 static void
 target_create_stage_bin (target_t *target)
 {
-  char    *epath;
+  char    *tbuff;
 
   if (target->create_stage_bin) {
     return;
   }
 
-  epath = tmppath_get (target->tmppath);
-  path_build (MKC_PATH_STAGE_BIN, epath, MKC_PATH_MAX, NULL, target->mkcerr);
-  dirop_make (epath, target->mkcerr);
+  tbuff = tmppath_get (target->tmppath);
+  path_build (MKC_PATH_STAGE_BIN, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
+  dirop_make (tbuff, target->mkcerr);
   target->create_stage_bin = true;
-  tmppath_release (target->tmppath, epath);
+  tmppath_release (target->tmppath, tbuff);
+}
+
+static void
+target_create_stage_lib (target_t *target)
+{
+  char    *tbuff;
+
+  if (target->create_stage_lib) {
+    return;
+  }
+
+  tbuff = tmppath_get (target->tmppath);
+  path_build (MKC_PATH_STAGE_LIB, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
+  dirop_make (tbuff, target->mkcerr);
+  path_build (MKC_PATH_STAGE_LIB_SHARED, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
+  dirop_make (tbuff, target->mkcerr);
+  target->create_stage_lib = true;
+  tmppath_release (target->tmppath, tbuff);
 }
 
 static void

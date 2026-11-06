@@ -169,7 +169,7 @@
 %token T_CHK_SHELL_EXTRACT    ".shell_extract"
 
 %token T_ADD_COMP_FLAG        ".add_compile_flag"
-%token T_ADD_LIBRARY          ".add_library"
+%token T_ADD_LIBRARY_FLAG          ".add_library"
 %token T_ADD_LINK_FLAG        ".add_link_flag"
 
 // attributes
@@ -183,6 +183,7 @@
 %token T_ATTR_HEADER          ".header"
 %token T_ATTR_INPUT           ".input"
 %token T_ATTR_LIBRARIES       ".libraries"
+%token T_ATTR_LIBRARY_FLAGS   ".library_flags"
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
 %token T_ATTR_LIBRARY_VERSION ".library_version"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
@@ -253,8 +254,8 @@
 %type <astnode> attr attr_alternate attr_command attr_compiler
 %type <astnode> attr_compilerflags
 %type <astnode> attr_define_zero attr_failure attr_header
-%type <astnode> attr_input attr_libraries attr_librunpath attr_libversion
-%type <astnode> attr_linkflags
+%type <astnode> attr_input attr_libraries attr_libraryflags
+%type <astnode> attr_librunpath attr_libversion attr_linkflags
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
 %type <astnode> attr_success attr_vcontext attr_version attr_voutput
@@ -439,6 +440,10 @@ attr[v]:
       $v = $a;
     }
   | attr_libraries[a]
+    {
+      $v = $a;
+    }
+  | attr_libraryflags[a]
     {
       $v = $a;
     }
@@ -941,7 +946,7 @@ chk_header[v]:
   ;
 
 chk_library[v]:
-    T_ADD_LIBRARY valuelist[a] stmtblock_or_semi[b]
+    T_ADD_LIBRARY_FLAG valuelist[a] stmtblock_or_semi[b]
     {
       $v = ast_mk_check_flag (ast, $a, $b, MKC_ADD, MKC_T_CHK_LIBRARY,
           yylloc.first_line, yylloc.first_column);
@@ -1083,6 +1088,14 @@ attr_libraries[v]:
     T_ATTR_LIBRARIES valuelist[l] T_SEMICOLON
     {
       $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LIBRARIES,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_libraryflags[v]:
+    T_ATTR_LIBRARY_FLAGS valuelist[l] T_SEMICOLON
+    {
+      $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LIBRARY_FLAGS,
           yylloc.first_line, yylloc.first_column);
     }
   ;

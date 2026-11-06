@@ -21,6 +21,7 @@ extern "C" {
 #endif
 
 typedef enum {
+  COMPILE_AR,
   COMPILE_COMPILE,
   COMPILE_COMPILE_LINK,
   COMPILE_COMPILE_LINK_RUN,
@@ -28,6 +29,7 @@ typedef enum {
 } comp_type_t;
 
 typedef enum {
+  COMPILE_STAT_AR,
   COMPILE_STAT_CHECK,
   COMPILE_STAT_COMPILE,
   COMPILE_STAT_DEP,

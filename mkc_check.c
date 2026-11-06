@@ -519,9 +519,9 @@ check_package (check_t *check,
 
   /* if pkgconf is installed, pkg-config is a symlink. */
   /* use pkg-config by preference (pkgconf does not seem to work in macos macports) */
-  value = sv_get_value (check->sv, SV_T_INTERNAL, MKC_C_PATH_PKGCONFIG, NULL);
+  value = sv_get_value (check->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_PKGCONFIG, NULL);
   if (value == NULL) {
-    value = sv_get_value (check->sv, SV_T_INTERNAL, MKC_C_PATH_PKGCONF, NULL);
+    value = sv_get_value (check->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_PKGCONF, NULL);
   }
   if (value != NULL) {
     sv_value_get_str (check->sv, value, pkgconfpath, MKC_PATH_MAX);

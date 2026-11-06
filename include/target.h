@@ -37,15 +37,14 @@ enum {
 
 /* use values that will not change when new target types are added */
 typedef enum {
-  TGT_T_EXEC = 'e',
   TGT_T_INCLUDE = 'i',
-  TGT_T_LIBRARY = 'l',
   TGT_T_OBJECT = 'o',
   /* source is any source file that already exists */
   TGT_T_SOURCE = 's',
   TGT_T_USER_EXEC = 'E',
   TGT_T_USER_FILE = 'F',
-  TGT_T_USER_LIBRARY = 'L',
+  TGT_T_USER_LIBRARY_SHARED = 'S',
+  TGT_T_USER_LIBRARY_STATIC = 'L',
   TGT_T_USER_OBJECT = 'O',
 } tgt_type_t;
 

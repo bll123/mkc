@@ -39,10 +39,11 @@ typedef struct mkc_attribute_t {
   list_t            * replacelist;
   list_t            * sourcelist;
   list_t            * objectlist;
+  list_t            * librarylist;
   list_t            * commandlist;
   mkc_compiler_t    currcompiler;
   mkc_compiler_id_t compid;
-  int               define_zero;
+  int               define_if_zero;
   int               headertype;
   bool              display;
   bool              localheader;

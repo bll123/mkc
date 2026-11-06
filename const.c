@@ -19,11 +19,7 @@ char const * const MKC_C_BVAR_TYPE = "typ";
 char const * const MKC_C_VAR_BUILD_DATA = "MKC_BUILD_DATA";
 char const * const MKC_C_VAR_BUILD_PATHS = "MKC_BUILD_PATHS";
 char const * const MKC_C_VAR_INCLUDE_DATA = "MKC_INCLUDE_DATA";
-
-/* these are duplicated in process.c */
-char const * const MKC_C_PATH_GETCONF = "MKC_PATH_GETCONF";
-char const * const MKC_C_PATH_PKGCONF = "MKC_PATH_PKGCONF";
-char const * const MKC_C_PATH_PKGCONFIG = "MKC_PATH_PKG_CONFIG";
+char const * const MKC_C_VAR_PROGRAM_PATHS = "MKC_PROGRAM_PATHS";
 
 char const * const MKC_C_PROFILE_NAME = "MKC_PROFILE_NAME";
 char const * const MKC_C_COMPFLAGS = "MKC_COMPFLAGS";
@@ -31,5 +27,10 @@ char const * const MKC_C_LINKFLAGS = "MKC_LINKFLAGS";
 char const * const MKC_C_LIBS = "MKC_LIBS";
 char const * const MKC_C_SUPPORTS_MM = "MKC_COMPILER_SUPPORTS_MM";
 char const * const MKC_C_PREFIX = "MKC_PREFIX";
+
+char const * const MKC_C_PROG_AR = "ar";
+char const * const MKC_C_PROG_AR_ARGS = "rcsv";
+char const * const MKC_C_PROG_PKGCONFIG = "pkg-config";
+char const * const MKC_C_PROG_PKGCONF = "pkgconf";
 
 int gmkcdebug = 0;
