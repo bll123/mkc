@@ -1,12 +1,7 @@
 # this code is in the public domain
 
-.project hw {
-  .compiler c;
-}
-
 .executable hw {
   .source hw.c;
-  .libraries '-lm';
 }
 
 .auto_build;

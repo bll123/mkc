@@ -6,7 +6,9 @@
 int
 main (void)
 {
-  if (sqrt (4) != 2) {
+  double  val = 2.1;
+
+  if (sqrt (val) - 1.45 > 0.01) {
     return 1;
   }
   printf ("hello world\n");

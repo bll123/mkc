@@ -1,0 +1,12 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+}
+
+.executable hw {
+  .source hw.c;
+  .library_flags '-lm';
+}
+
+.auto_build;
