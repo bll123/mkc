@@ -229,12 +229,13 @@ static int process_user_regex_comp (void *turxa, void *turxb);
 
 static char * process_configure_substitute (process_t *process, char *data);
 static void process_alternate_free (void *talt);
-static void process_valuelist_to_list (process_t *process, value_t *value, list_t *nlist, bool inlist, int listtype);
+static void process_valuelist_to_list (process_t *process, value_t *value, list_t *nlist, bool inlist);
 static void process_check_mkc_timestamp (process_t *process);
 static void process_clean_check (process_t *process);
 static void process_init_build_vars (process_t *process);
 static void process_set_runpath (process_t *process);
 static void process_set_project_name (process_t *process, const char *nm);
+static void process_process_libraries (process_t *process, const char *tgtpath);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -1301,6 +1302,7 @@ process_stmt_autobuild (process_t *process)
   if (value == NULL || value->vtype != MKC_VT_DICT) {
     tmppath_release (process->tmppath, tbuff);
     tmppath_release (process->tmppath, vname);
+// ### fatal
     return;
   }
   sv_value_get_value (process->sv, value, &retvalue);
@@ -1372,7 +1374,7 @@ process_stmt_build (process_t *process, value_t *vallist)
   mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
 
   blist = list_init (MKC_LIST_UNSORTED, value_free, NULL, sizeof (value_t), process->mkcerr);
-  process_valuelist_to_list (process, vallist, blist, false, MKC_VALUELIST_OTHER);
+  process_valuelist_to_list (process, vallist, blist, false);
   process->attr.display = true;
   process->attr.printerrors = true;
 
@@ -1575,6 +1577,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
   bool            changed;
   mkc_alternate_t * curralt;
 
+fprintf (stderr, "stmt-exec\n");
 
   process_check_mkc_timestamp (process);
   process_clean_check (process);
@@ -1666,32 +1669,8 @@ process_stmt_executable (process_t *process, value_t *valnm)
     target_create_dependency (process->target, epath, objpath);
   }
 
-// ### this probably will not work....need to have
-// valuelist-to-list save the pathso that the dependency can be created...
-  list_iter_start (process->attr.curralt->libs, &siteridx);
-  while ((sidx = list_iter_next (process->attr.curralt->libs, &siteridx)) !=
-      MKC_ITER_FINISH) {
-    value_t     * vallib;
-    value_t     * tmpvalue;
-
-    if (mkc_error_chk_err (process->mkcerr)) {
-      break;
-    }
-
-    vallib = list_get_by_idx (process->attr.curralt->libs, sidx);
-    sv_value_get_str (process->sv, vallib, libnm, MKC_PATH_MAX);
-fprintf (stderr, "p: exec: lib: %s\n", libnm);
-    tmpvalue = sv_get_value (process->sv, SV_T_PATHS, libnm, NULL);
-    if (tmpvalue != NULL) {
-      sv_value_get_str (process->sv, tmpvalue, libpath, MKC_PATH_MAX);
-    } else {
-// ### error, library not found.
-      continue;
-    }
-fprintf (stderr, "p: exec: libpath: %s\n", libpath);
-
-//    target_create_dependency (process->target, epath, libpath);
-  }
+fprintf (stderr, "call ppl epath: %s\n", epath);
+  process_process_libraries (process, epath);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, epath, MKC_C_BVAR_LINKFLAGS,
       curralt->linkflags, MKC_VCTXT_MKC);
@@ -1843,15 +1822,15 @@ fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
 
 // ### this needs to get into the src 'cf' list.
 //  sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
-  sv_append_str_list (process->sv, SV_T_BUILD_DATA,
-      MKC_C_BVAR_COMPFLAGS, NULL, picflag, MKC_VCTXT_MKC);
+//  sv_append_str_list (process->sv, SV_T_BUILD_DATA,
+//      MKC_C_BVAR_COMPFLAGS, NULL, picflag, MKC_VCTXT_MKC);
 //  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_COMPFLAGS, NULL,
 //      picflag, MKC_VCTXT_MKC);
 
-  sv_append_str_list (process->sv, SV_T_BUILD_DATA,
-      MKC_C_BVAR_LINKFLAGS, NULL, picflag, MKC_VCTXT_MKC);
-  sv_append_str_list (process->sv, SV_T_BUILD_DATA,
-      MKC_C_BVAR_LINKFLAGS, NULL, libmethodflag, MKC_VCTXT_MKC);
+//  sv_append_str_list (process->sv, SV_T_BUILD_DATA,
+//      MKC_C_BVAR_LINKFLAGS, NULL, picflag, MKC_VCTXT_MKC);
+//  sv_append_str_list (process->sv, SV_T_BUILD_DATA,
+//      MKC_C_BVAR_LINKFLAGS, NULL, libmethodflag, MKC_VCTXT_MKC);
 //  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
 //      libmethodflag, MKC_VCTXT_MKC);
 //  sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
@@ -1914,7 +1893,9 @@ fprintf (stderr, "== set paths: %s %s\n", nm, libpath);
   }
 
 // ### need to iterate the object list
-// ### need to iterate the library list
+
+fprintf (stderr, "call ppl libpath: %s\n", libpath);
+  process_process_libraries (process, libpath);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LINKFLAGS,
       curralt->linkflags, MKC_VCTXT_MKC);
@@ -2450,7 +2431,7 @@ process_attr_comp_flags (process_t *process, value_t *value)
   }
 
   clist = process->attr.curralt->compflags;
-  process_valuelist_to_list (process, value, clist, false, MKC_VALUELIST_OTHER);
+  process_valuelist_to_list (process, value, clist, false);
 }
 
 void
@@ -2503,7 +2484,7 @@ process_attr_link_flags (process_t *process, value_t *value)
   }
 
   llist = process->attr.curralt->linkflags;
-  process_valuelist_to_list (process, value, llist, false, MKC_VALUELIST_OTHER);
+  process_valuelist_to_list (process, value, llist, false);
 }
 
 void
@@ -2522,7 +2503,7 @@ process_attr_libraries (process_t *process, value_t *value)
   }
 
   llist = process->attr.curralt->libs;
-  process_valuelist_to_list (process, value, llist, false, MKC_VALUELIST_LIB);
+  process_valuelist_to_list (process, value, llist, false);
 }
 
 void
@@ -3987,7 +3968,7 @@ process_alternate_free (void *tchkcontext)
 
 static void
 process_valuelist_to_list (process_t *process, value_t *value,
-    list_t *nlist, bool inlist, int listtype)
+    list_t *nlist, bool inlist)
 {
   listidx_t   iteridx;
   listidx_t   lidx;
@@ -4017,7 +3998,7 @@ process_valuelist_to_list (process_t *process, value_t *value,
     }
 
     if (lretvalue.vtype == MKC_VT_LIST) {
-      process_valuelist_to_list (process, &lretvalue, nlist, true, listtype);
+      process_valuelist_to_list (process, &lretvalue, nlist, true);
       value_free (&lretvalue);
       continue;
     } else if (lretvalue.vtype == MKC_VT_STRING ||
@@ -4032,62 +4013,7 @@ process_valuelist_to_list (process_t *process, value_t *value,
     }
 
     sv_value_get_str (process->sv, &lretvalue, tbuff, MKC_PATH_MAX);
-fprintf (stderr, "val-list: %s\n", tbuff);
-
-    if (listtype == MKC_VALUELIST_OTHER) {
-      list_set (nlist, &lretvalue);
-      continue;
-    }
-
-    if (listtype == MKC_VALUELIST_LIB) {
-      value_t   tretvalue;
-      value_t   * tmpvalue;
-      value_t   * tvalue;
-      dict_t    * dict;
-      char      * tmpflag;
-      char      * p;
-      int32_t   ival;
-
-fprintf (stderr, "val-list: is-lib\n");
-      tmpvalue = sv_get_value (process->sv, SV_T_PATHS, tbuff, NULL);
-      if (tmpvalue == NULL) {
-        list_set (nlist, &lretvalue);
-        continue;
-      }
-
-      sv_value_get_str (process->sv, tmpvalue, tbuff, MKC_PATH_MAX);
-fprintf (stderr, "libraries: path: %s\n", tbuff);
-      tvalue = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_DATA, NULL);
-      sv_value_get_value (process->sv, value, &tretvalue);
-      dict = tretvalue.dict;
-      tvalue = dictdict_get (dict, tbuff, MKC_C_BVAR_TYPE, process->mkcerr);
-      ival = sv_value_get_integer (process->sv, tvalue);
-      if (ival != TGT_T_USER_LIBRARY_SHARED) {
-        list_set (nlist, &lretvalue);
-        continue;
-      }
-
-      p = (char *) path_filename (tbuff);
-      if (p == NULL || p == tbuff) {
-// ### something is wrong
-        continue;
-      }
-      *(p - 1) = '\0';
-
-      tmpflag = tmppath_get (process->tmppath);
-      snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
-          compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SHARED),
-          tbuff);
-fprintf (stderr, "libraries: f1: %s\n", tmpflag);
-// ### need a value that can be appended to the list...
-//        list_set (dlist, );
-      snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
-          compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB),
-          p);
-fprintf (stderr, "libraries: f2: %s\n", tmpflag);
-//        list_set (dlist, );
-      tmppath_release (process->tmppath, tmpflag);
-    }
+    list_set (nlist, &lretvalue);
   }
 
   tmppath_release (process->tmppath, tbuff);
@@ -4377,6 +4303,116 @@ process_set_project_name (process_t *process, const char *nm)
   path_set_dir_relative (MKC_IDIR_PROJECT, nm);
 }
 
+static void
+process_process_libraries (process_t *process, const char *tgtpath)
+{
+  char      * tbuff;
+  listidx_t siteridx;
+  listidx_t sidx;
+  list_t    * nlist = NULL;
+
+  tbuff = tmppath_get (process->tmppath);
+
+  nlist = list_init (MKC_LIST_UNSORTED, value_free, NULL, sizeof (value_t), process->mkcerr);
+
+fprintf (stderr, "ppl: %d\n", list_size (process->attr.curralt->libs));
+  list_iter_start (process->attr.curralt->libs, &siteridx);
+  while ((sidx = list_iter_next (process->attr.curralt->libs, &siteridx)) !=
+      MKC_ITER_FINISH) {
+    value_t   * vallib;
+    value_t   * pathvalue;
+    value_t   tretvalue;
+    value_t   * tvalue;
+    value_t   nvalue;
+    dict_t    * dict;
+    char      * tmpflag;
+    char      * p;
+    int32_t   ival;
+
+    if (mkc_error_chk_err (process->mkcerr)) {
+      break;
+    }
+
+    vallib = list_get_by_idx (process->attr.curralt->libs, sidx);
+    sv_value_get_str (process->sv, vallib, tbuff, MKC_PATH_MAX);
+fprintf (stderr, "libraries: %s\n", tbuff);
+
+    pathvalue = sv_get_value (process->sv, SV_T_PATHS, tbuff, NULL);
+    if (pathvalue == NULL) {
+      sv_value_get_value (process->sv, vallib, &tretvalue);
+      list_set (nlist, &tretvalue);
+fprintf (stderr, "  null\n");
+      continue;
+    }
+
+    sv_value_get_str (process->sv, pathvalue, tbuff, MKC_PATH_MAX);
+    sv_value_get_value (process->sv, pathvalue, &tretvalue);
+fprintf (stderr, "libraries: path: %s\n", tbuff);
+
+    tvalue = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_DATA, NULL);
+    if (tvalue == NULL || tvalue->vtype != MKC_VT_DICT) {
+// ### fatal
+      tmppath_release (process->tmppath, tbuff);
+      return;
+    }
+    dict = tvalue->dict;
+    tvalue = dictdict_get (dict, tbuff, MKC_C_BVAR_TYPE, process->mkcerr);
+    ival = sv_value_get_integer (process->sv, tvalue);
+
+    if (ival == TGT_T_USER_LIBRARY_STATIC ||
+        ival == TGT_T_USER_LIBRARY_SHARED) {
+fprintf (stderr, "create-dep: %s %s\n", tgtpath, tbuff);
+      target_create_dependency (process->target, tgtpath, tbuff);
+    }
+
+    if (ival != TGT_T_USER_LIBRARY_SHARED) {
+fprintf (stderr, "  not shlib\n");
+      list_set (nlist, &tretvalue);
+      continue;
+    }
+
+    p = (char *) path_filename (tbuff);
+    if (p == NULL || p == tbuff) {
+// ### something is wrong
+      value_free (&tretvalue);
+      continue;
+    }
+    *(p - 1) = '\0';
+    if (strcmp (p, "lib") == 0) {
+      p += 3;
+    }
+
+    tmpflag = tmppath_get (process->tmppath);
+
+    /* -Lpath */
+    snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
+        compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SHARED),
+        tbuff);
+fprintf (stderr, "libraries: f1: %s\n", tmpflag);
+    value_init (&nvalue);
+    nvalue.vtype = MKC_VT_STRING;
+    nvalue.sval = strdup (tbuff);
+    list_set (nlist, &nvalue);
+
+    /* -lnm */
+    snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
+        compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB),
+        p);
+fprintf (stderr, "libraries: f2: %s\n", tmpflag);
+    value_init (&nvalue);
+    nvalue.vtype = MKC_VT_STRING;
+    nvalue.sval = strdup (p);
+    list_set (nlist, &nvalue);
+
+    value_free (&tretvalue);
+    tmppath_release (process->tmppath, tmpflag);
+  }
+
+  list_free (process->attr.curralt->libs);
+  process->attr.curralt->libs = nlist;
+  tmppath_release (process->tmppath, tbuff);
+}
+
 /* debug processing */
 
 static void
@@ -4554,4 +4590,3 @@ process_dbg_print_info (process_t *process)
   fprintf (stdout, "  int %zd\n", sizeof (int));
   fprintf (stdout, "  time_t %zd\n", sizeof (time_t));
 }
-
