@@ -1628,7 +1628,6 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_ATTR_COMP_FLAGS:
     case MKC_T_ATTR_LINK_FLAGS:
     case MKC_T_ATTR_LIBRARIES:
-    case MKC_T_ATTR_LIBRARY_FLAGS:
     case MKC_T_ATTR_OBJECTS:
     case MKC_T_ATTR_SOURCE: {
       value_t   *val;
@@ -1652,11 +1651,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
           break;
         }
         case MKC_T_ATTR_LIBRARIES: {
-          process_attr_list_combine (astmain->process, val, astnode->asttype);
-          break;
-        }
-        case MKC_T_ATTR_LIBRARY_FLAGS: {
-          process_attr_library_flags (astmain->process, val);
+          process_attr_libraries (astmain->process, val);
           break;
         }
         case MKC_T_ATTR_OBJECTS:

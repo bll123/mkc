@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "mkc_def.h"
 #include "mkc_log.h"
 
 #if defined (__cplusplus) || defined (c_plusplus)
@@ -14,16 +15,16 @@ extern "C" {
 #endif
 
 typedef struct mkc_option_t {
+  char          mkc_filename [MKC_PATH_MAX];
   char          * currprofile;
-  const char    * mkc_filename;
   const char    * stage;
   const char    * prefix;
   int32_t       loglevel;
   log_verbose_t verbose;
   bool          clean;
+  bool          cleancache;
   bool          cleanexit;
   bool          retest;
-  bool          loadcache;
   bool          parsedebug;
   bool          vtimestamp;
 } mkc_option_t;

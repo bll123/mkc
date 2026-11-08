@@ -33,4 +33,7 @@ char const * const MKC_C_PROG_AR_ARGS = "rcsv";
 char const * const MKC_C_PROG_PKGCONFIG = "pkg-config";
 char const * const MKC_C_PROG_PKGCONF = "pkgconf";
 
+char const * const MKC_C_MKC_CACHE_FN = "cache";
+char const * const MKC_C_MKC_EXTENSION = ".mkc";
+
 int gmkcdebug = 0;

@@ -206,7 +206,7 @@ set_fortify_flags;
 
 .create_file mkc_grammar.c mkc_grammar.h {
   .source mkc_grammar.y;
-  .command bison -v -o mkc_grammar.c --defines=mkc_grammar.h mkc_grammar.y;
+  .command bison -o mkc_grammar.c --defines=mkc_grammar.h mkc_grammar.y;
   .command sed -e 's,yynerrs = 0;,yynerrs YY_ATTRIBUTE_UNUSED = 0;,'
       mkc_grammar.c > mkc_grammar.c.n;
   .command mv mkc_grammar.c.n mkc_grammar.c;

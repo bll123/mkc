@@ -136,22 +136,26 @@ target_get_flags (target_t *target, comp_flag_t compflag,
       break;
     }
 
+fprintf (stderr, "  gf: chk %s\n", profnm);
     svtype = sv_iter_get_type (sv, sviter);
     value = sv_get_value (sv, svtype, flagname, NULL);
     if (value == NULL || value->vtype != MKC_VT_LIST) {
       continue;
     }
 
+fprintf (stderr, "gf: %s\n", profnm);
     target_append_flags (target, compflag, value, flags, include_paths);
 
     if (svtype == SV_T_LOCAL) {
-      /* all local scopes are searched for the variable, and there */
-      /* is no need to search any more local scopes */
+      /* scopedvar searches all local scopes for the variable. */
+      /* there is no need to search local scopes again */
+fprintf (stderr, "  fin local\n");
       break;
     }
   }
   sv_iter_finish (sviter);
   chararr_append (flags, NULL);
+chararr_dump (flags, "tgt-get-flags");
 
   return flags;
 }
@@ -1062,6 +1066,10 @@ target_set_target_flags (target_t *target, const char *builditem,
     return;
   }
 
+{
+char tmp [120];
+fprintf (stderr, "more-flags: %s %s\n", builditem, value_to_str (value, tmp, sizeof (tmp), 0, MKC_VAL_WRITE_ALL));
+}
   target_append_flags (target, ftype, value, NULL, NULL);
 }
 

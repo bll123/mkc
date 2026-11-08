@@ -63,7 +63,7 @@ for e in examples/*; do
     exit $rc
   fi
 
-  chk900 '--no-cache'
+  chk900 '--clean-cache'
   chk900
   cd ${cwd}
 done

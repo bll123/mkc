@@ -72,7 +72,7 @@ void process_attr_comp_flags (process_t *process, value_t *value);
 void process_attr_compiler (process_t *process, value_t *name);
 void process_attr_header (process_t *process, value_t *value);
 void process_attr_link_flags (process_t *process, value_t *value);
-void process_attr_library_flags (process_t *process, value_t *value);
+void process_attr_libraries (process_t *process, value_t *value);
 void process_attr_replace (process_t *process, value_t *str, value_t *name);
 void process_attr_runpath (process_t *process, value_t *type, value_t *path);
 void process_attr_list_set (process_t *process, value_t *str, astnode_token_t asttype);

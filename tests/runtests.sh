@@ -125,7 +125,7 @@ for tnm in ${tdir}/${pattern}; do
 
   ottype=${ttype}
   if [ $cache = T ]; then
-    cachearg="--no-cache"
+    cachearg="--clean-cache"
   fi
   runtest
 

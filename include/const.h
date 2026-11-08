@@ -36,6 +36,9 @@ extern char const * const MKC_C_PROG_AR_ARGS;
 extern char const * const MKC_C_PROG_PKGCONFIG;
 extern char const * const MKC_C_PROG_PKGCONF;
 
+extern char const * const MKC_C_MKC_CACHE_FN;
+extern char const * const MKC_C_MKC_EXTENSION;
+
 extern int gmkcdebug;
 
 #if defined (__cplusplus) || defined (c_plusplus)

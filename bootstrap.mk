@@ -202,7 +202,7 @@ $(MKC_LOCAL): $(MKC_TARGET)
 # if the bootstrap flag is not set,
 # a complete build is performed using mkc.mkc.
 mkc_config.h: mkc.mkc
-	$(MKC_EXEC) --no-cache --clean --timestamp \
+	$(MKC_EXEC) --clean-cache --clean --timestamp \
 	    --profile $(MKC_PROFILE) $(MKC_DEBUG) $(MKC_MKC)
 
 $(BOOTSTRAP_TMPDIR):
@@ -242,7 +242,7 @@ other-bootstrap:
 
 # -d
 mkc_grammar.h mkc_grammar.c: mkc_grammar.y
-	bison -v -o mkc_grammar.c \
+	bison -o mkc_grammar.c \
 	    --defines=mkc_grammar.h mkc_grammar.y
 	sed -e 's,yynerrs = 0;,yynerrs YY_ATTRIBUTE_UNUSED = 0;,' \
 	  mkc_grammar.c \

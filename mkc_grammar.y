@@ -183,7 +183,6 @@
 %token T_ATTR_HEADER          ".header"
 %token T_ATTR_INPUT           ".input"
 %token T_ATTR_LIBRARIES       ".libraries"
-%token T_ATTR_LIBRARY_FLAGS   ".library_flags"
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
 %token T_ATTR_LIBRARY_VERSION ".library_version"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
@@ -254,7 +253,7 @@
 %type <astnode> attr attr_alternate attr_command attr_compiler
 %type <astnode> attr_compilerflags
 %type <astnode> attr_define_zero attr_failure attr_header
-%type <astnode> attr_input attr_libraries attr_libraryflags
+%type <astnode> attr_input attr_libraries
 %type <astnode> attr_librunpath attr_libversion attr_linkflags
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
@@ -440,10 +439,6 @@ attr[v]:
       $v = $a;
     }
   | attr_libraries[a]
-    {
-      $v = $a;
-    }
-  | attr_libraryflags[a]
     {
       $v = $a;
     }
@@ -1088,14 +1083,6 @@ attr_libraries[v]:
     T_ATTR_LIBRARIES valuelist[l] T_SEMICOLON
     {
       $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LIBRARIES,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
-attr_libraryflags[v]:
-    T_ATTR_LIBRARY_FLAGS valuelist[l] T_SEMICOLON
-    {
-      $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LIBRARY_FLAGS,
           yylloc.first_line, yylloc.first_column);
     }
   ;

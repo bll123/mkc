@@ -11,7 +11,7 @@ expfail=F
 
 ttype=mkc
 
-args="--no-cache -p debug"
+args="--clean-cache -p debug"
 dotest ${ddir}/${bnm}.mkc
 rc=$?
 if [ $rc -ne 0 ]; then exit $rc; fi

@@ -34,6 +34,7 @@
 #include "mkc_util.h"
 #include "pathutil.h"
 #include "strutil.h"
+#include "tmppath.h"
 #include "tmutil.h"
 
 typedef struct {
@@ -61,22 +62,26 @@ main (int argc, char *argv [])
   astmain_t       * astmain = NULL;
   mkc_error_t     * mkcerr = NULL;
   mkc_log_t       * log = NULL;
-  char            tbuff [MKC_PATH_MAX];
+  tmppath_t       * tmppath = NULL;
+  char            * tbuff;
+  char            * cachename;
   mstime_t        starttm;
   mstime_t        proctm;
   int64_t         etm;
   int             rc = 0;
   int             fnidx;
+  bool            cacheexists = false;
 
   mkcoptions.currprofile = strdup (MKC_C_PROF_NAME_DEFAULT);
+  *mkcoptions.mkc_filename = '\0';
   mkcoptions.stage = NULL;
   mkcoptions.prefix = NULL;
   mkcoptions.verbose = MKC_V_STATS;
   mkcoptions.clean = false;
+  mkcoptions.cleancache = false;
   mkcoptions.cleanexit = false;
   mkcoptions.retest = false;
   mkcoptions.loglevel = MKC_LOG_NORMAL;
-  mkcoptions.loadcache = true;
   mkcoptions.parsedebug = false;
   mkcoptions.vtimestamp = false;
 
@@ -107,8 +112,11 @@ main (int argc, char *argv [])
   mkc_main_set_home ();
   mkc_main_set_prefix (mkcerr);
 
+  tmppath = tmppath_init (mkcerr, 3);
+
+  tbuff = tmppath_get (tmppath);
   *tbuff = '\0';
-  env_get ("MKC_ARGS", tbuff, sizeof (tbuff));
+  env_get ("MKC_ARGS", tbuff, MKC_PATH_MAX);
   if (*tbuff) {
     chararr_t   * carr;
     char        * p;
@@ -128,16 +136,29 @@ main (int argc, char *argv [])
 
   main_process_arguments (&mkcoptions, argcopy.nargc, argcopy.utf8argv);
 
-  rc = mkc_create_project_dir_tmp (tbuff, sizeof (tbuff), mkcerr);
+  fnidx = optind;
+  if (fnidx >= argcopy.nargc) {
+    fprintf (stderr, "no file specified.\n");
+    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_release (tmppath, tbuff);
+    return rc;
+  }
+
+  stpecpy (mkcoptions.mkc_filename, mkcoptions.mkc_filename + MKC_PATH_MAX,
+      argcopy.utf8argv [fnidx]);
+  fileop_normalize_path (mkcoptions.mkc_filename, MKC_PATH_MAX);
+
+  rc = mkc_create_project_dir_tmp (tbuff, MKC_PATH_MAX, mkcerr);
   if (rc != 0) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_release (tmppath, tbuff);
     return rc;
   }
 
   log = mkc_log_init (mkcerr);
-  path_build (MKC_PATH_MKCFILES, tbuff, sizeof (tbuff), "internal-log.txt", mkcerr);
+  path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", mkcerr);
   mkc_log_open (log, tbuff, mkcoptions.loglevel);
-  path_build (MKC_PATH_CWD, tbuff, sizeof (tbuff), NULL, mkcerr);
+  path_build (MKC_PATH_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
 
   mkc_message_set_level (mkcoptions.verbose);
@@ -145,24 +166,18 @@ main (int argc, char *argv [])
     mkc_message_set_timestamp (true);
   }
 
-  fnidx = optind;
-  if (fnidx >= argcopy.nargc) {
-    fprintf (stderr, "no file specified.\n");
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    return rc;
-  }
-
-  mkcoptions.mkc_filename = argcopy.utf8argv [fnidx];
-  fh = fileop_open (argcopy.utf8argv [fnidx], "r");
+  fh = fileop_open (mkcoptions.mkc_filename, "r");
   if (fh == NULL) {
-    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, argcopy.utf8argv [fnidx]);
+    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, mkcoptions.mkc_filename);
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_release (tmppath, tbuff);
     return rc;
   }
 
   astmain = ast_init (log, &mkcoptions, mkcerr);
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_release (tmppath, tbuff);
     return rc;
   }
 
@@ -171,22 +186,30 @@ main (int argc, char *argv [])
   parse = parse_init (astmain, mkcerr);
   parse_debug (parse, mkcoptions.parsedebug);
 
-  if (! mkcoptions.loadcache) {
-    mkc_message (MKC_V_BASIC, "-- cache disabled by user\n");
+  cachename = tmppath_get (tmppath);
+
+  snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
+  path_build (MKC_PATH_MKCFILES, cachename, MKC_PATH_MAX, tbuff, mkcerr);
+  cacheexists = fileop_exists (cachename);
+
+  if (mkcoptions.cleancache && cacheexists) {
+    mkc_message (MKC_V_BASIC, "-- cache removed\n");
+    fileop_file_delete (cachename);
+    cacheexists = false;
   }
 
   parse_start (parse, fh);
-  parsefn_set (parsefn, argcopy.utf8argv [fnidx]);
+  parsefn_set (parsefn, mkcoptions.mkc_filename);
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_release (tmppath, tbuff);
+    tmppath_release (tmppath, cachename);
     return rc;
   }
 
-  if (mkcoptions.loadcache) {
-    char    cachename [MKC_PATH_MAX];
+  if (cacheexists) {
     FILE    *cfh;
 
-    path_build (MKC_PATH_MKCFILES, cachename, sizeof (cachename), "cache.mkc", mkcerr);
     cfh = fileop_open (cachename, "r");
     if (cfh != NULL) {
       mkc_message (MKC_V_BASIC, "-- loading cache\n");
@@ -195,6 +218,8 @@ main (int argc, char *argv [])
     }
   }
 
+  tmppath_release (tmppath, cachename);
+
   rc = parse_process (parse, parse_get_scanner (parse), astmain, mkcerr, parsefn);
 
   parse_free (parse);
@@ -202,11 +227,12 @@ main (int argc, char *argv [])
 
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_release (tmppath, tbuff);
     return rc;
   }
 
   etm = mstimeend (&starttm);
-  mkc_elapsed_disp (etm, tbuff, sizeof (tbuff));
+  mkc_elapsed_disp (etm, tbuff, MKC_PATH_MAX);
   mkc_message (MKC_V_STATS, "-- parse: %s\n", tbuff);
   mkc_log (log, MKC_LOG_STATISTICS, "-- parse: %s\n", tbuff);
   mstimestart (&proctm);
@@ -222,15 +248,17 @@ main (int argc, char *argv [])
   }
 
   etm = mstimeend (&proctm);
-  mkc_elapsed_disp (etm, tbuff, sizeof (tbuff));
+  mkc_elapsed_disp (etm, tbuff, MKC_PATH_MAX);
   mkc_message (MKC_V_STATS, "-- process: %s\n", tbuff);
   mkc_log (log, MKC_LOG_STATISTICS, "-- process: %s\n", tbuff);
   etm = mstimeend (&starttm);
-  mkc_elapsed_disp (etm, tbuff, sizeof (tbuff));
+  mkc_elapsed_disp (etm, tbuff, MKC_PATH_MAX);
   mkc_message (MKC_V_STATS, "-- total time: %s\n", tbuff);
   mkc_log (log, MKC_LOG_STATISTICS, "-- total time: %s\n", tbuff);
 
   rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+  tmppath_release (tmppath, tbuff);
+  tmppath_free (tmppath);
   return rc;
 }
 
@@ -374,10 +402,10 @@ main_process_arguments (mkc_option_t *mkcoptions,
 
   static struct option mkc_cli_opts [] = {
     { "clean",                no_argument,        NULL, 4   },
-    { "cleanexit",            no_argument,        NULL, 7   },
+    { "clean-cache",          no_argument,        NULL, 1   },
+    { "clean-exit",           no_argument,        NULL, 7   },
     { "loglevel",             required_argument,  NULL, 3   },
     { "mkc-dir",              required_argument,  NULL, 5   },
-    { "no-cache",             no_argument,        NULL, 1   },
     { "parsedebug",           no_argument,        NULL, 2   },
     { "prefix",               required_argument,  NULL, 6   },
     { "profile",              required_argument,  NULL, 'p' },
@@ -418,7 +446,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
         break;
       }
       case 1: {
-        mkcoptions->loadcache = false;
+        mkcoptions->cleancache = true;
         break;
       }
       case 2: {
