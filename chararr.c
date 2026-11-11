@@ -18,11 +18,11 @@ typedef struct chararr_t {
   mkc_error_t * mkcerr;
   union {
     const char  ** targv;
-    char  ** targvf;
+    char        ** targvdup;
   };
   int32_t     sz;
   int32_t     allocsz;
-  bool        freeinternals;
+  bool        duplicate;
 } chararr_t;
 
 MKC_NODISCARD
@@ -41,7 +41,7 @@ chararr_init (mkc_error_t *mkcerr)
   carr->allocsz = 0;
   carr->sz = 0;
   carr->targv = NULL;
-  carr->freeinternals = false;
+  carr->duplicate = false;
 
   return carr;
 }
@@ -53,9 +53,9 @@ chararr_free (chararr_t *carr)
     return;
   }
 
-  if (carr->freeinternals && carr->targv != NULL) {
+  if (carr->duplicate && carr->targv != NULL) {
     for (int i = 0; i < carr->sz; ++i) {
-      free (carr->targvf [i]);
+      free (carr->targvdup [i]);
     }
   }
   datafree (carr->targv);
@@ -79,9 +79,9 @@ chararr_reset (chararr_t *carr, int32_t idx)
     return;
   }
 
-  if (carr->freeinternals && carr->targv != NULL) {
+  if (carr->duplicate && carr->targv != NULL) {
     for (int i = idx; i < carr->sz; ++i) {
-      free (carr->targvf [i]);
+      free (carr->targvdup [i]);
     }
   }
 
@@ -111,18 +111,25 @@ chararr_append (chararr_t *carr, const char *txt)
     }
   }
 
-  carr->targv [carr->sz] = txt;
+  if (carr->duplicate && txt != NULL) {
+    char    * ttxt;
+
+    ttxt = strdup (txt);
+    carr->targvdup [carr->sz] = ttxt;
+  } else {
+    carr->targv [carr->sz] = txt;
+  }
   carr->sz += 1;
 }
 
 void
-chararr_set_freeinternals (chararr_t *carr)
+chararr_set_duplicate (chararr_t *carr)
 {
   if (carr == NULL) {
     return;
   }
 
-  carr->freeinternals = true;
+  carr->duplicate = true;
 }
 
 const char **

@@ -35,5 +35,7 @@ char const * const MKC_C_PROG_PKGCONF = "pkgconf";
 
 char const * const MKC_C_MKC_CACHE_FN = "cache";
 char const * const MKC_C_MKC_EXTENSION = ".mkc";
+char const * const MKC_C_LIB_PREFIX = "lib";
+int MKC_C_LIB_PREFIX_LEN = 3;
 
 int gmkcdebug = 0;

@@ -38,6 +38,8 @@ extern char const * const MKC_C_PROG_PKGCONF;
 
 extern char const * const MKC_C_MKC_CACHE_FN;
 extern char const * const MKC_C_MKC_EXTENSION;
+extern char const * const MKC_C_LIB_PREFIX;
+extern int MKC_C_LIB_PREFIX_LEN;
 
 extern int gmkcdebug;
 

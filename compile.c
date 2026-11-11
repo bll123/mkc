@@ -90,20 +90,25 @@ compile_init (scopedvar_t *sv,
   if (compile->objects == NULL) {
     return NULL;
   }
-  chararr_set_freeinternals (compile->objects);
+  chararr_set_duplicate (compile->objects);
 
   compile->addcompflags = chararr_init (mkcerr);
   if (compile->addcompflags == NULL) {
     return NULL;
   }
+  chararr_set_duplicate (compile->addcompflags);
+
   compile->addlinkflags = chararr_init (mkcerr);
   if (compile->addlinkflags == NULL) {
     return NULL;
   }
+  chararr_set_duplicate (compile->addlinkflags);
+
   compile->addlibs = chararr_init (mkcerr);
   if (compile->addlibs == NULL) {
     return NULL;
   }
+  chararr_set_duplicate (compile->addlibs);
 
   compile->targv = chararr_init (mkcerr);
   if (compile->targv == NULL) {
@@ -450,7 +455,7 @@ compile_append_flag (compile_t *compile, comp_flag_t ftype, const char *flag)
 }
 
 void
-compile_set_freeinternals (compile_t *compile, comp_flag_t ftype)
+compile_set_duplicate (compile_t *compile, comp_flag_t ftype)
 {
   if (compile == NULL) {
     return;
@@ -458,15 +463,15 @@ compile_set_freeinternals (compile_t *compile, comp_flag_t ftype)
 
   switch (ftype) {
     case COMP_COMPFLAGS: {
-      chararr_set_freeinternals (compile->addcompflags);
+      chararr_set_duplicate (compile->addcompflags);
       break;
     }
     case COMP_LINKFLAGS: {
-      chararr_set_freeinternals (compile->addlinkflags);
+      chararr_set_duplicate (compile->addlinkflags);
       break;
     }
     case COMP_LIBS: {
-      chararr_set_freeinternals (compile->addlibs);
+      chararr_set_duplicate (compile->addlibs);
       break;
     }
   }
@@ -883,3 +888,5 @@ compile_display_output (compile_t *compile,
     fprintf (stderr, "%s", rbuff);
   }
 }
+
+

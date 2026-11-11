@@ -10,6 +10,18 @@
 
 pre-alpha
 
+**0.9 2026-11-10**
+
+* Bug Fixes:
+    * Various
+* New Features:
+    * User defined objects.
+    * Basic static and shared libraries.
+    * .object
+    * .objects (attribute)
+    * .libraries
+    * .runpath (attribute)
+
 **0.8 2026-10-21**
 
 * Bug Fixes:
@@ -17,8 +29,8 @@ pre-alpha
 * Changes:
     * All keywords now have a leading period (.).
 * New Features:
-    * create_file
-    * command (attribute)
+    * .create_file
+    * .command (attribute)
 
 **0.7 2026-10-1**
 

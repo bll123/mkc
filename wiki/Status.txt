@@ -2,17 +2,23 @@
 
 ### Status
 
-##### 2026-10-18 pre-alpha 0.8
+##### 2026-11-10 pre-alpha 0.9
 
 Currently, the pre-alpha code can do basic builds.
 
-Version 0.8 can now do a basic build and can build _mkc_ itself.
+Version 0.9 can now do a basic build, can build _mkc_ itself and can
+build shared libraries.
+
+To do list (what's next):
+- bring wiki up to date (currently at 0.8)
+- code cleanup
+- stop-on-fail, stop-on-warning
 
 To do list (major tasks):
 - fix 'return' statement (local scopes).
 - foreach for dictionaries
 
-2026-10-18: progress is slow right now, there's a lot of work to
+2026-11-11: progress is slow right now, there's a lot of work to
 be done, and many things to fix.
 
 ##### Testing

@@ -68,6 +68,7 @@ static void target_append_flags (target_t *target, comp_flag_t ftype, value_t *v
 static int64_t target_get_timestamp (target_t *target, const char *filepath);
 static void target_update_timestamp (target_t *target, const char *filepath);
 static int target_run_command (target_t *target, value_t *cmdlist);
+static void target_process_shared_lib_flags (target_t *target, char *libpath);
 
 MKC_NODISCARD
 target_t *
@@ -125,7 +126,7 @@ target_get_flags (target_t *target, comp_flag_t compflag,
   if (flags == NULL) {
     return NULL;
   }
-  chararr_set_freeinternals (flags);
+  chararr_set_duplicate (flags);
 
   sviter = sv_iter_start (sv, SV_ITER_HIERARCHY);
   while ((profnm = sv_iter_next (sv, sviter)) != NULL) {
@@ -136,26 +137,22 @@ target_get_flags (target_t *target, comp_flag_t compflag,
       break;
     }
 
-fprintf (stderr, "  gf: chk %s\n", profnm);
     svtype = sv_iter_get_type (sv, sviter);
     value = sv_get_value (sv, svtype, flagname, NULL);
     if (value == NULL || value->vtype != MKC_VT_LIST) {
       continue;
     }
 
-fprintf (stderr, "gf: %s\n", profnm);
     target_append_flags (target, compflag, value, flags, include_paths);
 
     if (svtype == SV_T_LOCAL) {
       /* scopedvar searches all local scopes for the variable. */
       /* there is no need to search local scopes again */
-fprintf (stderr, "  fin local\n");
       break;
     }
   }
   sv_iter_finish (sviter);
   chararr_append (flags, NULL);
-chararr_dump (flags, "tgt-get-flags");
 
   return flags;
 }
@@ -721,6 +718,11 @@ target_build (target_t *target, list_t *blist)
   chararr_t     * linkflags;
   chararr_t     * libs;
   comp_stat_t   stype = COMPILE_STAT_COMPILE;
+  const char    * picflag;
+  const char    * libmethodflag;
+
+
+  picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
 
   *target->oodname = '\0';
 
@@ -763,7 +765,6 @@ target_build (target_t *target, list_t *blist)
       break;
     }
 
-fprintf (stderr, "tgt: build: %s\n", builditem);
     value = sv_get_value (target->sv, SV_T_BUILD_DATA,
         builditem, MKC_C_BVAR_TYPE);
     if (value == NULL) {
@@ -797,6 +798,10 @@ fprintf (stderr, "tgt: build: %s\n", builditem);
         comptype = COMPILE_LINK;
         stype = COMPILE_STAT_LINK;
         buildtag = "link";
+        libmethodflag =
+            compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_LIB_SHARED);
+        compile_append_flag (target->compile, COMP_LINKFLAGS, picflag);
+        compile_append_flag (target->compile, COMP_LINKFLAGS, libmethodflag);
         break;
       }
       case TGT_T_USER_FILE: {
@@ -847,17 +852,27 @@ fprintf (stderr, "tgt: build: %s\n", builditem);
       }
 
       ttgttype = sv_value_get_integer (target->sv, value);
+
+      /* objects, user-objects and user-static-libraries as dependencies */
       if ((tgttype == TGT_T_USER_EXEC ||
           tgttype == TGT_T_USER_LIBRARY_STATIC ||
           tgttype == TGT_T_USER_LIBRARY_SHARED) &&
           (ttgttype == TGT_T_OBJECT ||
           ttgttype == TGT_T_USER_OBJECT ||
-          ttgttype == TGT_T_USER_LIBRARY_STATIC ||
-          ttgttype == TGT_T_USER_LIBRARY_SHARED)) {
-        char    *tmp;
+          ttgttype == TGT_T_USER_LIBRARY_STATIC)) {
+        compile_append_object (target->compile, dep);
+      }
+
+      /* user-shared-library as dependency */
+      if ((tgttype == TGT_T_USER_EXEC ||
+          tgttype == TGT_T_USER_LIBRARY_STATIC ||
+          tgttype == TGT_T_USER_LIBRARY_SHARED) &&
+          (ttgttype == TGT_T_USER_LIBRARY_SHARED)) {
+        char    * tmp;
 
         tmp = strdup (dep);
-        compile_append_object (target->compile, tmp);
+        target_process_shared_lib_flags (target, tmp);
+        free (tmp);
       }
     }
 
@@ -1066,10 +1081,6 @@ target_set_target_flags (target_t *target, const char *builditem,
     return;
   }
 
-{
-char tmp [120];
-fprintf (stderr, "more-flags: %s %s\n", builditem, value_to_str (value, tmp, sizeof (tmp), 0, MKC_VAL_WRITE_ALL));
-}
   target_append_flags (target, ftype, value, NULL, NULL);
 }
 
@@ -1115,7 +1126,7 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
     if (include_paths != NULL) {
       if (append_next) {
         if (*str != '/') {
-          chararr_append (include_paths, strdup (str));
+          chararr_append (include_paths, str);
         }
         append_next = false;
       }
@@ -1124,17 +1135,17 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
           append_next = true;
         } else {
           if (*(str + incflaglen) != '/') {
-            chararr_append (include_paths, strdup (str + incflaglen));
+            chararr_append (include_paths, str + incflaglen);
           }
         }
       }
     }
 
     if (flags != NULL) {
-      chararr_append (flags, strdup (str));
+      chararr_append (flags, str);
     } else {
-      compile_set_freeinternals (target->compile, ftype);
-      compile_append_flag (target->compile, ftype, strdup (str));
+      compile_set_duplicate (target->compile, ftype);
+      compile_append_flag (target->compile, ftype, str);
     }
   }
 
@@ -1200,7 +1211,7 @@ target_run_command (target_t *target, value_t *cmdlist)
   *cmd = '\0';
   clist = cmdlist->list;
   cmds = chararr_init (target->mkcerr);
-  chararr_set_freeinternals (cmds);
+  chararr_set_duplicate (cmds);
 
   /* each command is a list of strings */
   list_iter_start (clist, &citeridx);
@@ -1218,7 +1229,7 @@ target_run_command (target_t *target, value_t *cmdlist)
     } else if (strcmp (cmd, ">") == 0) {
       ++hasredirect;
     } else {
-      chararr_append (cmds, strdup (cmd));
+      chararr_append (cmds, cmd);
     }
   }
   chararr_append (cmds, NULL);
@@ -1238,4 +1249,44 @@ target_run_command (target_t *target, value_t *cmdlist)
   chararr_free (cmds);
   tmppath_release (target->tmppath, cmd);
   return rc;
+}
+
+static void
+target_process_shared_lib_flags (target_t *target, char *libpath)
+{
+  char        * tmpflag;
+  char        * p;
+  char        * tp;
+
+/* this might get moved back to process, but working at the moment */
+
+  tmpflag = tmppath_get (target->tmppath);
+  p = (char *) path_filename (libpath);
+  if (p == NULL || p == libpath) {
+// ### something is wrong
+    return;
+  }
+  *(p - 1) = '\0';
+
+  if (strncmp (p, MKC_C_LIB_PREFIX, MKC_C_LIB_PREFIX_LEN) == 0) {
+    p += 3;
+  }
+  tp = (char *) path_extension (p);
+  if (tp != NULL) {
+    *tp = '\0';
+  }
+
+// ### have an issue, the flags are constant, the flags here are temporary...
+  /* -L<path> */
+  snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
+      compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_LIB_SRCH_PATH),
+      libpath);
+  compile_append_flag (target->compile, COMP_LIBS, tmpflag);
+  /* -l<library> */
+  snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
+      compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_LIB),
+      p);
+  compile_append_flag (target->compile, COMP_LIBS, tmpflag);
+
+  tmppath_release (target->tmppath, tmpflag);
 }
