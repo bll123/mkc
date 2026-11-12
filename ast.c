@@ -1495,6 +1495,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
+// ### tdb: implement task
+    case MKC_T_STMT_TASK:
     case MKC_T_STMT_PROFILE: {
       value_t   *valnm;
 

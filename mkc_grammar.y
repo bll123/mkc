@@ -154,6 +154,7 @@
 %token T_STMT_FUNCTION        ".function"
 %token T_STMT_PRINT           ".print"
 %token T_STMT_PROFILE         ".profile"
+%token T_STMT_TASK            ".task"
 
 %token T_CHK_ARG_COUNT        ".check_arg_count"
 %token T_CHK_COMP_FLAG        ".check_compile_flag"
@@ -242,7 +243,7 @@
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards
 %type <astnode> stmt_configure stmt_create_file stmt_executable stmt_library
 %type <astnode> stmt_mark_var stmt_object
-%type <astnode> stmt_print stmt_profile stmt_project stmt_set
+%type <astnode> stmt_print stmt_profile stmt_project stmt_set stmt_task
 // other statements
 %type <astnode> directive stmt_loadcache
 // checks
@@ -386,6 +387,10 @@ stmt[v]:
       $v = $a;
     }
   | stmt_set[a]
+    {
+      $v = $a;
+    }
+  | stmt_task[a]
     {
       $v = $a;
     }
@@ -866,6 +871,14 @@ stmt_set[v]:
   | T_STMT_SET T_LOCAL varname[a] varvalue[b] stmtblock_or_semi[c]
     {
       $v = ast_mk_set (ast, $a, $b, $c, true,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_task[v]:
+    T_STMT_TASK varname[a] stmtblock[b]
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_TASK,
           yylloc.first_line, yylloc.first_column);
     }
   ;

@@ -566,6 +566,7 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
     svtype = svprof->svtype;
   }
 
+fprintf (stderr, "sv: get: %s /%s %s/\n", svtypenames [svtype], vname, tag);
   mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "sv: get: %s /%s %s/\n",
       svtypenames [svtype], vname, tag);
 

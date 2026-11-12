@@ -105,6 +105,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_STMT_PROFILE] = "stmt_profile",
   [MKC_T_STMT_PROJECT] = "stmt_project",
   [MKC_T_STMT_SET] = "stmt_set",
+  [MKC_T_STMT_TASK] = "stmt_task",
   [MKC_T_STMT_WHILE] = "stmt_while",
   [MKC_T_VAL_ENV_VARIABLE] = "val_env_variable",
   [MKC_T_VAL_FALSE] = "val_false",

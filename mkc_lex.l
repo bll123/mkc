@@ -144,6 +144,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".print"       { return T_STMT_PRINT; }
 ".profile"     { return T_STMT_PROFILE; }
 ".set"         { return T_STMT_SET; }
+".task"        { return T_STMT_TASK; }
 ".while"       { return T_STMT_WHILE; }
 
 ".break"       { return T_LOOP_BREAK; }

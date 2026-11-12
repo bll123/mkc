@@ -363,7 +363,7 @@ path_init (mkc_error_t *mkcerr)
   }
   /* this is a special case for development purposes */
   p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
-  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/templates");
+  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates");
   if (fileop_is_directory (tbuff)) {
     iscwd = true;
   }
@@ -386,10 +386,12 @@ path_init (mkc_error_t *mkcerr)
   if (islocal) {
     /* the local flag overrides any share-directory that is set */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
   if (iscwd) {
     /* the cwd flag overrides any share-directory that is set */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
   if (*mkc_dirs [dir] == '\0' && ! islocal) {
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC_PREFIX]);

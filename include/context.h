@@ -26,8 +26,9 @@ typedef enum {
   MKC_CONTEXT_PROFILE       = (1 << 11),
   MKC_CONTEXT_PROJECT       = (1 << 12),
   MKC_CONTEXT_SET           = (1 << 13),
-  MKC_CONTEXT_SUCCESS_FAIL  = (1 << 14),
-  MKC_CONTEXT_TARGET        = (1 << 15),
+  MKC_CONTEXT_TASK          = (1 << 14),
+  MKC_CONTEXT_SUCCESS_FAIL  = (1 << 15),
+  MKC_CONTEXT_TARGET        = (1 << 16),
 } mkc_ctxt_val_t;
 
 typedef struct context_t context_t;
