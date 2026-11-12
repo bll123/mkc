@@ -566,7 +566,6 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
     svtype = svprof->svtype;
   }
 
-fprintf (stderr, "sv: get: %s /%s %s/\n", svtypenames [svtype], vname, tag);
   mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "sv: get: %s /%s %s/\n",
       svtypenames [svtype], vname, tag);
 
@@ -1308,6 +1307,8 @@ sv_delete (scopedvar_t *sv, sv_type_t svtype,
   }
 }
 
+/* this is very inefficient if used internally */
+/* this procedure is only used by the .if/.is_defined statement */
 bool
 sv_is_defined (scopedvar_t *sv, sv_type_t svtype,
     const char *vname, const char *tag)

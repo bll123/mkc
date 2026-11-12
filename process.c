@@ -219,7 +219,7 @@ static void process_set_defaults (process_t *process);
 static void process_configure_create_name (process_t *process, char *autooutnm, size_t autooutsz, char *outname, size_t outsz);
 static void process_configure_manual (process_t *process, const char *outname);
 static void process_configure_auto (process_t *process, const char *autooutnm, const char *outname, int defzero);
-static bool process_chk_cache (process_t *process, const char *disp, const char *nm);
+static value_t * process_chk_cache (process_t *process, const char *disp, const char *nm);
 static void process_get_path (process_t *process);
 static void process_find_executables (process_t *process);
 
@@ -2638,6 +2638,8 @@ process_check (process_t *process, value_t *valconst,
   int         iasttype = asttype;
   bool        successtype = false;
   bool        valtype = false;
+  value_t     * value;
+
 
   if (process == NULL) {
     return MKC_ERR_FAILURE;
@@ -2648,10 +2650,7 @@ process_check (process_t *process, value_t *valconst,
   snprintf (pfx, sizeof (pfx), "_%s_", typenames [asttype]);
   process_create_name (process, asttype, tnm, sizeof (tnm), pfx, txt, NULL);
 
-  if (process_chk_cache (process, txt, tnm)) {
-    value_t   * value;
-
-    value = sv_get_value (scope, SV_T_SEARCH, tnm, NULL);
+  if ((value = process_chk_cache (process, txt, tnm)) != NULL) {
     rc = sv_value_get_integer (scope, value);
     switch (iasttype) {
       case MKC_T_CHK_ARG_COUNT:
@@ -2810,7 +2809,7 @@ process_check_flag (process_t *process,
 
     process_create_name (process, asttype, tnm, sizeof (tnm), pfx, flag, NULL);
 
-    if (process_chk_cache (process, flag, tnm)) {
+    if (process_chk_cache (process, flag, tnm) != NULL) {
       value_free (&retvalue);
       continue;
     }
@@ -2894,6 +2893,8 @@ process_chk_struct_member (process_t *process,
   char        membername [MKC_VNAME_MAX];
   scopedvar_t * scope;
   char        tmpdisp [MKC_VNAME_MAX * 2];
+  value_t     * value;
+
 
   if (process == NULL) {
     return MKC_ERR_FAILURE;
@@ -2906,10 +2907,7 @@ process_chk_struct_member (process_t *process,
       "_member_", structname, membername, NULL);
 
   snprintf (tmpdisp, sizeof (tmpdisp), "%s.%s", structname, membername);
-  if (process_chk_cache (process, tmpdisp, tnm)) {
-    value_t   * value;
-
-    value = sv_get_value (scope, SV_T_SEARCH, tnm, NULL);
+  if ((value = process_chk_cache (process, tmpdisp, tnm)) != NULL) {
     rc = sv_value_get_integer (scope, value);
     if (rc == 0) {
       rc = MKC_ERR_FAILURE;
@@ -3657,12 +3655,10 @@ process_configure_auto (process_t *process,
   tmppath_release (process->tmppath, tbuff);
 }
 
-static bool
-process_chk_cache (process_t *process,
-    const char *disp, const char *nm)
+static value_t *
+process_chk_cache (process_t *process, const char *disp, const char *nm)
 {
-  bool      rc = false;
-  value_t   * value;
+  value_t   * value = NULL;
 
   /* if the re-test mkc-option is set, then failed tests will be re-tested */
   value = sv_get_value (process->sv, SV_T_SEARCH, nm, NULL);
@@ -3673,17 +3669,16 @@ process_chk_cache (process_t *process,
 
         val = sv_value_get_integer (process->sv, value);
         if (! val) {
-          return rc;
+          return NULL;
         }
       }
     }
 
     mkc_message (MKC_V_CACHED, "-- cached: %s : %s\n", disp, nm);
     mkc_log (process->log, MKC_LOG_CHECK, "-- cached: %s : %s\n", disp, nm);
-    rc = true;
   }
 
-  return rc;
+  return value;
 }
 
 static void

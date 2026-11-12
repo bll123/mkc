@@ -6,7 +6,6 @@
 ^bootstrap\.mk\.bak$
 ^btest\.log$
 ^dev
-^share/examples/[^/]*/mkc_files/
 ^mkc$
 ^mkc-tmp/
 ^mkc_1$
@@ -19,6 +18,7 @@
 ^mkc_grammar\.h$
 ^mkc_grammar\.output$
 ^pkg\.log$
+^share/examples/[^/]*/mkc_files/
 ^tests/tmp/
 ^topochk$
 ^web/lastwiki\.txt$

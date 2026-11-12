@@ -5,6 +5,8 @@
 
 # try all examples
 
+EXAMPLE_DIR=share/examples
+
 . ./tests/testutil.sh
 
 tnm=$0
@@ -47,7 +49,7 @@ chk900() {
   fi
 }
 
-for e in examples/*; do
+for e in ${EXAMPLE_DIR}/* do
   if [ -f ${e}/disable.txt ]; then
     continue
   fi
