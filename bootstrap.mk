@@ -134,12 +134,19 @@ real-start:
 # source
 
 SOURCE_FILES = mkc_grammar.h mkc_grammar.c mkc_lex.h mkc_lex.c
+SHARE_INC_FILES = share/include/mkc_def.h share/include/mkc_compiler.h
 
 # bootstrap process
 
 # .PHONY: bootstrap-init
-bootstrap-init: $(BOOTSTRAP_TMPDIR) $(BOOTSTRAP_MKC_DIRS)
+bootstrap-init: $(BOOTSTRAP_TMPDIR) $(BOOTSTRAP_MKC_DIRS) $(SHARE_INC_FILES)
 	@:
+
+share/include/mkc_def.h: include/mkc_def.h
+	cp -f $< $@ 
+
+share/include/mkc_compiler.h: include/mkc_compiler.h
+	cp -f $< $@
 
 # pass1
 # the initial pass

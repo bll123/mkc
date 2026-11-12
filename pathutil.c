@@ -44,18 +44,19 @@ static char mkc_dirs [MKC_IDIR_MAX][MKC_PATH_MAX] = {
 
 const char * const pathdesc [MKC_PATH_BUILD_MAX] = {
   [MKC_PATH_CONFIG] = "config",
-  [MKC_PATH_CWD] = "mkc_cwd",
+  [MKC_PATH_CWD] = "mkc-cwd",
   [MKC_PATH_EXEC_PATH] = "exec",
-  [MKC_PATH_EXEC_PREFIX] = "exec_prefix",
+  [MKC_PATH_EXEC_PREFIX] = "exec-prefix",
   [MKC_PATH_HOME] = "home",
-  [MKC_PATH_MKCFILES] = "mkc_files",
-  [MKC_PATH_MKCF_OBJECTS] = "mkcf_obj",
-  [MKC_PATH_MKCF_STAGE] = "mkcf_stage",
-  [MKC_PATH_MKCF_TMP] = "mkcf_tmp",
+  [MKC_PATH_MKCFILES] = "mkc-files",
+  [MKC_PATH_MKC_F_OBJECTS] = "mkc-f-obj",
+  [MKC_PATH_MKC_F_PROJECT] = "mkc-f-project",
+  [MKC_PATH_MKC_F_STAGE] = "mkc-f-stage",
+  [MKC_PATH_MKC_F_TMP] = "mkc-f-tmp",
   [MKC_PATH_MKC_SHR_INCLUDE] = "mkc-include",
   [MKC_PATH_MKC_SHR_UNITS] = "mkc-units",
-  [MKC_PATH_MKC_TEMPLATES] = "mkc_templates",
-  [MKC_PATH_ORIG_CWD] = "orig_cwd",
+  [MKC_PATH_MKC_SHR_TEMPLATES] = "mkc-templates",
+  [MKC_PATH_ORIG_CWD] = "orig-cwd",
   [MKC_PATH_PREFIX] = "prefix",
   [MKC_PATH_SHARE] = "share",
   [MKC_PATH_STAGE_BIN] = "stage-bin",
@@ -104,7 +105,7 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       break;
     }
-    case MKC_PATH_MKCF_OBJECTS: {
+    case MKC_PATH_MKC_F_OBJECTS: {
       /* the project/obj/ directory in mkc_files/ */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/");
@@ -112,19 +113,19 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       p = stpecpy (p, buff + sz, "/obj");
       break;
     }
-    case MKC_PATH_MKCF_PROJECT: {
+    case MKC_PATH_MKC_F_PROJECT: {
       /* the project/ directory in mkc_files/ */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/");
       p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PROJECT]);
       break;
     }
-    case MKC_PATH_MKCF_STAGE: {
+    case MKC_PATH_MKC_F_STAGE: {
       /* the project/stage directory in mkc_files/ */
       p = path_build_stage (buff, sz);
       break;
     }
-    case MKC_PATH_MKCF_TMP: {
+    case MKC_PATH_MKC_F_TMP: {
       /* the tmp/ directory in mkc_files/ */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/tmp");
@@ -137,7 +138,7 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       p = stpecpy (p, buff + sz, "/include");
       break;
     }
-    case MKC_PATH_MKC_TEMPLATES: {
+    case MKC_PATH_MKC_SHR_TEMPLATES: {
       /* this directory has the language templates for the checks */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE]);
       p = stpecpy (p, buff + sz, "/templates");
@@ -183,7 +184,7 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       break;
     }
     case MKC_PATH_STAGE_SHARE: {
-      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_SHARE]);
+      p = path_build_stage_dir (buff, sz, "share");
       break;
     }
     case MKC_PATH_BUILD_MAX: {
@@ -357,7 +358,7 @@ path_init (mkc_error_t *mkcerr)
 
   /* this is a special case for development purposes */
   p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
-  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/templates");
+  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates");
   if (fileop_is_directory (tbuff)) {
     islocal = true;
   }

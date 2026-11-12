@@ -105,6 +105,7 @@ main (int argc, char *argv [])
 
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_free (tmppath);
     return rc;
   }
 
@@ -140,7 +141,7 @@ main (int argc, char *argv [])
   if (fnidx >= argcopy.nargc) {
     fprintf (stderr, "no file specified.\n");
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_release (tmppath, tbuff);
+    tmppath_free (tmppath);
     return rc;
   }
 
@@ -151,7 +152,7 @@ main (int argc, char *argv [])
   rc = mkc_create_project_dir_tmp (tbuff, MKC_PATH_MAX, mkcerr);
   if (rc != 0) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_release (tmppath, tbuff);
+    tmppath_free (tmppath);
     return rc;
   }
 
@@ -170,14 +171,14 @@ main (int argc, char *argv [])
   if (fh == NULL) {
     mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, mkcoptions.mkc_filename);
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_release (tmppath, tbuff);
+    tmppath_free (tmppath);
     return rc;
   }
 
   astmain = ast_init (log, &mkcoptions, mkcerr);
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_release (tmppath, tbuff);
+    tmppath_free (tmppath);
     return rc;
   }
 
@@ -202,8 +203,7 @@ main (int argc, char *argv [])
   parsefn_set (parsefn, mkcoptions.mkc_filename);
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_release (tmppath, tbuff);
-    tmppath_release (tmppath, cachename);
+    tmppath_free (tmppath);
     return rc;
   }
 
@@ -227,7 +227,7 @@ main (int argc, char *argv [])
 
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_release (tmppath, tbuff);
+    tmppath_free (tmppath);
     return rc;
   }
 
@@ -257,7 +257,6 @@ main (int argc, char *argv [])
   mkc_log (log, MKC_LOG_STATISTICS, "-- total time: %s\n", tbuff);
 
   rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-  tmppath_release (tmppath, tbuff);
   tmppath_free (tmppath);
   return rc;
 }

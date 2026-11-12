@@ -1634,7 +1634,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
     }
     stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
 
-    path_build (MKC_PATH_MKCF_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
+    path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
     sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
     target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
     target_create_dependency (process->target, epath, objpath);
@@ -1857,7 +1857,7 @@ process_stmt_library (process_t *process, value_t *valnm)
     }
     stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
 
-    path_build (MKC_PATH_MKCF_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
+    path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
     sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
     target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
     target_create_dependency (process->target, libpath, objpath);
@@ -2017,7 +2017,7 @@ process_stmt_object (process_t *process, value_t *valnm)
   *objpath = '\0';
 
   snprintf (objwithext, sizeof (objwithext), "%s%s", objnm, process->ext_object);
-  path_build (MKC_PATH_MKCF_OBJECTS, objpath, MKC_PATH_MAX, objwithext, process->mkcerr);
+  path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objwithext, process->mkcerr);
   sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
 
   changed = process->mkc_changed;
@@ -4485,7 +4485,7 @@ process_dbg_print_path (process_t *process)
 
   for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
     path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
-    fprintf (stdout, "  %s %s\n", pathdesc [i], tbuff);
+    fprintf (stdout, "  %d %s %s\n", i, pathdesc [i], tbuff);
   }
   tmppath_release (process->tmppath, tbuff);
 }

@@ -6,7 +6,7 @@
 ^bootstrap\.mk\.bak$
 ^btest\.log$
 ^dev
-^examples/[^/]*/mkc_files/
+^share/examples/[^/]*/mkc_files/
 ^mkc$
 ^mkc-tmp/
 ^mkc_1$

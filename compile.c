@@ -311,11 +311,10 @@ compile_file_sub_copy (compile_t *compile,
   fbuff = tmppath_get (compile->tmppath);
 
   snprintf (tfn, sizeof (tfn), "%s%s", fname, origsfx);
-  path_build (MKC_PATH_MKC_TEMPLATES, fbuff, MKC_PATH_MAX, tfn, compile->mkcerr);
+  path_build (MKC_PATH_MKC_SHR_TEMPLATES, fbuff, MKC_PATH_MAX, tfn, compile->mkcerr);
   mkc_log (compile->log, MKC_LOG_GENERAL, "filename: %s\n", fbuff);
   data = fileop_read_file (fbuff, &fsz, compile->mkcerr);
   if (mkc_error_chk_err (compile->mkcerr)) {
-    free (fbuff);
     return;
   }
   ndata = sv_substitute (compile->sv, data, SV_NO_ESCAPE, 0);
@@ -325,7 +324,7 @@ compile_file_sub_copy (compile_t *compile,
   free (data);
 
   snprintf (tfn, sizeof (tfn), "%s%s", fname, sfx);
-  path_build (MKC_PATH_MKCF_TMP, tbuff, sz, tfn, compile->mkcerr);
+  path_build (MKC_PATH_MKC_F_TMP, tbuff, sz, tfn, compile->mkcerr);
 
   fh = fileop_open (tbuff, "wb");
   if (fh == NULL) {
@@ -542,7 +541,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
     chararr_append (compile->targv,
         compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
     if (compile->output == NULL) {
-      path_build (MKC_PATH_MKCF_TMP, outfile, MKC_PATH_MAX, "mkctest.o", compile->mkcerr);
+      path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.o", compile->mkcerr);
       chararr_append (compile->targv, outfile);
     } else {
       chararr_append (compile->targv, compile->output);
@@ -626,7 +625,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv,
       compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
   if (compile->output == NULL) {
-    path_build (MKC_PATH_MKCF_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
     chararr_append (compile->targv, compile->output);
@@ -639,7 +638,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   compile_append_list_arg (compile, alt->linkflags);
 
   if (chararr_size (compile->objects) == 0) {
-    path_build (MKC_PATH_MKCF_TMP, objfile, MKC_PATH_MAX, "mkctest.o", compile->mkcerr);
+    path_build (MKC_PATH_MKC_F_TMP, objfile, MKC_PATH_MAX, "mkctest.o", compile->mkcerr);
     chararr_append (compile->targv, objfile);
   } else {
     compile_append_chararr (compile, compile->objects);
@@ -699,7 +698,7 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   exefile = tmppath_get (compile->tmppath);
 
   chararr_reset (compile->targv, 0);
-  path_build (MKC_PATH_MKCF_TMP, exefile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+  path_build (MKC_PATH_MKC_F_TMP, exefile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
   chararr_append (compile->targv, exefile);
   if (mkc_error_chk_err (compile->mkcerr)) {
     tmppath_release (compile->tmppath, exefile);
@@ -767,7 +766,7 @@ compile_ar (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv, MKC_C_PROG_AR_ARGS);
 
   if (compile->output == NULL) {
-    path_build (MKC_PATH_MKCF_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
     chararr_append (compile->targv, compile->output);

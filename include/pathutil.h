@@ -23,21 +23,21 @@ typedef enum {
   MKC_PATH_EXEC_PREFIX,
   MKC_PATH_HOME,
   MKC_PATH_MKCFILES,            /* mkc_files */
-  MKC_PATH_MKCF_OBJECTS,        /* mkc_files/project/obj/ */
-  MKC_PATH_MKCF_PROJECT,        /* mkc_files/project/ */
-  MKC_PATH_MKCF_STAGE,          /* mkc_files/project/stage/ */
-  MKC_PATH_MKCF_TMP,            /* mkc_files/tmp */
+  MKC_PATH_MKC_F_OBJECTS,       /* mkc_files/project/obj/ */
+  MKC_PATH_MKC_F_PROJECT,       /* mkc_files/project/ */
+  MKC_PATH_MKC_F_STAGE,         /* mkc_files/project/stage/ */
+  MKC_PATH_MKC_F_TMP,           /* mkc_files/tmp */
   MKC_PATH_MKC_SHR_INCLUDE,     /* .../share/mkc/include */
   MKC_PATH_MKC_SHR_UNITS,       /* .../share/mkc/units */
-  MKC_PATH_MKC_TEMPLATES,       /* .../share/mkc/templates */
+  MKC_PATH_MKC_SHR_TEMPLATES,       /* .../share/mkc/templates */
   MKC_PATH_ORIG_CWD,
   MKC_PATH_PREFIX,
   MKC_PATH_SHARE,               /* .../share */
-  MKC_PATH_STAGE_BIN,           /* mkcf-stage/prefix/bin */
-  MKC_PATH_STAGE_INCLUDE,       /* mkcf-stage/prefix/include */
-  MKC_PATH_STAGE_LIB,           /* mkcf-stage/prefix/lib (or lib64) */
-  MKC_PATH_STAGE_LIB_SHARED,    /* mkcf-stage/prefix/lib (or lib64 or bin) */
-  MKC_PATH_STAGE_SHARE,         /* mkcf-stage/prefix/share */
+  MKC_PATH_STAGE_BIN,           /* mkc_files/<p>/stage/<pfx>/bin */
+  MKC_PATH_STAGE_INCLUDE,       /* mkc_files/<p>/stage/<pfx>/include */
+  MKC_PATH_STAGE_LIB,           /* mkc_files/<p>/stage/<pfx>/lib (or lib64) */
+  MKC_PATH_STAGE_LIB_SHARED,    /* mkc_files/<p>/stage/<pfx>/lib (or lib64 or bin) */
+  MKC_PATH_STAGE_SHARE,         /* mkc_files/<p>/stage/<pfx>/share */
   MKC_PATH_BUILD_MAX,
 } mkc_path_t;
 
