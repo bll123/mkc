@@ -23,6 +23,7 @@
 #include "fileop.h"
 #include "pathutil.h"
 #include "strutil.h"
+#include "value.h"
 
 typedef struct path_t {
   mkc_error_t   * mkcerr;
@@ -42,28 +43,75 @@ static char mkc_dirs [MKC_IDIR_MAX][MKC_PATH_MAX] = {
   [MKC_IDIR_SHARE] = "",
 };
 
-const char * const mkcpathnames [MKC_PATH_BUILD_MAX] = {
-  [MKC_PATH_CONFIG] = "MKC_PATH_CONFIG",
-  [MKC_PATH_CWD] = "MKC_PATH_CWD",
-  [MKC_PATH_EXEC_PATH] = "MKC_PATH_EXEC_PATH",
-  [MKC_PATH_EXEC_PREFIX] = "MKC_PATH_EXEC_PREFIX",
-  [MKC_PATH_HOME] = "MKC_PATH_HOME",
-  [MKC_PATH_MKCFILES] = "MKC_PATH_MKCFILES",
-  [MKC_PATH_MKC_F_OBJECTS] = "MKC_PATH_MKC_F_OBJECTS",
-  [MKC_PATH_MKC_F_PROJECT] = "MKC_PATH_MKC_F_PROJECT",
-  [MKC_PATH_MKC_F_STAGE] = "MKC_PATH_MKC_F_STAGE",
-  [MKC_PATH_MKC_F_TMP] = "MKC_PATH_MKC_F_TMP",
-  [MKC_PATH_MKC_SHR_INCLUDE] = "MKC_PATH_MKC_SHR_INCLUDE",
-  [MKC_PATH_MKC_SHR_UNITS] = "MKC_PATH_MKC_SHR_UNITS",
-  [MKC_PATH_MKC_SHR_TEMPLATES] = "MKC_PATH_MKC_SHR_TEMPLATES",
-  [MKC_PATH_ORIG_CWD] = "MKC_PATH_ORIG_CWD",
-  [MKC_PATH_PREFIX] = "MKC_PATH_PREFIX",
-  [MKC_PATH_SHARE] = "MKC_PATH_SHARE",
-  [MKC_PATH_STAGE_BIN] = "MKC_PATH_STAGE_BIN",
-  [MKC_PATH_STAGE_INCLUDE] = "MKC_PATH_STAGE_INCLUDE",
-  [MKC_PATH_STAGE_LIB_SHARED] = "MKC_PATH_STAGE_LIB_SHARED",
-  [MKC_PATH_STAGE_LIB] = "MKC_PATH_STAGE_LIB",
-  [MKC_PATH_STAGE_SHARE] = "MKC_PATH_STAGE_SHARE",
+typedef struct mkcpathdata_t {
+  const char    * path;
+  value_ctxt_t  context;
+} mkcpathdata_t;
+
+static mkcpathdata_t mkcpathdata [MKC_PATH_BUILD_MAX] = {
+  [MKC_PATH_CONFIG] = {
+      "MKC_PATH_CONFIG", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_CWD] = {
+      "MKC_PATH_CWD", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_EXEC_PATH] = {
+      "MKC_PATH_EXEC_PATH", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_EXEC_PREFIX] = {
+      "MKC_PATH_EXEC_PREFIX", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_HOME] = {
+      "MKC_PATH_HOME", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_MKCFILES] = {
+      "MKC_PATH_MKCFILES", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_MKC_F_OBJECTS] = {
+      "MKC_PATH_MKC_F_OBJECTS", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_MKC_F_PROJECT] = {
+      "MKC_PATH_MKC_F_PROJECT", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_MKC_F_STAGE] = {
+      "MKC_PATH_MKC_F_STAGE", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_MKC_F_TMP] = {
+      "MKC_PATH_MKC_F_TMP", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_MKC_SHR_INCLUDE] = {
+      "MKC_PATH_MKC_SHR_INCLUDE", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_MKC_SHR_UNITS] = {
+      "MKC_PATH_MKC_SHR_UNITS", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_MKC_SHR_TEMPLATES] = {
+      "MKC_PATH_MKC_SHR_TEMPLATES", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_ORIG_CWD] = {
+      "MKC_PATH_ORIG_CWD", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_PREFIX] = {
+      "MKC_PATH_PREFIX", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_SHARE] = {
+      "MKC_PATH_SHARE", MKC_VCTXT_MKC,
+  },
+  [MKC_PATH_STAGE_BIN] = {
+      "MKC_PATH_STAGE_BIN", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_STAGE_INCLUDE] = {
+      "MKC_PATH_STAGE_INCLUDE", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_STAGE_LIB_SHARED] = {
+      "MKC_PATH_STAGE_LIB_SHARED", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_STAGE_LIB] = {
+      "MKC_PATH_STAGE_LIB", MKC_VCTXT_PROJECT,
+  },
+  [MKC_PATH_STAGE_SHARE] = {
+      "MKC_PATH_STAGE_SHARE", MKC_VCTXT_PROJECT,
+  },
 };
 
 static path_t   gmkcpath = { NULL, false };
@@ -302,6 +350,24 @@ path_extension (const char *path)
     tp = NULL;
   }
   return tp;
+}
+
+const char *
+path_get_path (mkc_path_t pathtype)
+{
+  if (pathtype >= MKC_PATH_BUILD_MAX) {
+    return NULL;
+  }
+  return mkcpathdata [pathtype].path;
+}
+
+value_ctxt_t
+path_get_context (mkc_path_t pathtype)
+{
+  if (pathtype >= MKC_PATH_BUILD_MAX) {
+    return MKC_VCTXT_UNKNOWN;
+  }
+  return mkcpathdata [pathtype].context;
 }
 
 /* internal routines */

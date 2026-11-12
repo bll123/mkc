@@ -311,21 +311,21 @@ check_getconf (check_t *check)
   rsz = confstr (_CS_LFS_CFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_MKC);
+        MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_PROJECT);
   }
 
   *flag = '\0';
   rsz = confstr (_CS_LFS_LDFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_LINKFLAGS, NULL, flag, MKC_VCTXT_MKC);
+        MKC_C_LINKFLAGS, NULL, flag, MKC_VCTXT_PROJECT);
   }
 
   *flag = '\0';
   rsz = confstr (_CS_LFS_LDFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_LIBS, NULL, flag, MKC_VCTXT_MKC);
+        MKC_C_LIBS, NULL, flag, MKC_VCTXT_PROJECT);
   }
 #endif
 
@@ -808,11 +808,11 @@ check_package_exec (check_t *check, const char *pkgconfpath,
   if (name != NULL) {
     /* make sure a list exists */
     sv_append_str_list (check->sv, SV_T_SEARCH, name, NULL, NULL,
-        MKC_VCTXT_MKC);
+        MKC_VCTXT_PROJECT);
     if (retsz > 0) {
       str_trim (rbuff, retsz);
       sv_set_list_from_str (check->sv, name, rbuff,
-          MKC_VCTXT_MKC);
+          MKC_VCTXT_PROJECT);
     }
   }
 

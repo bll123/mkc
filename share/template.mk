@@ -13,15 +13,15 @@ setmkc:
 	fi
 
 project:
-	$(MKC) $(PROJECT).mkc	
+	$(MKC) $(PROJECT).mkc
 
 .PHONY clean
 clean:
-	./$(MKC) --clean-exit
+	./$(MKC) --clean -exit
 
 .PHONY distclean
 distclean:
-	$(MKC) --clean-cache --clean-exit
+	$(MKC) --clean-cache --clean -exit
 
 # if an mkc directory is present, build mkc first
 

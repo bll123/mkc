@@ -36,6 +36,7 @@ static char const * const valuectxtnames [MKC_VCTXT_MAX] = {
   [MKC_VCTXT_FLAG] = "flag",
   [MKC_VCTXT_MKC] = "mkc",
   [MKC_VCTXT_MKC_BASE] = "mkc_base",
+  [MKC_VCTXT_PROJECT] = "project",
   [MKC_VCTXT_TEMP] = "temp",
   [MKC_VCTXT_UNKNOWN] = "unknown",
 };
@@ -418,6 +419,10 @@ value_ctxt_str (value_ctxt_t vctxt)
 {
   const char  * vctxtstr;
 
+  if (vctxt >= MKC_VCTXT_MAX) {
+    return valuectxtnames [MKC_VCTXT_UNKNOWN];
+  }
+
   vctxtstr = valuectxtnames [vctxt];
   return vctxtstr;
 }
@@ -426,6 +431,10 @@ const char *
 value_out_str (value_out_t vout)
 {
   const char  * voutstr;
+
+  if (vout >= MKC_VOUT_MAX) {
+    return "disable";
+  }
 
   voutstr = valueoutnames [vout];
   return voutstr;

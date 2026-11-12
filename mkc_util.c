@@ -66,7 +66,7 @@ mkc_clean_mkcfiles (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 }
 
 int
-mkc_create_project_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
+mkc_create_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 {
   int     rc;
 

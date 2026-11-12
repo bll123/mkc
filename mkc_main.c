@@ -50,6 +50,7 @@ void mkc_main_set_prefix (mkc_error_t *mkcerr);
 void mkc_main_set_exec_path (argcopy_t *argcopy);
 static void mkc_main_print_version (mkc_option_t *mkcoptions);
 static void main_process_arguments (mkc_option_t *mkcoptions, int argc, char * const * targv);
+static void main_load_cache (parse_t *parse, parsefn_t *parsefn, const char *cachename, mkc_option_t *mkcoptions);
 
 int
 main (int argc, char *argv [])
@@ -70,7 +71,6 @@ main (int argc, char *argv [])
   int64_t         etm;
   int             rc = 0;
   int             fnidx;
-  bool            cacheexists = false;
 
   mkcoptions.currprofile = strdup (MKC_C_PROF_NAME_DEFAULT);
   *mkcoptions.mkc_filename = '\0';
@@ -149,7 +149,7 @@ main (int argc, char *argv [])
       argcopy.utf8argv [fnidx]);
   fileop_normalize_path (mkcoptions.mkc_filename, MKC_PATH_MAX);
 
-  rc = mkc_create_project_dir_tmp (tbuff, MKC_PATH_MAX, mkcerr);
+  rc = mkc_create_dir_tmp (tbuff, MKC_PATH_MAX, mkcerr);
   if (rc != 0) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
@@ -188,16 +188,7 @@ main (int argc, char *argv [])
   parse_debug (parse, mkcoptions.parsedebug);
 
   cachename = tmppath_get (tmppath);
-
-  snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
-  path_build (MKC_PATH_MKCFILES, cachename, MKC_PATH_MAX, tbuff, mkcerr);
-  cacheexists = fileop_exists (cachename);
-
-  if (mkcoptions.cleancache && cacheexists) {
-    mkc_message (MKC_V_BASIC, "-- cache removed\n");
-    fileop_file_delete (cachename);
-    cacheexists = false;
-  }
+  *cachename = '\0';
 
   parse_start (parse, fh);
   parsefn_set (parsefn, mkcoptions.mkc_filename);
@@ -207,16 +198,15 @@ main (int argc, char *argv [])
     return rc;
   }
 
-  if (cacheexists) {
-    FILE    *cfh;
+  snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
+  path_build (MKC_PATH_MKCFILES, cachename, MKC_PATH_MAX, tbuff, mkcerr);
 
-    cfh = fileop_open (cachename, "r");
-    if (cfh != NULL) {
-      mkc_message (MKC_V_BASIC, "-- loading cache\n");
-      parsefn_set (parsefn, cachename);
-      parse_start (parse, cfh);
-    }
-  }
+  main_load_cache (parse, parsefn, cachename, &mkcoptions);
+
+  snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
+  path_build (MKC_PATH_MKC_F_PROJECT, cachename, MKC_PATH_MAX, tbuff, mkcerr);
+
+  main_load_cache (parse, parsefn, cachename, &mkcoptions);
 
   tmppath_release (tmppath, cachename);
 
@@ -402,7 +392,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
   static struct option mkc_cli_opts [] = {
     { "clean",                no_argument,        NULL, 4   },
     { "clean-cache",          no_argument,        NULL, 1   },
-    { "clean-exit",           no_argument,        NULL, 7   },
+    { "exit",                 no_argument,        NULL, 7   },
     { "loglevel",             required_argument,  NULL, 3   },
     { "mkc-dir",              required_argument,  NULL, 5   },
     { "parsedebug",           no_argument,        NULL, 2   },
@@ -479,7 +469,6 @@ main_process_arguments (mkc_option_t *mkcoptions,
         break;
       }
       case 7: {
-        mkcoptions->clean = true;
         mkcoptions->cleanexit = true;
         break;
       }
@@ -501,5 +490,31 @@ main_process_arguments (mkc_option_t *mkcoptions,
         break;
       }
     }
+  }
+}
+
+static void
+main_load_cache (parse_t *parse, parsefn_t *parsefn,
+    const char *cachename, mkc_option_t *mkcoptions)
+{
+  bool  cacheexists = false;
+  FILE  * cfh;
+
+  cacheexists = fileop_exists (cachename);
+  if (! cacheexists) {
+    return;
+  }
+
+  if (mkcoptions->cleancache) {
+    mkc_message (MKC_V_BASIC, "-- cache removed\n");
+    fileop_file_delete (cachename);
+    return;
+  }
+
+  cfh = fileop_open (cachename, "r");
+  if (cfh != NULL) {
+    mkc_message (MKC_V_BASIC, "-- loading cache: %s\n", cachename);
+    parsefn_set (parsefn, cachename);
+    parse_start (parse, cfh);
   }
 }

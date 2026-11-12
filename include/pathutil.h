@@ -10,6 +10,7 @@
 
 #include "mkc_def.h"
 #include "mkc_error.h"
+#include "value.h"
 
 #if defined (__cplusplus) || defined (c_plusplus)
 extern "C" {
@@ -57,14 +58,14 @@ typedef enum {
   MKC_IDIR_MAX,
 } mkc_dir_t;
 
-extern const char * const mkcpathnames [MKC_PATH_BUILD_MAX];
-
 void path_build (mkc_path_t pathtype, char *buff, size_t sz, const char *filename, mkc_error_t *mkcerr);
 void path_set_dir (mkc_dir_t dir, const char *path);
 void path_set_dir_relative (mkc_dir_t dir, const char *path);
 void path_realpath (char *path, size_t sz);
 const char * path_filename (const char *path);
 const char * path_extension (const char *path);
+const char * path_get_path (mkc_path_t pathtype);
+value_ctxt_t path_get_context (mkc_path_t pathtype);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

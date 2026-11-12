@@ -196,6 +196,9 @@ mkc_regex_pcre.o: include/mkc_nodiscard.h include/mkc_regex.h
 mkc_util.o:  include/dirop.h include/mkc_error.h
 mkc_util.o: include/mkc_nodiscard.h include/list.h include/mkc_compiler.h
 mkc_util.o: include/mkc_util.h include/pathutil.h include/mkc_def.h
+mkc_util.o:   include/value.h
+mkc_util.o:  include/dict.h include/mkc_log.h
+mkc_util.o: include/chararr.h
 os_process.o: include/os_process.h include/mkc_nodiscard.h include/tmutil.h
 os_win_process.o: include/mkc_def.h  include/fileop.h
 os_win_process.o: include/mkc_error.h include/mkc_nodiscard.h
@@ -214,7 +217,8 @@ parsefn.o: include/chararr.h include/strutil.h
 pathutil.o:  include/mkc_def.h 
 pathutil.o:  include/mkc_error.h include/mkc_nodiscard.h
 pathutil.o: include/fileop.h  include/pathutil.h
-pathutil.o: include/strutil.h
+pathutil.o: include/value.h include/dict.h include/list.h include/mkc_log.h
+pathutil.o: include/chararr.h include/strutil.h
 process.o:  include/alternate.h include/list.h
 process.o: include/mkc_error.h include/mkc_nodiscard.h include/asttoken.h
 process.o: include/attribute.h include/mkc_compiler.h include/chararr.h
