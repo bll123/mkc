@@ -57,7 +57,7 @@ typedef enum {
   MKC_IDIR_MAX,
 } mkc_dir_t;
 
-extern const char * const pathdesc [MKC_PATH_BUILD_MAX];
+extern const char * const mkcpathnames [MKC_PATH_BUILD_MAX];
 
 void path_build (mkc_path_t pathtype, char *buff, size_t sz, const char *filename, mkc_error_t *mkcerr);
 void path_set_dir (mkc_dir_t dir, const char *path);

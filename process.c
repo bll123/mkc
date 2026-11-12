@@ -183,10 +183,10 @@ enum {
 static char const * const MKC_C_CHK_INC_COMPILE_TS = "MKC_I_CHK_INC_COMPILE_TS";
 static char const * const MKC_C_CHK_INC_DEPS_TS = "MKC_I_CHK_INC_DEPS_TS";
 static char const * const MKC_C_CHK_INC_GUARDS_TS = "MKC_I_CHK_INC_GUARDS_TS";
-static char const * const MKC_C_EXT_EXT = "MKC_ext_exec";
+static char const * const MKC_C_EXT_EXT = "MKC_EXT_EXEC";
 static char const * const MKC_C_EXT_LIB_SHARED = "MKC_EXTENSION_LIBRARY_SHARED";
 static char const * const MKC_C_EXT_LIB_STATIC = "MKC_STATIC_LIBRARY_EXTENSION";
-static char const * const MKC_C_EXT_OBJECT = "MKC_ext_object";
+static char const * const MKC_C_EXT_OBJECT = "MKC_EXT_OBJECT";
 static char const * const MKC_C_IVARMACRO = "MKC_I_VARIADIC_MACRO";
 static char const * const MKC_C_LIBLOCNAME = "MKC_LIB_LOC_LIB64";
 static char const * const MKC_C_LOOPLIMIT = "MKC_LOOP_LIMIT";
@@ -215,6 +215,7 @@ static void process_user_regex_free (void *turx);
 static int process_user_regex_comp (void *turxa, void *turxb);
 const char * process_create_name (process_t *process, astnode_token_t asttype, char *buff, size_t sz, const char *tag, ...);
 static int process_initial_checks (process_t *process);
+static void process_set_path_vars (process_t *process);
 static void process_set_defaults (process_t *process);
 static void process_configure_create_name (process_t *process, char *autooutnm, size_t autooutsz, char *outname, size_t outsz);
 static void process_configure_manual (process_t *process, const char *outname);
@@ -235,6 +236,7 @@ static void process_clean_check (process_t *process);
 static void process_init_build_vars (process_t *process);
 static void process_set_runpath (process_t *process, const char *tgtpath);
 static void process_set_project_name (process_t *process, const char *nm);
+static void process_process_objects (process_t *process, const char *tgtpath);
 static void process_process_libraries (process_t *process, const char *tgtpath);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
@@ -1644,28 +1646,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
     target_object_source (process->target, objpath, srcpath);
   }
 
-  list_iter_start (process->attr.objectlist, &siteridx);
-  while ((sidx = list_iter_next (process->attr.objectlist, &siteridx)) != MKC_ITER_FINISH) {
-    value_t     * valobj;
-    value_t     * tmpvalue;
-
-    if (mkc_error_chk_err (process->mkcerr)) {
-      break;
-    }
-
-    valobj = list_get_by_idx (process->attr.objectlist, sidx);
-    sv_value_get_str (process->sv, valobj, objnm, MKC_PATH_MAX);
-    tmpvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
-    if (tmpvalue != NULL) {
-      sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
-    } else {
-// ### error, object not found.
-      continue;
-    }
-
-    target_create_dependency (process->target, epath, objpath);
-  }
-
+  process_process_objects (process, epath);
   process_process_libraries (process, epath);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, epath, MKC_C_BVAR_LINKFLAGS,
@@ -1871,8 +1852,7 @@ process_stmt_library (process_t *process, value_t *valnm)
     target_object_source (process->target, objpath, srcpath);
   }
 
-// ### need to iterate the object list
-
+  process_process_objects (process, libpath);
   process_process_libraries (process, libpath);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LINKFLAGS,
@@ -2213,7 +2193,8 @@ process_stmt_set (process_t *process,
     process->reset_stage = true;
     changed = true;
     process->mkc_changed = true;
-  } else if (trc == MKC_OK_CHANGE && strcmp (nm, MKC_C_PREFIX) == 0) {
+  } else if (trc == MKC_OK_CHANGE &&
+      strcmp (nm, mkcpathnames [MKC_PATH_PREFIX]) == 0) {
     changed = true;
     process->mkc_changed = true;
     mkc_log (process->log, MKC_LOG_GENERAL, "prefix change, reset-stage\n");
@@ -2529,6 +2510,7 @@ process_attr_runpath (process_t *process,
   p = &process->attr.str [MKC_ATTR_LIB_RUNPATH];
   datafree (*p);
   *p = strdup (tbuff);
+fprintf (stderr, "runpath: type:%s\n", tbuff);
 
   *tbuff = '\0';
   if (path != NULL) {
@@ -2537,6 +2519,7 @@ process_attr_runpath (process_t *process,
   p = &process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
   datafree (*p);
   *p = strdup (tbuff);
+fprintf (stderr, "runpath: path:%s\n", tbuff);
 
   tmppath_release (process->tmppath, tbuff);
   return;
@@ -3436,18 +3419,31 @@ process_initial_checks (process_t *process)
   sv_set_integer (process->sv, SV_T_SEARCH,
       MKC_C_IVARMACRO, NULL, process->variadicmacro, MKC_VCTXT_MKC);
 
-  /* make sure these variables exist */
-
-  tbuff = tmppath_get (process->tmppath);
-  *tbuff = '\0';
-  path_build (MKC_PATH_PREFIX, tbuff, sizeof (tbuff), NULL, process->mkcerr);
-  sv_set_str (process->sv, SV_T_INTERNAL,
-      MKC_C_PREFIX, NULL, tbuff, MKC_VCTXT_MKC);
+  process_set_path_vars (process);
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
+
   return MKC_OK;
 }
+
+static void
+process_set_path_vars (process_t *process)
+{
+  char    * tbuff;
+
+  tbuff = tmppath_get (process->tmppath);
+
+  /* create the MKC_ variables for most of the paths */
+  for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
+    path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+    sv_set_str (process->sv, SV_T_INTERNAL,
+        mkcpathnames [i], NULL, tbuff, MKC_VCTXT_MKC);
+  }
+
+  tmppath_release (process->tmppath, tbuff);
+}
+
 
 static void
 process_set_defaults (process_t *process)
@@ -4209,7 +4205,16 @@ process_set_runpath (process_t *process, const char *tgtpath)
   const char  * runpathstr;
   value_t     * value;
   const char  * linkrunpath;
+  bool        runpathset = false;
 
+
+  runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
+  runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
+fprintf (stderr, "runpath-b: type: %s\n", runpathtype);
+fprintf (stderr, "runpath-b: path: %s\n", runpathstr);
+  if (runpathtype == NULL) {
+    return;
+  }
 
   mkc_prefix = tmppath_get (process->tmppath);
   tbuff = tmppath_get (process->tmppath);
@@ -4220,17 +4225,28 @@ process_set_runpath (process_t *process, const char *tgtpath)
   linkrunpath =
       compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_RUNPATH);
 
-  value = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_PREFIX, NULL);
+  value = sv_get_value (process->sv, SV_T_INTERNAL,
+      mkcpathnames [MKC_PATH_PREFIX], NULL);
   sv_value_get_str (process->sv, value, mkc_prefix, MKC_PATH_MAX);
-
-  runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
-  runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
 
   if (runpathtype != NULL) {
     if (strcmp (runpathtype, "absolute") == 0 &&
         ! *runpathstr) {
       /* 'absolute' without any runpath-string : use <prefix>/<lib-loc> */
       path_build (MKC_PATH_STAGE_LIB_SHARED, runpath, MKC_PATH_MAX, NULL, process->mkcerr);
+      runpathset = true;
+    }
+    if (strcmp (runpathtype, "absolute") == 0 &&
+        *runpathstr != '/') {
+      /* 'absolute' with a relative runpath-string : use <prefix>/<runpathstr> */
+      path_build (MKC_PATH_PREFIX, runpath, MKC_PATH_MAX, runpathstr, process->mkcerr);
+      runpathset = true;
+    }
+    if (strcmp (runpathtype, "absolute") == 0 &&
+        *runpathstr == '/') {
+      /* 'absolute' with an absolute runpath-string */
+      stpecpy (runpath, runpath + MKC_PATH_MAX, runpathstr);
+      runpathset = true;
     }
     if (strcmp (runpathtype, "origin") == 0 ||
         strcmp (runpathtype, "executable") == 0) {
@@ -4240,18 +4256,20 @@ process_set_runpath (process_t *process, const char *tgtpath)
       } else {
         p = stpecpy (runpath, runpath + MKC_PATH_MAX, "${ORIGIN}");
       }
+      runpathset = true;
     }
     if (strcmp (runpathtype, "loader_path") == 0) {
       if (process->ismacos) {
         p = stpecpy (runpath, runpath + MKC_PATH_MAX, "@loader_path");
+        runpathset = true;
       }
     }
   }
 
-  if (p != NULL && *runpathstr) {
-    p = stpecpy (p, runpath + MKC_PATH_MAX, "/");
-    p = stpecpy (p, runpath + MKC_PATH_MAX, runpathstr);
+  if (runpathset == false) {
+// ### error
   }
+fprintf (stderr, "runpath: %s\n", runpath);
 
   if (*runpath) {
     p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, linkrunpath);
@@ -4271,6 +4289,43 @@ process_set_project_name (process_t *process, const char *nm)
   datafree (process->projectname);
   process->projectname = strdup (nm);
   path_set_dir_relative (MKC_IDIR_PROJECT, nm);
+}
+
+static void
+process_process_objects (process_t *process, const char *tgtpath)
+{
+  char        * objpath = NULL;
+  char        * objnm = NULL;
+  listidx_t   siteridx;
+  listidx_t   sidx;
+
+  objpath = tmppath_get (process->tmppath);
+  objnm = tmppath_get (process->tmppath);
+
+  list_iter_start (process->attr.objectlist, &siteridx);
+  while ((sidx = list_iter_next (process->attr.objectlist, &siteridx)) != MKC_ITER_FINISH) {
+    value_t     * valobj;
+    value_t     * tmpvalue;
+
+    if (mkc_error_chk_err (process->mkcerr)) {
+      break;
+    }
+
+    valobj = list_get_by_idx (process->attr.objectlist, sidx);
+    sv_value_get_str (process->sv, valobj, objnm, MKC_PATH_MAX);
+    tmpvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
+    if (tmpvalue != NULL) {
+      sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
+    } else {
+// ### error, object not found.
+      continue;
+    }
+
+    target_create_dependency (process->target, tgtpath, objpath);
+  }
+
+  tmppath_release (process->tmppath, objnm);
+  tmppath_release (process->tmppath, objpath);
 }
 
 static void
@@ -4480,7 +4535,7 @@ process_dbg_print_path (process_t *process)
 
   for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
     path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
-    fprintf (stdout, "  %d %s %s\n", i, pathdesc [i], tbuff);
+    fprintf (stdout, "  %d %s %s\n", i, mkcpathnames [i], tbuff);
   }
   tmppath_release (process->tmppath, tbuff);
 }
