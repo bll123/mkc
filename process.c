@@ -108,7 +108,6 @@ typedef struct process_t {
   mkc_lib_loc_t     libloc;
   mkc_header_t      headertype;
   bool              cacheinvalidated;
-  bool              cacheloaded;
   bool              cleaned;
   bool              compiler_mm;
   bool              inloadcache;
@@ -316,7 +315,6 @@ process_init (scopedvar_t *sv,
 
   process->mkc_ts = 0;
   process->cleaned = false;
-  process->cacheloaded = false;
   process->cacheinvalidated = false;
   process->inloadcache = false;
   process->ismacos = false;
@@ -1286,7 +1284,7 @@ process_stmt_autobuild (process_t *process)
   value_t     retvalue;
   char        * vname = NULL;
 
-  if (process->cacheloaded == false) {
+  if (process->mkcoptions->project_cache_loaded == false) {
     process->mkc_changed = true;
     target_set_changed (process->target, true);
     mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-stage\n");
@@ -1367,7 +1365,7 @@ process_stmt_build (process_t *process, value_t *vallist)
   char        * tbuff = NULL;
 
 
-  if (process->cacheloaded == false) {
+  if (process->mkcoptions->project_cache_loaded == false) {
     process->mkc_changed = true;
     target_set_changed (process->target, true);
     mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-stage\n");
@@ -1425,11 +1423,14 @@ process_stmt_configure (process_t *process)
       autooutnm, sizeof (autooutnm), outname, MKC_PATH_MAX);
   defzero = process->attr.define_if_zero;
 
-  if (! process->cacheloaded ||
+  if (process->mkcoptions->main_cache_loaded == false ||
+      process->mkcoptions->project_cache_loaded == false ||
       process->cacheinvalidated ||
       process->mkc_changed) {
-    mkc_message (MKC_V_TMI, "config: cache-changed l:%d/i:%d/chg:%d\n",
-        process->cacheloaded, process->cacheinvalidated, process->mkc_changed);
+    mkc_message (MKC_V_TMI, "config: cache-changed lm:%d/lp:%d/i:%d/chg:%d\n",
+        process->mkcoptions->main_cache_loaded,
+        process->mkcoptions->project_cache_loaded,
+        process->cacheinvalidated, process->mkc_changed);
     status = TARGET_OUT_OF_DATE;
   }
   if (status == TARGET_CURRENT) {
@@ -1899,10 +1900,8 @@ void
 process_stmt_loadcache_post (process_t *process)
 {
   bool        changed = false;
-  char        * tbuff;
   value_t     * value;
 
-  process->cacheloaded = true;
   sv_set_fromcache (process->sv, false);
 
   if (process->cacheinvalidated) {
@@ -1923,15 +1922,19 @@ process_stmt_loadcache_post (process_t *process)
   }
 
   /* set various internal variables from the cache */
-  tbuff = tmppath_get (process->tmppath);
 
-  *tbuff = '\0';
   value = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_PROJECT_NAME, NULL);
   if (value != NULL) {
+    char      * tbuff;
+
+    tbuff = tmppath_get (process->tmppath);
+    *tbuff = '\0';
+
     sv_value_get_str (process->sv, value, tbuff, MKC_PATH_MAX);
     if (*tbuff) {
       process_set_project_name (process, tbuff);
     }
+    tmppath_release (process->tmppath, tbuff);
   }
 
   process_check_mkc_timestamp (process);
@@ -4603,7 +4606,8 @@ process_dbg_print_int_var (process_t *process)
   fprintf (stdout, "  sysid %d\n", process->sysid);
   fprintf (stdout, "  compid %d\n", process->compid);
   fprintf (stdout, "  header-type %d\n", process->headertype);
-  fprintf (stdout, "  cache-loaded %d\n", process->cacheloaded);
+  fprintf (stdout, "  main-cache-loaded %d\n", process->mkcoptions->main_cache_loaded);
+  fprintf (stdout, "  project-cache-loaded %d\n", process->mkcoptions->project_cache_loaded);
   fprintf (stdout, "  cache-invalidated %d\n", process->cacheinvalidated);
   fprintf (stdout, "  changed %d\n", process->mkc_changed);
   fprintf (stdout, "  cleaned %d\n", process->cleaned);

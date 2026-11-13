@@ -15,15 +15,15 @@ required if building from the source distribution.
 
 Build Requirements
 
-- C compiler
+- C compiler (C99)
 - libpcre2-posix
 - lorder
   For future use. Recommended.
   Linux doesn't ship this, an lorder script is included for Linux.
 - bison
 - flex
-- pkgconf or pkg-config
-- /bin/sh touch rm sed echo
+- pkg-config
+- /bin/sh touch rm sed echo &etc.
 
 Runtime Requirements
 
@@ -31,7 +31,7 @@ Runtime Requirements
 - lorder
   For future use. Recommended.
   Linux doesn't ship this, an lorder script is included for Linux.
-- pkgconf or pkg-config
+- pkg-config
 
 #### Building
 
@@ -46,4 +46,6 @@ make
 
 #### Install
 
-PREFIX=target-dir make test-install
+make realclean
+make PREFIX=target-dir
+make PREFIX=target-dir test-install

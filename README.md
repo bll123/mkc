@@ -5,8 +5,17 @@ configuration file based on the requested checks, build the project
 
 ### Contents
 
+-  Information
 -  Status
 -  About
+
+### Information
+
+BUILD.md - how to build mkc
+
+ISSUES.md - where to submit issues, and what information to include.
+
+
 
 ### Status
 
