@@ -74,6 +74,7 @@ void r_mkc_error_set (mkc_error_t *mkcerr, mkc_err_code_t err, int32_t syserr, c
 void mkc_error_set_line_col (mkc_error_t *mkcerr, int32_t lineno, int colno);
 bool mkc_error_chk_err (mkc_error_t *mkcerr);
 bool mkc_error_chk_ok (mkc_error_t *mkcerr);
+bool mkc_error_match (mkc_error_t *mkcerr, mkc_err_code_t err);
 void mkc_error_print (mkc_error_t *mkcerr);
 char * mkc_error_line_disp (char *buff, size_t sz, int32_t lineno, int colno, int lastcol);
 mkc_err_code_t mkc_error_value (mkc_error_t *mkcerr);

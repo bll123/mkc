@@ -78,6 +78,35 @@ The compiler identification.
 * MKC_COMP_ID_UNKNOWN (not determined)
 * MKC_COMP_ID_XLC
 
+##### Paths
+
+  Name|Type|Notes
+  ----|----|-----
+  MKC_PATH_CONFIG|absolute|$HOME/.config/mkc/ or<br>$USERPROFILE/AppData/Roaming/mkc
+  MKC_PATH_CWD|absolute|not cached
+  MKC_PATH_EXEC_PATH|absolute|not cached
+  MKC_PATH_EXEC_PREFIX|absolute|not cached
+  MKC_PATH_HOME|absolute|
+  MKC_PATH_MKCFILES|relative|mkc_files
+  MKC_PATH_MKC_F_OBJECTS|relative|mkc_files/project/obj/
+  MKC_PATH_MKC_F_PROJECT|relative|mkc_files/project/
+  MKC_PATH_MKC_F_STAGE|relative|mkc_files/project/stage/
+  MKC_PATH_MKC_F_TMP|relative|mkc_files/tmp
+  MKC_PATH_MKC_SHR_INCLUDE|absolute|.../share/mkc/include
+  MKC_PATH_MKC_SHR_UNITS|absolute|.../share/mkc/units
+  MKC_PATH_MKC_SHR_TEMPLATES|absolute|.../share/mkc/templates
+  MKC_PATH_ORIG_CWD|absolute|not cached
+  MKC_PATH_PREFIX|absolute|user specified, defaults to empty
+  MKC_PATH_SHARE|absolute|.../share
+  MKC_PATH_STAGE_BIN|relative|mkc_files/project/stage/${prefix}/bin
+  MKC_PATH_STAGE_INCLUDE|relative|mkc_files/project/stage/${prefix}/include
+  MKC_PATH_STAGE_LIB|relative|mkc_files/project/stage/${prefix}/lib (or lib64)
+  MKC_PATH_STAGE_LIB_SHARED|relative|mkc_files/project/stage/${prefix}/lib (or lib64 or bin)
+  MKC_PATH_STAGE_SHARE|relative|mkc_files/project/stage/${prefix}/share
+
+If the user has specified the 'mkc-dir' on the command line, the paths
+with the mkc_files directory may be absolute.
+
 ##### Other
 
   Name|Type|Notes
@@ -87,7 +116,8 @@ The compiler identification.
   MKC_EXTENSION_LIBRARY_STATIC|string|
   MKC_EXTENSION_OBJECT|string|
   MKC_I_VARIADIC_MACRO|boolean|internal
-  MKC_PATH|list|from the environment
+  MKC_PATH|list|from the PATH environment variable
+  MKC_PATH_AR|string|path to ar
   MKC_PATH_PKGCONF|string|path to pkgconf
   MKC_PATH_PKG_CONFIG|string|path to pkg-config
   MKC_PROFILE_NAME|string|

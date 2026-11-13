@@ -169,6 +169,18 @@ mkc_error_chk_ok (mkc_error_t *mkcerr)
   return false;
 }
 
+bool
+mkc_error_match (mkc_error_t *mkcerr, mkc_err_code_t err)
+{
+  if (mkcerr == NULL) {
+    return false;
+  }
+  if (mkcerr->err == err) {
+    return true;
+  }
+  return false;
+}
+
 void
 mkc_error_print (mkc_error_t *mkcerr)
 {

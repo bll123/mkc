@@ -170,7 +170,7 @@
 %token T_CHK_SHELL_EXTRACT    ".shell_extract"
 
 %token T_ADD_COMP_FLAG        ".add_compile_flag"
-%token T_ADD_LIBRARY_FLAG          ".add_library"
+%token T_ADD_LIBRARY_FLAG     ".add_library_flag"
 %token T_ADD_LINK_FLAG        ".add_link_flag"
 
 // attributes
@@ -178,7 +178,6 @@
 %token T_ATTR_COMMAND         ".command"
 %token T_ATTR_COMP_FLAGS      ".compiler_flags"
 %token T_ATTR_COMPILER        ".compiler"
-%token T_ATTR_VCONTEXT        ".vcontext"
 %token T_ATTR_DEFINE_ZERO     ".define_zero"
 %token T_ATTR_FAILURE         ".on_failure"
 %token T_ATTR_HEADER          ".header"
@@ -197,6 +196,7 @@
 %token T_ATTR_REPLACE         ".replace"
 %token T_ATTR_SOURCE          ".source"
 %token T_ATTR_SUCCESS         ".on_success"
+%token T_ATTR_VCONTEXT        ".vcontext"
 %token T_ATTR_VERSION         ".version"
 %token T_ATTR_VOUTPUT         ".voutput"
 

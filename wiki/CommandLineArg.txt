@@ -7,14 +7,14 @@ line options.
 
 * --clean
   Clean the object and staging directories first.
-* --cleanexit
-  Clean the object and staging directories and exit.
+* --clean-cache
+  Remove the _mkc_ cache files.
+* --exit
+  Exit after performing any clean operations.
 * --loglevel &lt;level&gt;|all
   Select the loglevel.
 * --mkc-dir _mkc-dir_
   Sets the location of the temporary mkc_files directory.
-* --no-cache
-  Run mkc without loading the cache.
 * --parsedebug
   Turn on bison parser debugging.
 * --prefix _prefix_

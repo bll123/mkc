@@ -40,7 +40,9 @@ typedef enum {
   MKC_VCTXT_FLAG,
   MKC_VCTXT_MKC,          // general internal variable
   MKC_VCTXT_MKC_BASE,     // internal variable, cache invalidation on change
+  MKC_VCTXT_NO_SAVE,      // do not save
   MKC_VCTXT_PROJECT,      // project specific variable - write to project cache
+  MKC_VCTXT_PROJECT_BASE, // project specific variable - cache invalidation on change
   MKC_VCTXT_TEMP,
   MKC_VCTXT_UNKNOWN,
   MKC_VCTXT_MAX,
