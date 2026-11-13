@@ -22,7 +22,8 @@ typedef struct mkc_option_t {
   int32_t       loglevel;
   log_verbose_t verbose;
   bool          clean;
-  bool          cleancache;
+  bool          cleanmaincache;
+  bool          cleanprojectcache;
   bool          cleanexit;
   bool          retest;
   bool          parsedebug;

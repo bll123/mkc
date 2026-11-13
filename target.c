@@ -69,6 +69,7 @@ static int64_t target_get_timestamp (target_t *target, const char *filepath);
 static void target_update_timestamp (target_t *target, const char *filepath);
 static int target_run_command (target_t *target, value_t *cmdlist);
 static void target_process_shared_lib_flags (target_t *target, char *libpath);
+static void target_set_type (target_t *target, sv_type_t svtype, const char *tgtname, tgt_type_t tgttype);
 
 MKC_NODISCARD
 target_t *
@@ -280,6 +281,7 @@ target_get_dependencies (target_t *target,
   size_t          rsz;
   char            * tokstr;
   char            * p;
+  bool            skipself = true;
   bool            first = true;
   mstime_t        starttm;
 
@@ -329,8 +331,8 @@ target_get_dependencies (target_t *target,
       break;
     }
 
-    if (first) {
-      first = false;
+    if (skipself) {
+      skipself = false;
       p = str_token (NULL, dependency_delim, &tokstr);
       continue;
     }
@@ -352,6 +354,13 @@ target_get_dependencies (target_t *target,
       mkc_log (target->log, MKC_LOG_TARGET, "  %s\n", p);
       sv_append_str_list (target->sv, svtype,
           tgtname, MKC_C_BVAR_DEPENDENCY, p, MKC_VCTXT_MKC);
+      if (first) {
+        /* there are assumptions about the format of the -MM output */
+        target_set_type (target, svtype, p, TGT_T_SOURCE);
+      } else {
+        target_set_type (target, svtype, p, TGT_T_INCLUDE);
+      }
+      first = false;
     }
     p = str_token (NULL, dependency_delim, &tokstr);
   }
@@ -645,17 +654,7 @@ target_object_source (target_t *target, const char *objpath,
     return;
   }
 
-  {
-    value_t   * tmpvalue;
-
-    tmpvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, srcname, MKC_C_BVAR_TYPE);
-    if (tmpvalue == NULL) {
-      /* only set the source type if it is not already in the build-data */
-      mkc_message (MKC_V_WTMI, "target: %c %s\n", TGT_T_SOURCE, srcname);
-      sv_set_integer (target->sv, SV_T_BUILD_DATA, srcname, MKC_C_BVAR_TYPE,
-          TGT_T_SOURCE, MKC_VCTXT_MKC);
-    }
-  }
+  target_set_type (target, SV_T_BUILD_DATA, srcname, TGT_T_SOURCE);
 
   value_iter_start (valdeplist, &diteridx);
   while ((didx = value_iter_next (valdeplist, &tvalue, &diteridx)) != MKC_ITER_FINISH) {
@@ -1289,4 +1288,20 @@ target_process_shared_lib_flags (target_t *target, char *libpath)
   compile_append_flag (target->compile, COMP_LIBS, tmpflag);
 
   tmppath_release (target->tmppath, tmpflag);
+}
+
+static void
+target_set_type (target_t *target, sv_type_t svtype,
+    const char *tgtname, tgt_type_t tgttype)
+{
+  value_t   * tmpvalue;
+
+  tmpvalue = sv_get_value (target->sv, svtype, tgtname, MKC_C_BVAR_TYPE);
+
+  /* only set the source type if it is not already in the build-data */
+  if (tmpvalue == NULL) {
+    mkc_message (MKC_V_WTMI, "target: %c %s\n", tgttype, tgtname);
+    sv_set_integer (target->sv, SV_T_BUILD_DATA, tgtname, MKC_C_BVAR_TYPE,
+        tgttype, MKC_VCTXT_MKC);
+  }
 }
