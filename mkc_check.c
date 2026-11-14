@@ -311,21 +311,21 @@ check_getconf (check_t *check)
   rsz = confstr (_CS_LFS_CFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_PROJECT);
+        MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_MKC);
   }
 
   *flag = '\0';
   rsz = confstr (_CS_LFS_LDFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_LINKFLAGS, NULL, flag, MKC_VCTXT_PROJECT);
+        MKC_C_LINKFLAGS, NULL, flag, MKC_VCTXT_MKC);
   }
 
   *flag = '\0';
   rsz = confstr (_CS_LFS_LDFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_LIBS, NULL, flag, MKC_VCTXT_PROJECT);
+        MKC_C_LIBS, NULL, flag, MKC_VCTXT_MKC);
   }
 #endif
 

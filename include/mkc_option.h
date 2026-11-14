@@ -22,15 +22,13 @@ typedef struct mkc_option_t {
   int32_t       loglevel;
   log_verbose_t verbose;
   bool          clean;
-  bool          cleanmaincache;
-  bool          cleanprojectcache;
+  bool          cleancache;
   bool          cleanexit;
   bool          retest;
   bool          parsedebug;
   bool          vtimestamp;
   /* other information passed on */
-  bool          main_cache_loaded;
-  bool          project_cache_loaded;
+  bool          cache_loaded;
 } mkc_option_t;
 
 #if defined (__cplusplus) || defined (c_plusplus)

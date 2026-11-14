@@ -78,15 +78,13 @@ main (int argc, char *argv [])
   mkcoptions.prefix = NULL;
   mkcoptions.verbose = MKC_V_STATS;
   mkcoptions.clean = false;
-  mkcoptions.cleanmaincache = false;
-  mkcoptions.cleanprojectcache = false;
+  mkcoptions.cleancache = false;
   mkcoptions.cleanexit = false;
   mkcoptions.retest = false;
   mkcoptions.loglevel = MKC_LOG_NORMAL;
   mkcoptions.parsedebug = false;
   mkcoptions.vtimestamp = false;
-  mkcoptions.main_cache_loaded = false;
-  mkcoptions.project_cache_loaded = false;
+  mkcoptions.cache_loaded = false;
 
   mkcerr = mkc_error_init ();
   copyargs (&argcopy, argc, argv, mkcerr);
@@ -202,16 +200,10 @@ main (int argc, char *argv [])
   }
 
   snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
-  path_build (MKC_PATH_MKCFILES, cachename, MKC_PATH_MAX, tbuff, mkcerr);
-
-  mkcoptions.main_cache_loaded = main_load_cache (parse, parsefn,
-      cachename, mkcoptions.cleanmaincache);
-
-  snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
   path_build (MKC_PATH_MKC_F_PROJECT, cachename, MKC_PATH_MAX, tbuff, mkcerr);
 
-  mkcoptions.project_cache_loaded = main_load_cache (parse, parsefn,
-      cachename, mkcoptions.cleanprojectcache);
+  mkcoptions.cache_loaded = main_load_cache (parse, parsefn,
+      cachename, mkcoptions.cleancache);
 
   tmppath_release (tmppath, cachename);
 
@@ -397,8 +389,6 @@ main_process_arguments (mkc_option_t *mkcoptions,
   static struct option mkc_cli_opts [] = {
     { "clean",                no_argument,        NULL, 4   },
     { "clean-cache",          no_argument,        NULL, 1   },
-    { "clean-main-cache",     no_argument,        NULL, 11  },
-    { "clean-project-cache",  no_argument,        NULL, 10  },
     { "exit",                 no_argument,        NULL, 7   },
     { "loglevel",             required_argument,  NULL, 3   },
     { "mkc-dir",              required_argument,  NULL, 5   },
@@ -442,8 +432,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
         break;
       }
       case 1: {
-        mkcoptions->cleanmaincache = true;
-        mkcoptions->cleanprojectcache = true;
+        mkcoptions->cleancache = true;
         break;
       }
       case 2: {
@@ -492,16 +481,6 @@ main_process_arguments (mkc_option_t *mkcoptions,
       }
       case 9: {
         mkcoptions->vtimestamp = true;
-        break;
-      }
-      case 10: {
-        mkcoptions->cleanprojectcache = true;
-mkcoptions->cleanmaincache = true; // needed for now
-        break;
-      }
-      case 11: {
-        mkcoptions->cleanmaincache = true;
-mkcoptions->cleanprojectcache = true; // needed for now
         break;
       }
       default: {

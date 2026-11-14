@@ -197,7 +197,7 @@ static char const * const MKC_C_PROJECT_LIB_VERS = "MKC_PROJECT_LIBRARY_VERSION"
 static char const * const MKC_C_PROJECT_NAME = "MKC_PROJECT_NAME";
 static char const * const MKC_C_PROJECT_VERS = "MKC_PROJECT_VERSION";
 
-static void process_save_cache_profile (process_t *process, FILE *fh, sv_iter_t *sviter, const char *profname, int *tcount, value_write_t flag, int cachetype, int dbgflag);
+static void process_save_cache_profile (process_t *process, FILE *fh, sv_iter_t *sviter, const char *profname, int *tcount, value_write_t flag, int dbgflag);
 
 typedef struct mkc_prog_chk_t {
   const char  * program;
@@ -1284,7 +1284,7 @@ process_stmt_autobuild (process_t *process)
   value_t     retvalue;
   char        * vname = NULL;
 
-  if (process->mkcoptions->project_cache_loaded == false) {
+  if (process->mkcoptions->cache_loaded == false) {
     process->mkc_changed = true;
     target_set_changed (process->target, true);
     mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-stage\n");
@@ -1365,7 +1365,7 @@ process_stmt_build (process_t *process, value_t *vallist)
   char        * tbuff = NULL;
 
 
-  if (process->mkcoptions->project_cache_loaded == false) {
+  if (process->mkcoptions->cache_loaded == false) {
     process->mkc_changed = true;
     target_set_changed (process->target, true);
     mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-stage\n");
@@ -1423,13 +1423,11 @@ process_stmt_configure (process_t *process)
       autooutnm, sizeof (autooutnm), outname, MKC_PATH_MAX);
   defzero = process->attr.define_if_zero;
 
-  if (process->mkcoptions->main_cache_loaded == false ||
-      process->mkcoptions->project_cache_loaded == false ||
+  if (process->mkcoptions->cache_loaded == false ||
       process->cacheinvalidated ||
       process->mkc_changed) {
-    mkc_message (MKC_V_TMI, "config: cache-changed lm:%d/lp:%d/i:%d/chg:%d\n",
-        process->mkcoptions->main_cache_loaded,
-        process->mkcoptions->project_cache_loaded,
+    mkc_message (MKC_V_TMI, "config: cache-changed l:%d/i:%d/chg:%d\n",
+        process->mkcoptions->cache_loaded,
         process->cacheinvalidated, process->mkc_changed);
     status = TARGET_OUT_OF_DATE;
   }
@@ -1514,7 +1512,7 @@ process_stmt_create_file (process_t *process, value_t *value)
 
     if (list_size (process->attr.commandlist) > 0) {
       sv_set_list (process->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_COMMANDS,
-          process->attr.commandlist, MKC_VCTXT_PROJECT);
+          process->attr.commandlist, MKC_VCTXT_MKC);
     }
   }
 
@@ -1594,7 +1592,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
   *epath = '\0';
 
   path_build (MKC_PATH_STAGE_BIN, epath, MKC_PATH_MAX, execnm, process->mkcerr);
-  sv_set_str (process->sv, SV_T_PATHS, execnm, NULL, epath, MKC_VCTXT_PROJECT);
+  sv_set_str (process->sv, SV_T_PATHS, execnm, NULL, epath, MKC_VCTXT_MKC);
 
   changed = process->mkc_changed;
 
@@ -1641,12 +1639,12 @@ process_stmt_executable (process_t *process, value_t *valnm)
     stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
 
     path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
-    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_PROJECT);
+    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
     target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
     target_create_dependency (process->target, epath, objpath);
     target_create_dependency (process->target, objpath, srcpath);
     sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
-        curralt->compflags, MKC_VCTXT_PROJECT);
+        curralt->compflags, MKC_VCTXT_MKC);
     target_object_source (process->target, objpath, srcpath);
   }
 
@@ -1654,9 +1652,9 @@ process_stmt_executable (process_t *process, value_t *valnm)
   process_process_libraries (process, epath);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, epath, MKC_C_BVAR_LINKFLAGS,
-      curralt->linkflags, MKC_VCTXT_PROJECT);
+      curralt->linkflags, MKC_VCTXT_MKC);
   sv_set_list (process->sv, SV_T_BUILD_DATA, epath, MKC_C_BVAR_LIBS,
-      curralt->libs, MKC_VCTXT_PROJECT);
+      curralt->libs, MKC_VCTXT_MKC);
 
   process_set_runpath (process, epath);
 
@@ -1782,7 +1780,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   } else {
     path_build (MKC_PATH_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
   }
-  sv_set_str (process->sv, SV_T_PATHS, nm, NULL, libpath, MKC_VCTXT_PROJECT);
+  sv_set_str (process->sv, SV_T_PATHS, nm, NULL, libpath, MKC_VCTXT_MKC);
 
   changed = process->mkc_changed;
 
@@ -1817,9 +1815,9 @@ process_stmt_library (process_t *process, value_t *valnm)
         compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SONAME);
     snprintf (tbuff, MKC_PATH_MAX, "%s%s", linksoname, libnm);
     sv_append_str_list (process->sv, SV_T_BUILD_DATA,
-        libpath, MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_PROJECT);
+        libpath, MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_MKC);
 //    sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
-//        tbuff, MKC_VCTXT_PROJECT);
+//        tbuff, MKC_VCTXT_MKC);
 
 // ### library version
 #endif
@@ -1843,15 +1841,15 @@ process_stmt_library (process_t *process, value_t *valnm)
     stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
 
     path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
-    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_PROJECT);
+    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
     target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
     target_create_dependency (process->target, libpath, objpath);
     target_create_dependency (process->target, objpath, srcpath);
     sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
-        curralt->compflags, MKC_VCTXT_PROJECT);
+        curralt->compflags, MKC_VCTXT_MKC);
     if (isshared) {
       sv_append_str_list (process->sv, SV_T_BUILD_DATA, objpath,
-          MKC_C_BVAR_COMPFLAGS, picflag, MKC_VCTXT_PROJECT);
+          MKC_C_BVAR_COMPFLAGS, picflag, MKC_VCTXT_MKC);
     }
     target_object_source (process->target, objpath, srcpath);
   }
@@ -1860,9 +1858,9 @@ process_stmt_library (process_t *process, value_t *valnm)
   process_process_libraries (process, libpath);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LINKFLAGS,
-      curralt->linkflags, MKC_VCTXT_PROJECT);
+      curralt->linkflags, MKC_VCTXT_MKC);
   sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIBS,
-      curralt->libs, MKC_VCTXT_PROJECT);
+      curralt->libs, MKC_VCTXT_MKC);
 
   process_set_runpath (process, libpath);
 
@@ -2004,7 +2002,7 @@ process_stmt_object (process_t *process, value_t *valnm)
 
   snprintf (objwithext, sizeof (objwithext), "%s%s", objnm, process->ext_object);
   path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objwithext, process->mkcerr);
-  sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_PROJECT);
+  sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_MKC);
 
   changed = process->mkc_changed;
 
@@ -2038,7 +2036,7 @@ process_stmt_object (process_t *process, value_t *valnm)
     target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
     target_create_dependency (process->target, objpath, srcpath);
     sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
-        curralt->compflags, MKC_VCTXT_PROJECT);
+        curralt->compflags, MKC_VCTXT_MKC);
     target_object_source (process->target, objpath, srcpath);
   }
 
@@ -2105,16 +2103,16 @@ process_stmt_project (process_t *process, value_t *valnm)
   process->dfltcompiler = process->attr.currcompiler;
 
   sv_set_str (process->sv, SV_T_INTERNAL,
-      MKC_C_PROJECT_NAME, NULL, process->projectname, MKC_VCTXT_PROJECT_BASE);
+      MKC_C_PROJECT_NAME, NULL, process->projectname, MKC_VCTXT_MKC_BASE);
   if (process->attr.str [MKC_ATTR_VERSION] != NULL) {
     sv_set_str (process->sv, SV_T_INTERNAL,
         MKC_C_PROJECT_VERS, NULL, process->attr.str [MKC_ATTR_VERSION],
-        MKC_VCTXT_PROJECT_BASE);
+        MKC_VCTXT_MKC_BASE);
   }
   if (process->attr.str [MKC_ATTR_LIB_VERSION] != NULL) {
     sv_set_str (process->sv, SV_T_INTERNAL,
         MKC_C_PROJECT_LIB_VERS, NULL, process->attr.str [MKC_ATTR_LIB_VERSION],
-        MKC_VCTXT_PROJECT_BASE);
+        MKC_VCTXT_MKC_BASE);
   }
 
   process_check_mkc_timestamp (process);
@@ -2199,7 +2197,7 @@ process_stmt_set (process_t *process,
   if (trc == MKC_OK_CHANGE &&
      (vctxt == MKC_VCTXT_ENV ||
      vctxt == MKC_VCTXT_MKC_BASE ||
-     vctxt == MKC_VCTXT_PROJECT_BASE)) {
+     vctxt == MKC_VCTXT_MKC_BASE)) {
     process->cacheinvalidated = true;
     mkc_log (process->log, MKC_LOG_GENERAL, "base/env variable change, reset-stage\n");
     process->reset_stage = true;
@@ -2830,12 +2828,12 @@ process_check_flag (process_t *process,
       switch (iasttype) {
         case MKC_T_CHK_COMP_FLAG: {
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_PROJECT);
+              MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_MKC);
           break;
         }
         case MKC_T_CHK_LIBRARY: {
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              MKC_C_LIBS, NULL, flag, MKC_VCTXT_PROJECT);
+              MKC_C_LIBS, NULL, flag, MKC_VCTXT_MKC);
           break;
         }
         case MKC_T_CHK_LINK_FLAG: {
@@ -2848,7 +2846,7 @@ process_check_flag (process_t *process,
             nm = MKC_C_LIBS;
           }
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              nm, NULL, flag, MKC_VCTXT_PROJECT);
+              nm, NULL, flag, MKC_VCTXT_MKC);
           break;
         }
       }
@@ -3036,7 +3034,7 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
       continue;
     }
 
-    sv_set_str (process->sv, SV_T_SEARCH, varname, NULL, tvalue, MKC_VCTXT_PROJECT);
+    sv_set_str (process->sv, SV_T_SEARCH, varname, NULL, tvalue, MKC_VCTXT_MKC);
 
     mkc_message (MKC_V_BASIC, "-- shell extract %s %s\n", varname, tvalue);
     mkc_log (process->log, MKC_LOG_CHECK, "-- shell extract %s %s\n",
@@ -3048,7 +3046,7 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
 
   ts = mstime ();
   sv_set_timestamp (process->sv, SV_T_INTERNAL,
-        tnm, NULL, ts, MKC_VCTXT_PROJECT);
+        tnm, NULL, ts, MKC_VCTXT_MKC);
 
   datafree (buff);
   tmppath_release (process->tmppath, path);
@@ -3105,10 +3103,8 @@ process_save_cache (process_t *process, const char *outfile,
   scopedvar_t     * sv;
   char            * tbuff = NULL;
   const char      * profname;
-  FILE            * mainfh = NULL;
-  FILE            * projectfh = NULL;
+  FILE            * fh = NULL;
   int             gcount = 0;
-  int             ccount = 0;
   sv_iter_t       * sviter;
 
   if (! mkc_error_match (process->mkcerr, MKC_ERR_USER_EXIT) &&
@@ -3124,66 +3120,42 @@ process_save_cache (process_t *process, const char *outfile,
   if (outfile == NULL) {
     outfile = "cache.mkc";
   }
-  path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX,
-      outfile, process->mkcerr);
-  mainfh = fileop_open (tbuff, "w");
-  if (mainfh == NULL) {
-// ### need to set error
-    tmppath_release (process->tmppath, tbuff);
-    return;
-  }
 
   /* make sure the project directory exists */
   mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
   path_build (MKC_PATH_MKC_F_PROJECT, tbuff, MKC_PATH_MAX,
       outfile, process->mkcerr);
-  projectfh = fileop_open (tbuff, "w");
-  if (projectfh == NULL) {
+  fh = fileop_open (tbuff, "w");
+  if (fh == NULL) {
 // ### need to set error
     tmppath_release (process->tmppath, tbuff);
     return;
   }
+
   tmppath_release (process->tmppath, tbuff);
 
   sv = process->sv;
 
   /* version 1 */
-  fprintf (mainfh, ".load_cache %d {\n", MKC_CACHE_VERS_1);
-  fprintf (projectfh, ".load_cache %d {\n", MKC_CACHE_VERS_1);
+  fprintf (fh, ".load_cache %d {\n", MKC_CACHE_VERS_1);
 
   sviter = sv_iter_start (sv, SV_ITER_PROFILES);
   while ((profname = sv_iter_next (sv, sviter)) != NULL) {
-    int   cachetype;
-
     if (mkc_error_chk_err (process->mkcerr)) {
       return;
     }
 
-    cachetype = MKC_CACHE_GLOBAL;
-    if (dbgflag == PROC_DBG_WRITE_LOCAL) {
-      cachetype = MKC_CACHE_ALL;
-    }
-
-    process_save_cache_profile (process, mainfh, sviter,
-        profname, &gcount, flag, cachetype, dbgflag);
-    if (dbgflag == PROC_DBG_WRITE_NORM && projectfh != NULL) {
-      process_save_cache_profile (process, projectfh, sviter,
-          profname, &ccount, flag, MKC_CACHE_PROJECT, dbgflag);
-    }
+    process_save_cache_profile (process, fh, sviter,
+        profname, &gcount, flag, dbgflag);
   }
   sv_iter_finish (sviter);
 
   if (gcount == 0) {
-    fprintf (mainfh, "  ;\n");
+    fprintf (fh, "  ;\n");
   }
-  if (ccount == 0) {
-    fprintf (projectfh, "  ;\n");
-  }
-  fprintf (mainfh, "}\n");
-  fprintf (projectfh, "}\n");
+  fprintf (fh, "}\n");
 
-  fclose (mainfh);
-  fclose (projectfh);
+  fclose (fh);
 }
 
 bool
@@ -4033,7 +4005,7 @@ process_valuelist_to_list (process_t *process, value_t *value,
 static void
 process_save_cache_profile (process_t *process, FILE *fh,
     sv_iter_t *sviter, const char *profname, int *tcount,
-    value_write_t flag, int cachetype, int dbgflag)
+    value_write_t flag, int dbgflag)
 {
   scopedvar_t   *sv;
   mkc_varidx_t  viter;
@@ -4106,17 +4078,6 @@ process_save_cache_profile (process_t *process, FILE *fh,
     value = sv_var_iter_get_value (sv, sviter, vidx);
 
     if (value->vctxt == MKC_VCTXT_NO_SAVE) {
-      continue;
-    }
-
-    if (cachetype == MKC_CACHE_PROJECT &&
-        (value->vctxt != MKC_VCTXT_PROJECT &&
-        value->vctxt != MKC_VCTXT_PROJECT_BASE)) {
-      continue;
-    }
-    if (cachetype == MKC_CACHE_GLOBAL &&
-        (value->vctxt == MKC_VCTXT_PROJECT ||
-        value->vctxt == MKC_VCTXT_PROJECT_BASE)) {
       continue;
     }
 
@@ -4204,7 +4165,7 @@ process_check_mkc_timestamp (process_t *process)
   }
 
   sv_set_timestamp (process->sv, SV_T_INTERNAL,
-      process->mkcoptions->mkc_filename, NULL, process->mkc_ts, MKC_VCTXT_PROJECT);
+      process->mkcoptions->mkc_filename, NULL, process->mkc_ts, MKC_VCTXT_MKC);
 }
 
 static void
@@ -4245,9 +4206,9 @@ process_init_build_vars (process_t *process)
   dict_t    *dict;
 
   dict = dict_init (process->log, value_free, sizeof (value_t), process->mkcerr);
-  sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_PATHS, dict, MKC_VCTXT_PROJECT);
-  sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_DATA, dict, MKC_VCTXT_PROJECT);
-  sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_INCLUDE_DATA, dict, MKC_VCTXT_PROJECT);
+  sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_PATHS, dict, MKC_VCTXT_MKC);
+  sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_DATA, dict, MKC_VCTXT_MKC);
+  sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_INCLUDE_DATA, dict, MKC_VCTXT_MKC);
   sv_set_dict (process->sv, SV_T_INTERNAL, MKC_C_VAR_PROGRAM_PATHS, dict, MKC_VCTXT_MKC);
   dict_free (dict);
 }
@@ -4330,7 +4291,7 @@ process_set_runpath (process_t *process, const char *tgtpath)
     p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, linkrunpath);
     p = stpecpy (p, tbuff + MKC_PATH_MAX, runpath);
     sv_append_str_list (process->sv, SV_T_BUILD_DATA,
-        tgtpath, MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_PROJECT);
+        tgtpath, MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_MKC);
   }
 
   tmppath_release (process->tmppath, mkc_prefix);
@@ -4606,8 +4567,7 @@ process_dbg_print_int_var (process_t *process)
   fprintf (stdout, "  sysid %d\n", process->sysid);
   fprintf (stdout, "  compid %d\n", process->compid);
   fprintf (stdout, "  header-type %d\n", process->headertype);
-  fprintf (stdout, "  main-cache-loaded %d\n", process->mkcoptions->main_cache_loaded);
-  fprintf (stdout, "  project-cache-loaded %d\n", process->mkcoptions->project_cache_loaded);
+  fprintf (stdout, "  cache-loaded %d\n", process->mkcoptions->cache_loaded);
   fprintf (stdout, "  cache-invalidated %d\n", process->cacheinvalidated);
   fprintf (stdout, "  changed %d\n", process->mkc_changed);
   fprintf (stdout, "  cleaned %d\n", process->cleaned);

@@ -37,8 +37,6 @@ static char const * const valuectxtnames [MKC_VCTXT_MAX] = {
   [MKC_VCTXT_MKC] = "mkc",
   [MKC_VCTXT_MKC_BASE] = "mkc_base",
   [MKC_VCTXT_NO_SAVE] = "no_save",
-  [MKC_VCTXT_PROJECT] = "project",
-  [MKC_VCTXT_PROJECT_BASE] = "project_base",
   [MKC_VCTXT_TEMP] = "temp",
   [MKC_VCTXT_UNKNOWN] = "unknown",
 };
