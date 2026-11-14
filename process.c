@@ -392,7 +392,9 @@ process_init (scopedvar_t *sv,
   }
 
   mkc_log (process->log, MKC_LOG_CHECK, "== end internal checks\n");
-  path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX, "log.txt", mkcerr);
+  /* make sure the project directory exists */
+  mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
+  path_build (MKC_PATH_MKC_F_PROJECT, tbuff, MKC_PATH_MAX, "log.txt", mkcerr);
   mkc_log_open (log, tbuff, process->mkcoptions->loglevel);
   path_build (MKC_PATH_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
@@ -3141,7 +3143,9 @@ process_save_cache (process_t *process, const char *outfile,
 
   sviter = sv_iter_start (sv, SV_ITER_PROFILES);
   while ((profname = sv_iter_next (sv, sviter)) != NULL) {
-    if (mkc_error_chk_err (process->mkcerr)) {
+    if (! mkc_error_match (process->mkcerr, MKC_ERR_USER_EXIT) &&
+        mkc_error_chk_err (process->mkcerr)) {
+      sv_iter_finish (sviter);
       return;
     }
 

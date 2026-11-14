@@ -423,13 +423,9 @@ dirop_makedir (const char *dirname, mkc_error_t *mkcerr)
     return MKC_OK;
   }
 
-#if _arg_count_mkdir == 0
-  /* to prevent miserable failures during the bootstrap process */
-  return MKC_OK;
-#endif
-
 /* windows */
-#if _arg_count_mkdir == 1
+#if (_arg_count_mkdir == 1) || \
+    (MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
   wchar_t   *tdirname = NULL;
 
   tdirname = str_towide (dirname);
@@ -440,7 +436,8 @@ dirop_makedir (const char *dirname, mkc_error_t *mkcerr)
   rc = _wmkdir (tdirname);
   free (tdirname);
 #endif
-#if _arg_count_mkdir == 2 && _define_S_IRWXU
+#if (_arg_count_mkdir == 2 && _define_S_IRWXU) || \
+    (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
   rc = mkdir (dirname, S_IRWXU);
 #endif
   if (rc != 0) {

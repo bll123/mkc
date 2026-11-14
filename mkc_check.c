@@ -808,10 +808,10 @@ check_package_exec (check_t *check, const char *pkgconfpath,
   if (name != NULL) {
     /* make sure a list exists */
     sv_append_str_list (check->sv, SV_T_SEARCH, name, NULL, NULL,
-        MKC_VCTXT_CHECK);
+        MKC_VCTXT_MKC);
     if (retsz > 0) {
       str_trim (rbuff, retsz);
-      sv_set_list_from_str (check->sv, name, rbuff, MKC_VCTXT_CHECK);
+      sv_set_list_from_str (check->sv, name, rbuff, MKC_VCTXT_MKC);
     }
   }
 

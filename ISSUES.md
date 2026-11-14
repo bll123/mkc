@@ -9,10 +9,9 @@ https://sourceforge.net/p/mkconf/tickets/
 
 Please include the following files:
   - <project>.mkc
-  - mkc_files/cache.mkc
-  - mkc_files/<project>/cache.mkc
   - mkc_files/internal-log.txt
-  - mkc_files/log.txt
+  - mkc_files/<project>/cache.mkc
+  - mkc_files/<project>/log.txt
 
 Please be sure that the issue is related to _mkconf_, and not to your project.
 
