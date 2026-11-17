@@ -66,6 +66,7 @@ void sv_reset (scopedvar_t *scopedvar, mkc_option_t *mkcoptions);
 void sv_push (scopedvar_t *scopedvar, sv_type_t svtype, const char *name);
 void sv_pop (scopedvar_t *scopedvar);
 void sv_set_default_compiler (scopedvar_t *scopedvar, mkc_compiler_t compiler);
+void sv_set_current_profile (scopedvar_t *sv, const char *name);
 void sv_set_current_compiler (scopedvar_t *scopedvar, mkc_compiler_t compiler);
 void sv_reset_profile (scopedvar_t *scopedvar);
 void sv_set_fromcache (scopedvar_t *scopedvar, bool flag);

@@ -37,13 +37,13 @@ typedef struct varlist_t     {
   bool          fromcache;
 } varlist_t;
 
-static var_t *var_create (varlist_t     *varlist, const char *vname, value_type_t type);
-static mkc_varidx_t var_find (varlist_t     *varlist, const char *name);
+static var_t *var_create (varlist_t *varlist, const char *vname, value_type_t type);
+static mkc_varidx_t var_find (varlist_t *varlist, const char *name);
 static void var_free (void *data);
 static int var_compare (void *tvara, void *tvarb);
 
 MKC_NODISCARD
-varlist_t     *
+varlist_t *
 varlist_init (mkc_log_t *log, mkc_error_t *mkcerr)
 {
   varlist_t      *varlist;
@@ -65,7 +65,7 @@ varlist_init (mkc_log_t *log, mkc_error_t *mkcerr)
 }
 
 void
-varlist_free (varlist_t     *varlist)
+varlist_free (varlist_t *varlist)
 {
   if (varlist == NULL) {
     return;
@@ -79,7 +79,7 @@ varlist_free (varlist_t     *varlist)
 }
 
 void
-var_set_fromcache (varlist_t     *varlist, bool flag)
+var_set_fromcache (varlist_t *varlist, bool flag)
 {
   if (varlist == NULL) {
     return;
@@ -89,12 +89,12 @@ var_set_fromcache (varlist_t     *varlist, bool flag)
 }
 
 int
-var_set (varlist_t     *varlist, const char *vname, value_t *value)
+var_set (varlist_t *varlist, const char *vname, value_t *value)
 {
   mkc_err_code_t  rc = MKC_OK;
-  var_t       *var;
+  var_t           * var;
   mkc_varidx_t    vidx;
-  value_t         *tvalue;
+  value_t         * tvalue;
   value_t         valuecopy;
   value_type_t    nvtype;
 
@@ -119,43 +119,55 @@ var_set (varlist_t     *varlist, const char *vname, value_t *value)
     nvtype = MKC_VT_STRING;
   }
 
+  /* check to see if a variable from the cache has changed */
+  /* only do this if the cache is currently loading */
+  /* only need to check variables with a variable-context of */
+  /* 'system' or 'reset' */
+  if (varlist->fromcache &&
+      var->fromcache != varlist->fromcache &&
+      (value->vctxt == MKC_VCTXT_SYSTEM ||
+      value->vctxt == MKC_VCTXT_RESET)) {
+    if (tvalue->vtype == MKC_VT_STRING && nvtype == MKC_VT_STRING) {
+      if (strcmp (tvalue->sval, value->sval) != 0) {
+        mkc_log (varlist->log, MKC_LOG_VAR, "invalidate cache: %s : %s %s\n",
+            vname, tvalue->sval, value->sval);
+        rc = MKC_OK_CHANGE;
+      }
+    }
+    if (tvalue->vtype == MKC_VT_INTEGER && nvtype == MKC_VT_INTEGER) {
+      if (tvalue->ival != value->ival) {
+        mkc_log (varlist->log, MKC_LOG_VAR,
+            "invalidate cache: %s : %" PRId32 "%" PRId32 "\n",
+            vname, tvalue->ival, value->ival);
+        rc = MKC_OK_CHANGE;
+      }
+    }
+    if (tvalue->vtype == MKC_VT_TIMESTAMP && nvtype == MKC_VT_TIMESTAMP) {
+      if (tvalue->tmval != value->tmval) {
+        mkc_log (varlist->log, MKC_LOG_VAR,
+            "invalidate cache: %s : %" PRId64 "%" PRId64 "\n",
+            vname, tvalue->tmval, value->tmval);
+        rc = MKC_OK_CHANGE;
+      }
+    }
+    if (tvalue->vtype == MKC_VT_LIST && nvtype == MKC_VT_LIST) {
+      /* this is not very robust. */
+      /* at this time, only the MKC_PATH variable is a list. */
+      if (list_size (tvalue->list) != list_size (value->list)) {
+        mkc_log (varlist->log, MKC_LOG_VAR,
+            "invalidate cache: %s : %" PRId64 "%" PRId64 "\n",
+            vname, list_size (tvalue->list), list_size (value->list));
+        rc = MKC_OK_CHANGE;
+      }
+    }
+  }
+
   if (tvalue->vtype != MKC_VT_INVALID) {
     /* free any old stored value */
     value_free (tvalue);
   }
   value_copy (tvalue, value, varlist->mkcerr);
   tvalue->vtype = nvtype;
-
-  /* check to see if a variable from the cache has changed */
-  /* only do this if the cache is currently loading */
-  if (varlist->fromcache && var->fromcache != varlist->fromcache) {
-    /* changing the profile name does not invalidate the cache */
-    if (strcmp (vname, MKC_C_PROFILE_NAME) != 0) {
-      if (tvalue->vtype == MKC_VT_STRING && nvtype == MKC_VT_STRING) {
-        if (strcmp (tvalue->sval, value->sval) != 0) {
-          mkc_log (varlist->log, MKC_LOG_VAR, "invalidate cache: %s : %s %s\n",
-              vname, tvalue->sval, value->sval);
-          rc = MKC_OK_CHANGE;
-        }
-      }
-      if (tvalue->vtype == MKC_VT_INTEGER && nvtype == MKC_VT_INTEGER) {
-        if (tvalue->ival != value->ival) {
-          mkc_log (varlist->log, MKC_LOG_VAR,
-              "invalidate cache: %s : %" PRId32 "%" PRId32 "\n",
-              vname, tvalue->ival, value->ival);
-          rc = MKC_OK_CHANGE;
-        }
-      }
-      if (tvalue->vtype == MKC_VT_TIMESTAMP && nvtype == MKC_VT_TIMESTAMP) {
-        if (tvalue->tmval != value->tmval) {
-          mkc_log (varlist->log, MKC_LOG_VAR,
-              "invalidate cache: %s : %" PRId64 "%" PRId64 "\n",
-              vname, tvalue->tmval, value->tmval);
-          rc = MKC_OK_CHANGE;
-        }
-      }
-    }
-  }
 
   return rc;
 }

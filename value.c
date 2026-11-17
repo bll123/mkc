@@ -31,12 +31,12 @@ static char const * const valuetypenames [] = {
 };
 
 static char const * const valuectxtnames [MKC_VCTXT_MAX] = {
-  [MKC_VCTXT_CHECK] = "check",
-  [MKC_VCTXT_ENV] = "env",
-  [MKC_VCTXT_FLAG] = "flag",
-  [MKC_VCTXT_MKC] = "mkc",
-  [MKC_VCTXT_MKC_BASE] = "mkc_base",
+  [MKC_VCTXT_BUILD] = "build",
+  [MKC_VCTXT_CONFIG] = "config",
+  [MKC_VCTXT_INTERNAL] = "internal",
   [MKC_VCTXT_NO_SAVE] = "no_save",
+  [MKC_VCTXT_RESET] = "reset",
+  [MKC_VCTXT_SYSTEM] = "system",
   [MKC_VCTXT_TEMP] = "temp",
   [MKC_VCTXT_UNKNOWN] = "unknown",
 };
@@ -446,6 +446,10 @@ value_ctxt_value (const char *vctxtstr)
   value_ctxt_t    vctxt = MKC_VCTXT_UNKNOWN;
 
   for (int i = 0; i < MKC_VCTXT_MAX; ++i) {
+    if (valuectxtnames [i] == NULL) {
+      fprintf (stderr, "ERR: Fatal error: a context is not handled\n");
+      exit (1);
+    }
     if (strcmp (valuectxtnames [i], vctxtstr) == 0) {
       vctxt = i;
       return vctxt;

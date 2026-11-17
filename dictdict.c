@@ -43,7 +43,7 @@ dictdict_set (dict_t * dd,
     value_init (&tvalue);
     tvalue.vtype = MKC_VT_DICT;
     tvalue.dict = subd;
-    tvalue.vctxt = MKC_VCTXT_MKC;
+    tvalue.vctxt = MKC_VCTXT_INTERNAL;
     dict_set (dd, name, &tvalue);
     subdval = dict_get (dd, name);
   }

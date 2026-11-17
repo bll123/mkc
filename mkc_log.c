@@ -52,9 +52,15 @@ mkc_log_init (mkc_error_t *mkcerr)
 }
 
 void
-mkc_log_open (mkc_log_t *log, const char *fname, int32_t logflag)
+mkc_log_open (mkc_log_t *log, const char *fname, int32_t logflag,
+    log_open_t openflag)
 {
   const time_t  t = time (NULL);
+  const char    * opentype = "w";
+
+  if (openflag == MKC_LOG_OPEN_APPEND) {
+    opentype = "a";
+  }
 
   if (log == NULL) {
     return;
@@ -77,7 +83,7 @@ mkc_log_open (mkc_log_t *log, const char *fname, int32_t logflag)
     return;
   }
 
-  log->fh = fileop_open (fname, "w");
+  log->fh = fileop_open (fname, opentype);
   if (log->fh == NULL) {
     mkc_error_set (log->mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, fname);
   }

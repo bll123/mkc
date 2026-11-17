@@ -15,6 +15,7 @@
 #include "tmppath.h"
 
 typedef struct tmppath_t {
+  const char    * tag;
   char          ** path;
   bool          * avail;
   mkc_error_t   * mkcerr;
@@ -25,7 +26,7 @@ typedef struct tmppath_t {
 
 MKC_NODISCARD
 tmppath_t *
-tmppath_init (mkc_error_t *mkcerr, int initialalloc)
+tmppath_init (mkc_error_t *mkcerr, int initialalloc, const char *tag)
 {
   tmppath_t   *tp;
 
@@ -35,6 +36,7 @@ tmppath_init (mkc_error_t *mkcerr, int initialalloc)
 
   tp = malloc (sizeof (tmppath_t));
   tp->allocsz = initialalloc;
+  tp->tag = tag;
   tp->path = malloc (sizeof (char *) * tp->allocsz);
   tp->avail = malloc (sizeof (bool) * tp->allocsz);
   for (int i = 0; i < tp->allocsz; ++i) {

@@ -4,10 +4,6 @@
 #ifndef INC_DIRMATCH_H
 #define INC_DIRMATCH_H
 
-#ifndef MKC_BOOTSTRAP
-# include "mkc_config.h"
-#endif
-
 #include "mkc_error.h"
 #include "list.h"
 #include "mkc_nodiscard.h"
@@ -17,9 +13,7 @@
 extern "C" {
 #endif
 
-#if _have_regex
 MKC_NODISCARD list_t * dir_match (const char *dirname, mkc_regex_t *rx, mkc_error_t *mkcerr);
-#endif
 
 #if defined (__cplusplus) || defined (c_plusplus)
 } /* extern C */

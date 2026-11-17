@@ -79,7 +79,7 @@ compile_init (scopedvar_t *sv,
   compile->log = log;
   compile->mkcoptions = mkcoptions;
   compile->mkcerr = mkcerr;
-  compile->tmppath = tmppath_init (mkcerr, 4);
+  compile->tmppath = tmppath_init (mkcerr, 4, "compile");
   compile->tottm = 0;
   compile->maxtm = 0;
   for (int i = 0; i < COMPILE_STAT_MAX; ++i) {
@@ -399,7 +399,7 @@ compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype,
 
     if (rc == 0 && alt->name != NULL) {
       sv_set_integer (compile->sv, SV_T_SEARCH, alt->name,
-          NULL, rc == 0 ? true : false, MKC_VCTXT_CHECK);
+          NULL, rc == 0 ? true : false, MKC_VCTXT_CONFIG);
     }
 
     if (rc == 0) {

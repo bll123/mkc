@@ -25,14 +25,14 @@
 #include "mkc_nodiscard.h"
 #include "mkc_regex.h"
 
-#if _have_regex
 
 MKC_NODISCARD
 list_t *
 dir_match (const char *dirname, mkc_regex_t *rx, mkc_error_t *mkcerr)
 {
+  list_t    * nflist = NULL;
+#if _have_regex
   list_t    * flist;
-  list_t    * nflist;
   listidx_t fiteridx;
   listidx_t fidx;
 
@@ -60,7 +60,6 @@ dir_match (const char *dirname, mkc_regex_t *rx, mkc_error_t *mkcerr)
   }
 
   list_free (flist);
+#endif
   return nflist;
 }
-
-#endif

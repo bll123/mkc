@@ -114,7 +114,7 @@ main (int argc, char *argv [])
   mkc_main_set_home ();
   mkc_main_set_prefix (mkcerr);
 
-  tmppath = tmppath_init (mkcerr, 3);
+  tmppath = tmppath_init (mkcerr, 3, "main");
 
   tbuff = tmppath_get (tmppath);
   *tbuff = '\0';
@@ -159,7 +159,7 @@ main (int argc, char *argv [])
 
   log = mkc_log_init (mkcerr);
   path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", mkcerr);
-  mkc_log_open (log, tbuff, mkcoptions.loglevel);
+  mkc_log_open (log, tbuff, mkcoptions.loglevel, MKC_LOG_OPEN_NEW);
   path_build (MKC_PATH_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
 

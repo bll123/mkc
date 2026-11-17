@@ -92,7 +92,7 @@ target_init (scopedvar_t *sv, compile_t *compile,
   target->create_stage_bin = false;
   target->create_stage_lib = false;
   target->mkc_changed = false;
-  target->tmppath = tmppath_init (mkcerr, 6);
+  target->tmppath = tmppath_init (mkcerr, 6, "target");
   target->oodname = tmppath_get (target->tmppath);
   *target->oodname = '\0';
 
@@ -320,7 +320,7 @@ target_get_dependencies (target_t *target,
 
   /* the dependency list must exist */
   sv_create_empty_list (target->sv, svtype,
-      tgtname, MKC_C_BVAR_DEPENDENCY, MKC_VCTXT_MKC);
+      tgtname, MKC_C_BVAR_DEPENDENCY, MKC_VCTXT_BUILD);
 
   mkc_log (target->log, MKC_LOG_TARGET, "get-dep: %s\n", filepath);
 
@@ -353,7 +353,7 @@ target_get_dependencies (target_t *target,
       /* do not add self as a dependency */
       mkc_log (target->log, MKC_LOG_TARGET, "  %s\n", p);
       sv_append_str_list (target->sv, svtype,
-          tgtname, MKC_C_BVAR_DEPENDENCY, p, MKC_VCTXT_MKC);
+          tgtname, MKC_C_BVAR_DEPENDENCY, p, MKC_VCTXT_BUILD);
       if (first) {
         /* there are assumptions about the format of the -MM output */
         target_set_type (target, svtype, p, TGT_T_SOURCE);
@@ -387,9 +387,9 @@ list_t *
 target_get_include_list (target_t *target, chararr_t * include_paths,
     mkc_regex_t *rx, int64_t *ts)
 {
-  value_t       * tvalue = NULL;
   list_t        * hlist = NULL;
 #if _have_regex
+  value_t       * tvalue = NULL;
   char          * hdrpath = NULL;
   char          * tname = NULL;
   char          * tend = NULL;
@@ -461,6 +461,9 @@ target_get_include_list (target_t *target, chararr_t * include_paths,
 
     /* all of the header files for this path */
     tlist = dir_match (path, rx, target->mkcerr);
+    if (tlist == NULL) {
+      break;
+    }
 
     list_iter_start (tlist, &iteridx);
     while ((idx = list_iter_next (tlist, &iteridx)) != MKC_ITER_FINISH) {
@@ -480,7 +483,7 @@ target_get_include_list (target_t *target, chararr_t * include_paths,
       } else {
         snprintf (hdrpath, MKC_PATH_MAX, "%s/%s", path, hdr);
       }
-      sv_set_str (sv, SV_T_PATHS, hdr, NULL, hdrpath, MKC_VCTXT_MKC);
+      sv_set_str (sv, SV_T_PATHS, hdr, NULL, hdrpath, MKC_VCTXT_BUILD);
       tts = target_get_timestamp (target, hdrpath);
 
       /* cache invalidation check */
@@ -500,12 +503,12 @@ target_get_include_list (target_t *target, chararr_t * include_paths,
       }
 
       sv_set_timestamp (sv, SV_T_INCLUDE_DATA, hdrpath, MKC_C_BVAR_TIMESTAMP,
-          tts, MKC_VCTXT_MKC);
+          tts, MKC_VCTXT_BUILD);
       sv_set_integer (sv, SV_T_INCLUDE_DATA, hdrpath, MKC_C_BVAR_TYPE,
-          TGT_T_INCLUDE, MKC_VCTXT_MKC);
+          TGT_T_INCLUDE, MKC_VCTXT_BUILD);
       if (tts > *ts) {
         sv_append_str_list (sv, SV_T_LOCAL,
-            tname, NULL, hdrpath, MKC_VCTXT_MKC);
+            tname, NULL, hdrpath, MKC_VCTXT_BUILD);
       }
       if (tts > newts) {
         newts = tts;
@@ -522,7 +525,7 @@ target_get_include_list (target_t *target, chararr_t * include_paths,
   memcpy (tname, "matchts_", 8);
   /* return the timestamp of the latest include file */
   *ts = newts;
-  sv_set_timestamp (sv, SV_T_LOCAL, tname, NULL, newts, MKC_VCTXT_MKC);
+  sv_set_timestamp (sv, SV_T_LOCAL, tname, NULL, newts, MKC_VCTXT_BUILD);
 
   tmppath_release (target->tmppath, hdrpath);
   free (tname);
@@ -596,10 +599,10 @@ target_create_target (target_t *target, const char *path, tgt_type_t tgttype,
   target_get_timestamp (target, path);
   mkc_message (MKC_V_WTMI, "create-target: %c %s\n", tgttype, path);
   sv_set_integer (target->sv, SV_T_BUILD_DATA, path,
-      MKC_C_BVAR_TYPE, tgttype, MKC_VCTXT_MKC);
+      MKC_C_BVAR_TYPE, tgttype, MKC_VCTXT_BUILD);
   if (srcpath != NULL) {
     sv_set_str (target->sv, SV_T_BUILD_DATA, path, MKC_C_BVAR_SOURCE,
-        srcpath, MKC_VCTXT_MKC);
+        srcpath, MKC_VCTXT_BUILD);
   }
 }
 
@@ -612,7 +615,7 @@ target_create_dependency (target_t *target, const char *path,
   mkc_log (target->log, MKC_LOG_TARGET, "create-dep: %s %s\n", path, deppath);
 
   sv_append_str_list (sv, SV_T_BUILD_DATA,
-      path, MKC_C_BVAR_DEPENDENCY, deppath, MKC_VCTXT_MKC);
+      path, MKC_C_BVAR_DEPENDENCY, deppath, MKC_VCTXT_BUILD);
 
   return;
 }
@@ -719,8 +722,10 @@ target_build (target_t *target, list_t *blist)
   comp_stat_t   stype = COMPILE_STAT_COMPILE;
   const char    * picflag;
   const char    * libmethodflag;
+  mstime_t      starttm;
 
 
+  mstimestart (&starttm);
   picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
 
   *target->oodname = '\0';
@@ -740,6 +745,15 @@ target_build (target_t *target, list_t *blist)
   if (rc == MKC_ERR_FAILURE) {
     toposort_free (topo);
     return;
+  }
+
+  {
+    int64_t   etm;
+    char      tmp [40];
+
+    etm = mstimeend (&starttm);
+    mkc_elapsed_disp (etm, tmp, sizeof (tmp));
+    mkc_log (target->log, MKC_LOG_TARGET, "get-dep: %s\n", tmp);
   }
 
   dep = tmppath_get (target->tmppath);
@@ -822,7 +836,7 @@ target_build (target_t *target, list_t *blist)
       if (target_check_dependency_timestamp (
           target, builditem, SV_T_BUILD_DATA) == TARGET_CURRENT) {
         mkc_log (target->log, MKC_LOG_GENERAL, "== current: %s: %s\n", buildtag, builditem);
-        mkc_message (MKC_V_INFO, "current: %s: %s\n", buildtag, builditem);
+        mkc_message (MKC_V_INFO, "-- current: %s: %s\n", buildtag, builditem);
         continue;
       }
 
@@ -1169,7 +1183,7 @@ target_get_timestamp (target_t *target, const char *filepath)
   }
   if (value == NULL || ts == 0) {
     ts = fileop_modtime (filepath);
-    sv_set_timestamp (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_MKC);
+    sv_set_timestamp (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_BUILD);
     mkc_message (MKC_V_WTMI, "t: ts-file: %s ts: %" PRId64 "\n", filepath, ts);
   }
 
@@ -1182,7 +1196,7 @@ target_update_timestamp (target_t *target, const char *filepath)
   int64_t     ts = 0;
 
   ts = fileop_modtime (filepath);
-  sv_set_timestamp (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_MKC);
+  sv_set_timestamp (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_BUILD);
   mkc_message (MKC_V_WTMI, "t: ts-upd: %s ts: %" PRId64 "\n", filepath, ts);
 }
 
@@ -1302,6 +1316,6 @@ target_set_type (target_t *target, sv_type_t svtype,
   if (tmpvalue == NULL) {
     mkc_message (MKC_V_WTMI, "target: %c %s\n", tgttype, tgtname);
     sv_set_integer (target->sv, SV_T_BUILD_DATA, tgtname, MKC_C_BVAR_TYPE,
-        tgttype, MKC_VCTXT_MKC);
+        tgttype, MKC_VCTXT_BUILD);
   }
 }

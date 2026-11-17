@@ -69,7 +69,7 @@ check_init (scopedvar_t *sv, compile_t *compile,
   check->pkgname = NULL;
   check->rxargcount = NULL;
   check->rxcomma = NULL;
-  check->tmppath = tmppath_init (mkcerr, 3);
+  check->tmppath = tmppath_init (mkcerr, 3, "check");
 
   check->flags = chararr_init (mkcerr);
   if (check->flags == NULL) {
@@ -110,13 +110,9 @@ check_compiler_env (check_t *check)
   mkc_err_code_t    rc = MKC_OK;
   mkc_err_code_t    trc;
 
-  trc = check_env_var_set (check, "BISON");
-  if (trc == MKC_OK_CHANGE) { rc = trc; }
   trc = check_env_var_set (check, "CC");
   if (trc == MKC_OK_CHANGE) { rc = trc; }
   trc = check_env_var_set (check, "CXX");
-  if (trc == MKC_OK_CHANGE) { rc = trc; }
-  trc = check_env_var_set (check, "FLEX");
   if (trc == MKC_OK_CHANGE) { rc = trc; }
   trc = check_env_var_set (check, "OBJC");
   if (trc == MKC_OK_CHANGE) { rc = trc; }
@@ -311,21 +307,21 @@ check_getconf (check_t *check)
   rsz = confstr (_CS_LFS_CFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_MKC);
+        MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_BUILD);
   }
 
   *flag = '\0';
   rsz = confstr (_CS_LFS_LDFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_LINKFLAGS, NULL, flag, MKC_VCTXT_MKC);
+        MKC_C_LINKFLAGS, NULL, flag, MKC_VCTXT_BUILD);
   }
 
   *flag = '\0';
   rsz = confstr (_CS_LFS_LDFLAGS, flag, sizeof (flag));
   if (rsz > 0 && *flag) {
     sv_append_str_list (check->sv, SV_T_ACTIVE,
-        MKC_C_LIBS, NULL, flag, MKC_VCTXT_MKC);
+        MKC_C_LIBS, NULL, flag, MKC_VCTXT_BUILD);
   }
 #endif
 
@@ -345,7 +341,12 @@ check_arg_count (check_t *check, mkc_compiler_t compiler,
   int             matchcount = 0;
 #endif
 
+#if ! _have_regex
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: arg_count: %s\n", funcname);
+#else
+  mkc_message (MKC_V_BASIC, "-- check arg_count: disabled\n");
+  mkc_log (check->log, MKC_LOG_CHECK, "-- chk: arg_count: disabled\n");
+#endif
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_FUNCTION_NAME", NULL, funcname,
       MKC_VCTXT_TEMP);
@@ -777,7 +778,7 @@ check_env_var_set (check_t *check, const char *nm)
   env_get (nm, tbuff, MKC_PATH_MAX);
   if (*tbuff) {
     rc = sv_set_str (check->sv, SV_T_INTERNAL, nm, NULL, tbuff,
-        MKC_VCTXT_ENV);
+        MKC_VCTXT_SYSTEM);
   }
 
   tmppath_release (check->tmppath, tbuff);
@@ -808,10 +809,10 @@ check_package_exec (check_t *check, const char *pkgconfpath,
   if (name != NULL) {
     /* make sure a list exists */
     sv_append_str_list (check->sv, SV_T_SEARCH, name, NULL, NULL,
-        MKC_VCTXT_MKC);
+        MKC_VCTXT_CONFIG);
     if (retsz > 0) {
       str_trim (rbuff, retsz);
-      sv_set_list_from_str (check->sv, name, rbuff, MKC_VCTXT_MKC);
+      sv_set_list_from_str (check->sv, name, rbuff, MKC_VCTXT_CONFIG);
     }
   }
 

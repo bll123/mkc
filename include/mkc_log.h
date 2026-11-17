@@ -55,10 +55,15 @@ typedef enum {
   MKC_V_WTMI      = 8,    // way too much information, always last
 } log_verbose_t;
 
+typedef enum {
+  MKC_LOG_OPEN_NEW,
+  MKC_LOG_OPEN_APPEND,
+} log_open_t;
+
 typedef struct mkc_log_t mkc_log_t;
 
 MKC_NODISCARD mkc_log_t * mkc_log_init (mkc_error_t *mkcerr);
-void mkc_log_open (mkc_log_t *log, const char *fname, int32_t logflag);
+void mkc_log_open (mkc_log_t *log, const char *fname, int32_t logflag, log_open_t openflag);
 void mkc_log_free (mkc_log_t *log);
 
 void mkc_message_set_level (log_verbose_t vlevel);

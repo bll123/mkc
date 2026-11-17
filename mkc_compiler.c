@@ -12,33 +12,27 @@
 
 /* these are internal names, not the actual names of the compilers */
 static char const * const compnames [MKC_COMPILER_MAX] = {
-  [MKC_COMPILER_BISON] = "bison",
   [MKC_COMPILER_C] = "c",
   [MKC_COMPILER_CXX] = "c++",
   [MKC_COMPILER_D] = "d",
-  [MKC_COMPILER_FLEX] = "flex",
   [MKC_COMPILER_GENERAL] = "general",
   [MKC_COMPILER_OBJC] = "objc",
   [MKC_COMPILER_UNKNOWN] = "unknown",
 };
 
 static char const * const compsuffix [MKC_COMPILER_MAX] = {
-  [MKC_COMPILER_BISON] = ".y",
   [MKC_COMPILER_C] = ".c",
   [MKC_COMPILER_CXX] = ".cpp",
   [MKC_COMPILER_D] = ".d",
-  [MKC_COMPILER_FLEX] = ".l",
   [MKC_COMPILER_GENERAL] = ".c",
   [MKC_COMPILER_OBJC] = ".m",
   [MKC_COMPILER_UNKNOWN] = ".c",
 };
 
 static char const * const compenv [MKC_COMPILER_MAX] = {
-  [MKC_COMPILER_BISON] = "BISON",
   [MKC_COMPILER_C] = "CC",
   [MKC_COMPILER_D] = "DC",
   [MKC_COMPILER_CXX] = "CXX",
-  [MKC_COMPILER_FLEX] = "FLEX",
   [MKC_COMPILER_GENERAL] = "CC",
   [MKC_COMPILER_OBJC] = "CC",
   [MKC_COMPILER_UNKNOWN] = "CC",

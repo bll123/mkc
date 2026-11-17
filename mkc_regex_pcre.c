@@ -15,13 +15,13 @@
 
 #if _package_pcre
 
-#define PCRE2_CODE_UNIT_WIDTH 8
-#include <pcre2.h>
+# define PCRE2_CODE_UNIT_WIDTH 8
+# include <pcre2.h>
 
-#include "mkc_def.h"
-#include "mkc_error.h"
-#include "mkc_regex.h"
-#include "mkc_nodiscard.h"
+# include "mkc_def.h"
+# include "mkc_error.h"
+# include "mkc_regex.h"
+# include "mkc_nodiscard.h"
 
 typedef struct mkc_regex_t {
   pcre2_code  *regex;
