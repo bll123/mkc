@@ -812,7 +812,7 @@ check_package_exec (check_t *check, const char *pkgconfpath,
         MKC_VCTXT_CONFIG);
     if (retsz > 0) {
       str_trim (rbuff, retsz);
-      sv_set_list_from_str (check->sv, name, rbuff, MKC_VCTXT_CONFIG);
+      sv_set_list_from_str (check->sv, name, rbuff, MKC_VCTXT_CONFIG_INT);
     }
   }
 

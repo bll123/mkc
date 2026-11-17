@@ -34,7 +34,7 @@ typedef struct sv_profile_t {
 } sv_profile_t;
 
 typedef struct sv_proflist_t {
-  sv_profile_t    * variables;
+  sv_profile_t    * profile;
   int             allocsz;
   int             sz;
 } sv_proflist_t;
@@ -42,7 +42,7 @@ typedef struct sv_proflist_t {
 typedef struct scopedvar_t {
   /* the main hierarchy */
   sv_proflist_t       hierarchy;
-  sv_proflist_t       profiles;
+  sv_proflist_t       proflist;
   mkc_option_t        * mkcoptions;
   mkc_error_t         * mkcerr;
   mkc_log_t           * log;
@@ -61,7 +61,7 @@ typedef struct scopedvar_t {
 } scopedvar_t;
 
 typedef struct sv_iter_t {
-  sv_proflist_t   * profiles;
+  sv_proflist_t   * proflist;
   int             idx;
   int             flags;
 } sv_iter_t;
@@ -103,6 +103,10 @@ static const char * sv_get_active_name (scopedvar_t *sv);
 static varlist_t *sv_get_varlist (scopedvar_t *sv, sv_type_t svtype, const char *vname);
 static const char * sv_get_dict_name (sv_type_t svtype);
 
+static void sv_debug_print_profiles (scopedvar_t *sv);
+static void sv_debug_print_hierarchy (scopedvar_t *sv);
+static void sv_debug_print_proflist (scopedvar_t *sv, sv_iter_flag_t flags);
+
 scopedvar_t *
 sv_init (mkc_log_t *log, mkc_error_t *mkcerr, mkc_option_t *mkcoptions)
 {
@@ -117,7 +121,7 @@ sv_init (mkc_log_t *log, mkc_error_t *mkcerr, mkc_option_t *mkcoptions)
   sv->mkcoptions = mkcoptions;
   sv->mkcerr = mkcerr;
   sv->log = log;
-  sv_proflist_init (&sv->profiles);
+  sv_proflist_init (&sv->proflist);
   sv->local_id = 0;
   sv->dfltcompiler = MKC_COMPILER_C;
   sv->currcompiler = MKC_COMPILER_GENERAL;
@@ -191,7 +195,7 @@ sv_pop (scopedvar_t *sv)
     return;
   }
 
-  svprof = &proflist->variables [proflist->sz - 1];
+  svprof = &proflist->profile [proflist->sz - 1];
   mkc_message (MKC_V_TMI, "pop profile %s (%s)\n", svprof->name, svtypenames [svprof->svtype]);
 
   /* the standard scopes should never get popped off of the stack */
@@ -201,9 +205,9 @@ sv_pop (scopedvar_t *sv)
     return;
   }
 
-  proflist = &sv->profiles;
+  proflist = &sv->proflist;
   proflist->sz -= 1;
-  svprof = &proflist->variables [proflist->sz];
+  svprof = &proflist->profile [proflist->sz];
   datafree (svprof->name);
   varlist_free (svprof->varlist);
   svprof->varlist = NULL;
@@ -211,7 +215,7 @@ sv_pop (scopedvar_t *sv)
 
   proflist = &sv->hierarchy;
   proflist->sz -= 1;
-  svprof = &proflist->variables [proflist->sz];
+  svprof = &proflist->profile [proflist->sz];
   svprof->svtype = SV_T_NOT_SET;
 }
 
@@ -230,6 +234,7 @@ sv_set_default_compiler (scopedvar_t *sv, mkc_compiler_t compiler)
   active_name = sv_get_active_name (sv);
   sv_set_comp_profile (sv, active_name, compiler);
   /* reset the active profile */
+fprintf (stderr, "sv: set-dflt-comp: active: %s\n", active_name);
   sv_set_active_profile (sv, active_name);
 }
 
@@ -239,8 +244,8 @@ sv_set_current_profile (scopedvar_t *sv, const char *name)
   sv_profile_t      *svprof = NULL;
   sv_profile_t      *fsvprof = NULL;
 
-  for (int i = 0; i < sv->profiles.sz; ++i) {
-    svprof = &sv->profiles.variables [i];
+  for (int i = 0; i < sv->proflist.sz; ++i) {
+    svprof = &sv->proflist.profile [i];
 
     if (svprof->svtype != SV_T_CURR_PROF_COMPILER &&
         strcmp (svprof->name, name) == 0) {
@@ -252,8 +257,14 @@ sv_set_current_profile (scopedvar_t *sv, const char *name)
   if (fsvprof != NULL) {
     sv_profile_t    * hsvprof;
 
-    hsvprof = &sv->hierarchy.variables [sv->currprof_idx];
+    hsvprof = &sv->hierarchy.profile [sv->currprof_idx];
     memcpy (hsvprof, fsvprof, sizeof (sv_profile_t));
+fprintf (stderr, "sv: set current to %s %p (copied to hierarchy)\n", hsvprof->name, hsvprof->varlist);
+sv_debug_print_profiles (sv);
+sv_debug_print_hierarchy (sv);
+if (hsvprof->varlist != fsvprof->varlist) {
+fprintf (stderr, "sv: FAIL-a\n");
+}
   } else {
     mkc_error_set (sv->mkcerr, MKC_ERR_FATAL_ERROR, 0, "profile not found");
     fprintf (stderr, "ERR: set-curr-profile: profile %s not found\n", name);
@@ -279,7 +290,7 @@ sv_set_current_compiler (scopedvar_t *sv, mkc_compiler_t compiler)
   active_name = sv_get_active_name (sv);
   sv_compiler_check_create (sv, active_name, compiler);
   sv_set_comp_profile (sv, active_name, compiler);
-  sv->active_prof = &sv->hierarchy.variables [sv->comp_idx];
+  sv->active_prof = &sv->hierarchy.profile [sv->comp_idx];
   sv->active_idx = sv->comp_idx;
 }
 
@@ -311,7 +322,7 @@ sv_decr_local_id (scopedvar_t *sv)
   int             sz;
 
   sz = sv->hierarchy.sz - 1;
-  svprof = &sv->hierarchy.variables [sz];
+  svprof = &sv->hierarchy.profile [sz];
 
   if (svprof->svtype == SV_T_LOCAL &&
       svprof->local_id == sv->local_id) {
@@ -334,19 +345,19 @@ sv_set_active_profile (scopedvar_t *sv, const char *name)
 
   /* when loading from the cache, there can be any sort of name */
   /* make sure the profile exists */
-fprintf (stderr, "sv: set-active: %s\n", name);
   sv_profile_check_create (sv, name);
 
   /* locate the name in the hierarchy */
   for (int i = sv->hierarchy.sz - 1; i >= 0; --i) {
     sv_profile_t    *svprof;
 
-    svprof = &sv->hierarchy.variables [i];
+    svprof = &sv->hierarchy.profile [i];
     if (svprof->svtype != SV_T_CURR_PROF_COMPILER &&
         strcmp (svprof->name, name) == 0) {
       idx = i;
       sv->active_prof = svprof;
       sv->active_idx = idx;
+fprintf (stderr, "....sv: set active prof (in hierarchy): %s\n", svprof->name);
       break;
     }
   }
@@ -354,14 +365,16 @@ fprintf (stderr, "sv: set-active: %s\n", name);
   if (idx == -1) {
     /* try the profile list -- this happens when loading the cache */
     /* locate the name in the hierarchy */
-    for (int i = sv->profiles.sz - 1; i >= 0; --i) {
+    for (int i = sv->proflist.sz - 1; i >= 0; --i) {
       sv_profile_t    *svprof;
 
-      svprof = &sv->profiles.variables [i];
+      svprof = &sv->proflist.profile [i];
       if (svprof->svtype != SV_T_CURR_PROF_COMPILER &&
           strcmp (svprof->name, name) == 0) {
         idx = i;
         sv->active_prof = svprof;
+        sv->active_idx = i;
+fprintf (stderr, "....sv: set active prof (in proflist): %s\n", svprof->name);
         break;
       }
     }
@@ -382,6 +395,7 @@ sv_get_current_profile (scopedvar_t *sv)
 void
 sv_reset_profile (scopedvar_t *sv)
 {
+fprintf (stderr, "sv: reset-prof: active: %s\n", "default");
   sv_set_active_profile (sv, MKC_C_PROF_NAME_DEFAULT);
   sv->currcompiler = sv->dfltcompiler;
 }
@@ -403,10 +417,10 @@ sv_iter_start (scopedvar_t *sv, sv_iter_flag_t flags)
   sviter->idx = MKC_ITER_FINISH;
   sviter->flags = flags;
   if ((flags & SV_ITER_HIERARCHY) == SV_ITER_HIERARCHY) {
-    sviter->profiles = &sv->hierarchy;
+    sviter->proflist = &sv->hierarchy;
   }
   if ((flags & SV_ITER_PROFILES) == SV_ITER_PROFILES) {
-    sviter->profiles = &sv->profiles;
+    sviter->proflist = &sv->proflist;
   }
 
   return sviter;
@@ -422,17 +436,17 @@ sv_iter_next (scopedvar_t *sv, sv_iter_t *sviter)
     sviter->idx = 0;
   } else {
     sviter->idx += 1;
-    if (sviter->idx >= sviter->profiles->sz) {
+    if (sviter->idx >= sviter->proflist->sz) {
       sviter->idx = MKC_ITER_FINISH;
       return NULL;
     }
   }
 
-  if (sviter->profiles->variables == NULL) {
+  if (sviter->proflist->profile == NULL) {
     return sv_iter_next (sv, sviter);
   }
 
-  svprof = &sviter->profiles->variables [sviter->idx];
+  svprof = &sviter->proflist->profile [sviter->idx];
   if ((sviter->flags & SV_ITER_HIERARCHY) == SV_ITER_HIERARCHY) {
     if (sviter->idx == sv->currprof_idx) {
       if (svprof->svtype == SV_T_DFLT_PROF) {
@@ -462,23 +476,23 @@ sv_iter_finish (sv_iter_t *sviter)
 sv_type_t
 sv_iter_get_type (scopedvar_t *sv, sv_iter_t *sviter)
 {
-  if (sviter->idx < 0 || sviter->idx >= sviter->profiles->sz) {
+  if (sviter->idx < 0 || sviter->idx >= sviter->proflist->sz) {
     mkc_error_set (sv->mkcerr, MKC_ERR_OUT_OF_RANGE, 0, NULL);
     return SV_T_NOT_SET;
   }
 
-  return sviter->profiles->variables [sviter->idx].svtype;
+  return sviter->proflist->profile [sviter->idx].svtype;
 }
 
 mkc_compiler_t
 sv_iter_get_compiler (scopedvar_t *sv, sv_iter_t *sviter)
 {
-  if (sviter->idx < 0 || sviter->idx >= sviter->profiles->sz) {
+  if (sviter->idx < 0 || sviter->idx >= sviter->proflist->sz) {
     mkc_error_set (sv->mkcerr, MKC_ERR_OUT_OF_RANGE, 0, NULL);
     return MKC_COMPILER_GENERAL;
   }
 
-  return sviter->profiles->variables [sviter->idx].compiler;
+  return sviter->proflist->profile [sviter->idx].compiler;
 }
 
 void
@@ -488,12 +502,12 @@ sv_var_iter_start (scopedvar_t *sv, sv_iter_t *sviter,
   sv_profile_t    * svprof;
   varlist_t       * varlist = NULL;
 
-  if (sviter->idx < 0 || sviter->idx >= sviter->profiles->sz) {
+  if (sviter->idx < 0 || sviter->idx >= sviter->proflist->sz) {
     mkc_error_set (sv->mkcerr, MKC_ERR_OUT_OF_RANGE, 0, NULL);
     return;
   }
 
-  svprof = &sviter->profiles->variables [sviter->idx];
+  svprof = &sviter->proflist->profile [sviter->idx];
   varlist = svprof->varlist;
   var_iter_start (varlist, variteridx);
 
@@ -508,12 +522,12 @@ sv_var_iter_next (scopedvar_t *sv, sv_iter_t *sviter,
   varlist_t       * varlist = NULL;
   mkc_varidx_t    vidx;
 
-  if (sviter->idx < 0 || sviter->idx >= sviter->profiles->sz) {
+  if (sviter->idx < 0 || sviter->idx >= sviter->proflist->sz) {
     mkc_error_set (sv->mkcerr, MKC_ERR_OUT_OF_RANGE, 0, NULL);
     return MKC_COMPILER_GENERAL;
   }
 
-  svprof = &sviter->profiles->variables [sviter->idx];
+  svprof = &sviter->proflist->profile [sviter->idx];
   varlist = svprof->varlist;
   vidx = var_iter_next (varlist, variteridx);
 
@@ -528,12 +542,12 @@ sv_var_iter_get_name (scopedvar_t *sv, sv_iter_t *sviter,
   varlist_t       * varlist = NULL;
   const char      * vname;
 
-  if (sviter->idx < 0 || sviter->idx >= sviter->profiles->sz) {
+  if (sviter->idx < 0 || sviter->idx >= sviter->proflist->sz) {
     mkc_error_set (sv->mkcerr, MKC_ERR_OUT_OF_RANGE, 0, NULL);
     return NULL;
   }
 
-  svprof = &sviter->profiles->variables [sviter->idx];
+  svprof = &sviter->proflist->profile [sviter->idx];
   varlist = svprof->varlist;
   vname = var_get_name (varlist, vidx);
 
@@ -548,12 +562,12 @@ sv_var_iter_get_value (scopedvar_t *sv, sv_iter_t *sviter,
   varlist_t       * varlist = NULL;
   value_t         * value = NULL;
 
-  if (sviter->idx < 0 || sviter->idx >= sviter->profiles->sz) {
+  if (sviter->idx < 0 || sviter->idx >= sviter->proflist->sz) {
     mkc_error_set (sv->mkcerr, MKC_ERR_OUT_OF_RANGE, 0, NULL);
     return NULL;
   }
 
-  svprof = &sviter->profiles->variables [sviter->idx];
+  svprof = &sviter->proflist->profile [sviter->idx];
   varlist = svprof->varlist;
   value = var_get_value_by_idx (varlist, vidx);
 
@@ -586,10 +600,14 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
 {
   sv_profile_t    * svprof;
   value_t         * value = NULL;
+  sv_type_t       osvtype;
+
+  osvtype = svtype;
 
   if (svtype == SV_T_ACTIVE) {
     svprof = sv->active_prof;
     svtype = svprof->svtype;
+fprintf (stderr, "sv: get-value: active: %s %s (%s)\n", vname, svprof->name, svtypenames [svtype]);
   }
 
   mkc_log (sv->log, MKC_LOG_SCOPED_VAR, "sv: get: %s /%s %s/\n",
@@ -629,7 +647,7 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
   for (int i = sv->hierarchy.sz - 1; i >= 0; --i) {
     varlist_t       *varlist;
 
-    svprof = &sv->hierarchy.variables [i];
+    svprof = &sv->hierarchy.profile [i];
     if (svtype != SV_T_SEARCH && svprof->svtype != svtype) {
       /* if a particular scope is selected */
       continue;
@@ -637,7 +655,14 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
 
     varlist = svprof->varlist;
     value = var_get_value (varlist, vname);
+if (osvtype == SV_T_ACTIVE) {
+fprintf (stderr, "sv: get-value: chk: %s %s (%s)\n", vname, svprof->name, svtypenames [svtype]);
+fprintf (stderr, "   varlist: %p\n", varlist);
+}
     if (value != NULL) {
+if (osvtype == SV_T_ACTIVE) {
+fprintf (stderr, "sv: get-value: found: %s %s (%s)\n", vname, svprof->name, svtypenames [svprof->svtype]);
+}
       break;
     }
 
@@ -1117,6 +1142,9 @@ sv_set (scopedvar_t *sv, sv_type_t svtype,
   }
 
   varlist = sv_get_varlist (sv, svtype, vname);
+if (svtype == SV_T_ACTIVE) {
+fprintf (stderr, "  varlist: %p\n", varlist);
+}
   if (varlist == NULL) {
     return rc;
   }
@@ -1194,6 +1222,7 @@ sv_set_list (scopedvar_t *sv, sv_type_t svtype,
   value.list = list;
   value.vtype = MKC_VT_LIST;
 
+fprintf (stderr, "sv: set-list: %s (%s)\n", vname, svtypenames [svtype]);
   rc = sv_set (sv, svtype, vname, tag, &value, vctxt, MKC_VOUT_DISABLE);
   return rc;
 }
@@ -1235,18 +1264,23 @@ sv_append_str_list (scopedvar_t *sv, sv_type_t svtype,
 
 
   listval = sv_get_value (sv, svtype, vname, tag);
-fprintf (stderr, "sv: asl-a: %s %s %d\n", vname, tag, listval == NULL ? 0 : 1);
   if (listval == NULL) {
+fprintf (stderr, "sv: asl-a: get: %s (%s)\n", vname, svtypenames [svtype]);
+if (svtype == SV_T_ACTIVE) {
+fprintf (stderr, "   %s\n", sv_get_active_name (sv));
+}
     list = list_init (MKC_LIST_UNSORTED, value_free, NULL,
         sizeof (value_t), sv->mkcerr);
-fprintf (stderr, "sv: asl-b: set-list: %s %s %d\n", vname, tag, listval == NULL ? 0 : 1);
     sv_set_list (sv, svtype, vname, tag, list, vctxt);
     list_free (list);
     list = NULL;
-fprintf (stderr, "sv: asl-c: call get-value: %s %s\n", vname, tag);
     listval = sv_get_value (sv, svtype, vname, tag);
-fprintf (stderr, "sv: asl-d: %s %s %d\n", vname, tag, listval == NULL ? 0 : 1);
   }
+if (listval == NULL) {
+fprintf (stderr, "sv: asl-b: %s (%s)\n", vname, svtypenames [svtype]);
+sv_debug_print_profiles (sv);
+sv_debug_print_hierarchy (sv);
+}
   list = listval->list;
 
   if (data != NULL) {
@@ -1592,9 +1626,10 @@ sv_set_comp_profile (scopedvar_t *sv, const char *name,
     sv->currcompiler = sv->dfltcompiler;
   }
 
-  for (int i = 0; i < sv->profiles.sz; ++i) {
-    svprof = &sv->profiles.variables [i];
+  for (int i = 0; i < sv->proflist.sz; ++i) {
+    svprof = &sv->proflist.profile [i];
 
+fprintf (stderr, "sv: set-comp-prof: %d %s %s\n", i, svtypenames [svprof->svtype], svprof->name);
     if (svprof->svtype == searchtype &&
         strcmp (svprof->name, name) == 0 &&
         svprof->compiler == sv->currcompiler) {
@@ -1606,8 +1641,14 @@ sv_set_comp_profile (scopedvar_t *sv, const char *name,
   if (fsvprof != NULL) {
     sv_profile_t    * hsvprof;
 
-    hsvprof = &sv->hierarchy.variables [sv->comp_idx];
+    hsvprof = &sv->hierarchy.profile [sv->comp_idx];
     memcpy (hsvprof, svprof, sizeof (sv_profile_t));
+fprintf (stderr, "set comp prof: %s %d (copy to hier)\n", hsvprof->name, hsvprof->compiler);
+sv_debug_print_profiles (sv);
+sv_debug_print_hierarchy (sv);
+if (hsvprof->varlist != svprof->varlist) {
+fprintf (stderr, "sv: FAIL-b\n");
+}
   }
 }
 
@@ -1619,12 +1660,12 @@ sv_free_variables (sv_proflist_t *profiles, bool hierarchyflag)
       for (int i = 0; i < profiles->sz; ++i) {
         sv_profile_t   *svprof;
 
-        svprof = &profiles->variables [i];
+        svprof = &profiles->profile [i];
         datafree (svprof->name);
         varlist_free (svprof->varlist);
       }
     }
-    free (profiles->variables);
+    free (profiles->profile);
     sv_proflist_init (profiles);
   }
 }
@@ -1640,10 +1681,10 @@ sv_create (scopedvar_t *sv, sv_type_t svtype,
 
     /* when attempting to create a local scope, first check to see */
     /* if it already exists */
-    for (int i = sv->profiles.sz - 1; i >= 0; --i) {
+    for (int i = sv->proflist.sz - 1; i >= 0; --i) {
       sv_profile_t   *svprof;
 
-      svprof = &sv->profiles.variables [i];
+      svprof = &sv->proflist.profile [i];
       if (svprof->svtype == svtype) {
         if (svtype == SV_T_LOCAL &&
             svprof->local_id == sv->local_id) {
@@ -1657,7 +1698,6 @@ sv_create (scopedvar_t *sv, sv_type_t svtype,
     svprof = sv_create_profile (sv, svtype, tbuff);
   } else {
     svprof = sv_create_profile (sv, svtype, name);
-fprintf (stderr, "sv: sv-create: %s %s\n", svtypenames [svtype], name);
   }
 
   return svprof;
@@ -1670,14 +1710,14 @@ sv_create_profile (scopedvar_t *sv,
   sv_proflist_t   * profiles = NULL;
   sv_profile_t    * svprof = NULL;
 
-  profiles = &sv->profiles;
+  profiles = &sv->proflist;
 
   if (profiles->sz >= profiles->allocsz) {
     profiles->allocsz += 10;
-    profiles->variables = realloc (profiles->variables,
+    profiles->profile = realloc (profiles->profile,
         sizeof (sv_profile_t) * profiles->allocsz);
     for (int i = profiles->sz; i < profiles->allocsz; ++i) {
-      svprof = &profiles->variables [i];
+      svprof = &profiles->profile [i];
 
       svprof->name = NULL;
       svprof->varlist = NULL;
@@ -1687,7 +1727,7 @@ sv_create_profile (scopedvar_t *sv,
     }
   }
 
-  svprof = &profiles->variables [profiles->sz];
+  svprof = &profiles->profile [profiles->sz];
   svprof->varlist = varlist_init (sv->log, sv->mkcerr);
   svprof->svtype = svtype;
   svprof->local_id = sv->local_id;
@@ -1699,7 +1739,7 @@ sv_create_profile (scopedvar_t *sv,
     svprof->name = strdup (name);
   }
   profiles->sz += 1;
-fprintf (stderr, "sv: create-profile: set-varlist: %s %s %p\n", svprof->name, svtypenames [svtype], svprof->varlist);
+fprintf (stderr, "sv: cp: %s %p\n", svprof->name, svprof->varlist);
 
   return svprof;
 }
@@ -1821,7 +1861,7 @@ sv_get_variable_value (scopedvar_t *sv, const char *str)
 static void
 sv_proflist_init (sv_proflist_t *svlist)
 {
-  svlist->variables = NULL;
+  svlist->profile = NULL;
   svlist->allocsz = 0;
   svlist->sz = 0;
 }
@@ -1831,8 +1871,8 @@ sv_locate_svtype (scopedvar_t *sv, sv_type_t svtype)
 {
   int     idx = -1;
 
-  for (int i = sv->profiles.sz - 1; i >= 0; --i) {
-    if (sv->profiles.variables [i].svtype == svtype) {
+  for (int i = sv->proflist.sz - 1; i >= 0; --i) {
+    if (sv->proflist.profile [i].svtype == svtype) {
       idx = i;
       break;
     }
@@ -1847,16 +1887,16 @@ sv_profile_check_create (scopedvar_t *sv, const char *name)
   bool  found = false;
 
   /* check and see if this profile has already been created */
-  for (int i = 0; i < sv->profiles.sz; ++i) {
-    if (strcmp (sv->profiles.variables [i].name, name) == 0) {
+  for (int i = 0; i < sv->proflist.sz; ++i) {
+    if (strcmp (sv->proflist.profile [i].name, name) == 0) {
       found = true;
       break;
     }
   }
 
   if (! found) {
-fprintf (stderr, "sv: prof-chk-create: curr-prof %s\n", name);
     sv_create (sv, SV_T_CURR_PROF, name, false);
+fprintf (stderr, "sv: create curr-prof %s\n", name);
   }
 }
 
@@ -1865,10 +1905,10 @@ sv_compiler_check_create (scopedvar_t *sv,
     const char *name, mkc_compiler_t compiler)
 {
   /* check and see if this compiler has already been created */
-  for (int i = 0; i < sv->profiles.sz; ++i) {
+  for (int i = 0; i < sv->proflist.sz; ++i) {
     sv_profile_t    * svprof;
 
-    svprof = &sv->profiles.variables [i];
+    svprof = &sv->proflist.profile [i];
 
     if (svprof->svtype == SV_T_CURR_PROF_COMPILER &&
         strcmp (svprof->name, name) == 0 &&
@@ -1877,7 +1917,6 @@ sv_compiler_check_create (scopedvar_t *sv,
     }
   }
 
-fprintf (stderr, "sv: prof-comp-chk-create: curr-prof-comp %s\n", name);
   sv_create (sv, SV_T_CURR_PROF_COMPILER, name, false);
 }
 
@@ -1887,7 +1926,7 @@ sv_free_vars (scopedvar_t *sv)
   if (sv == NULL) {
     return;
   }
-  sv_free_variables (&sv->profiles, false);
+  sv_free_variables (&sv->proflist, false);
 }
 
 static void
@@ -1898,7 +1937,6 @@ sv_init_vars (scopedvar_t *sv, mkc_option_t *mkcoptions)
   /* create the standard set of scopes */
   /* when searching for a variable, the scopes will be traversed */
   /* in reverse order */
-fprintf (stderr, "sv: init: internal\n");
   svprof = sv_create (sv, SV_T_INTERNAL, MKC_C_PROF_NAME_INTERNAL, false);
   sv_push_hierarchy (sv, svprof);
 
@@ -1906,7 +1944,6 @@ fprintf (stderr, "sv: init: internal\n");
 
   /* the default profile will hold most variables */
 
-fprintf (stderr, "sv: init: dflt\n");
   svprof = sv_create (sv, SV_T_DFLT_PROF, MKC_C_PROF_NAME_DEFAULT, false);
   sv->dfltprof_idx = sv->hierarchy.sz;
   sv_push_hierarchy (sv, svprof);
@@ -1924,13 +1961,14 @@ fprintf (stderr, "sv: init: dflt\n");
   sv->currcompiler = MKC_COMPILER_C;
 
   if (strcmp (sv->current_profile, MKC_C_PROF_NAME_DEFAULT) != 0) {
-fprintf (stderr, "sv: init: %s\n", sv->current_profile);
     sv_create (sv, SV_T_CURR_PROF, sv->current_profile, false);
+fprintf (stderr, "sv: init: create curr-prof %s\n", sv->current_profile);
   }
 
   sv_set_current_profile (sv, sv->current_profile);
   sv_set_comp_profile (sv, MKC_C_PROF_NAME_DEFAULT, sv->currcompiler);
   sv_set_active_profile (sv, MKC_C_PROF_NAME_DEFAULT);
+fprintf (stderr, "sv: init: active: %s\n", "default");
 }
 
 static void
@@ -1942,10 +1980,10 @@ sv_push_hierarchy (scopedvar_t *sv, sv_profile_t *svprof)
   profiles = &sv->hierarchy;
   if (profiles->sz >= profiles->allocsz) {
     profiles->allocsz += 10;
-    profiles->variables = realloc (profiles->variables,
+    profiles->profile = realloc (profiles->profile,
         sizeof (sv_profile_t) * profiles->allocsz);
     for (int i = profiles->sz; i < profiles->allocsz; ++i) {
-      hsvprof = &profiles->variables [i];
+      hsvprof = &profiles->profile [i];
 
       hsvprof->name = NULL;
       hsvprof->varlist = NULL;
@@ -1955,9 +1993,12 @@ sv_push_hierarchy (scopedvar_t *sv, sv_profile_t *svprof)
     }
   }
 
-  hsvprof = &profiles->variables [profiles->sz];
+  hsvprof = &profiles->profile [profiles->sz];
   memcpy (hsvprof, svprof, sizeof (sv_profile_t));
   profiles->sz += 1;
+fprintf (stderr, "sv: push hier: %s\n", hsvprof->name);
+sv_debug_print_profiles (sv);
+sv_debug_print_hierarchy (sv);
 }
 
 static const char *
@@ -1975,18 +2016,23 @@ sv_get_varlist (scopedvar_t *sv, sv_type_t svtype, const char *vname)
   sv_profile_t    * svprof = NULL;
 
 
+  /* the active profile could be pointing into the */
+  /* profiles list (during load-cache) */
+  /* or into the hierarchy */
   if (svtype == SV_T_ACTIVE) {
     sv_profile_t * svprof;
 
     svprof = sv->active_prof;
     svtype = svprof->svtype;
+fprintf (stderr, "sv: gv: active %s %s %p (%s)\n", vname, svprof->name, svprof->varlist, svtypenames [svtype]);
+    return svprof->varlist;
   }
 
   if (svtype == SV_T_SEARCH) {
     /* search any local scopes that are on the stack */
     /* if the active_idx is reached, stop there */
     for (int i = sv->hierarchy.sz - 1; i >= 0; --i) {
-      svprof = &sv->hierarchy.variables [i];
+      svprof = &sv->hierarchy.profile [i];
 
       if (i == sv->active_idx) {
         idx = i;
@@ -2002,14 +2048,19 @@ sv_get_varlist (scopedvar_t *sv, sv_type_t svtype, const char *vname)
         }
       }
     }
-  } else {
+  } else if (svtype != SV_T_ACTIVE) {
     if (svtype == SV_T_LOCAL) {
       sv_push (sv, SV_T_LOCAL, "local");
     }
 
     /* the set statement is for a specific profile */
+    /* sv_locate_svtype() searches the profile list */
+// ### this will fail for curr-prof
+if (svtype == SV_T_CURR_PROF || svtype == SV_T_CURR_PROF_COMPILER) {
+fprintf (stderr, "FAIL: specific profile: %s\n", svtypenames [svtype]);
+}
     idx = sv_locate_svtype (sv, svtype);
-    svprof = &sv->profiles.variables [idx];
+    svprof = &sv->proflist.profile [idx];
     varlist = svprof->varlist;
   }
 
@@ -2039,4 +2090,33 @@ sv_get_dict_name (sv_type_t svtype)
   }
 
   return dname;
+}
+
+/* debugging routines */
+
+static void
+sv_debug_print_profiles (scopedvar_t *sv)
+{
+  fprintf (stderr, "== profiles\n");
+  sv_debug_print_proflist (sv, SV_ITER_PROFILES);
+}
+
+static void
+sv_debug_print_hierarchy (scopedvar_t *sv)
+{
+  fprintf (stderr, "== hierarchy\n");
+  sv_debug_print_proflist (sv, SV_ITER_HIERARCHY);
+}
+
+static void
+sv_debug_print_proflist (scopedvar_t *sv, sv_iter_flag_t flags)
+{
+  sv_iter_t   * sviter;
+  const char  * nm;
+
+  sviter = sv_iter_start (sv, flags);
+  while ((nm = sv_iter_next (sv, sviter)) != NULL) {
+    fprintf (stderr, "  %s %s\n", svtypenames [sv_iter_get_type (sv, sviter)], nm);
+  }
+  sv_iter_finish (sviter);
 }

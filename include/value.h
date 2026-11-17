@@ -37,6 +37,7 @@ typedef enum {
 typedef enum {
   MKC_VCTXT_BUILD,
   MKC_VCTXT_CONFIG,
+  MKC_VCTXT_CONFIG_INT,
   MKC_VCTXT_INTERNAL,     // general internal variable
   MKC_VCTXT_NO_SAVE,      // do not save
   MKC_VCTXT_RESET,        // internal variable, reset stage on change

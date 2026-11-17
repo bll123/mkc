@@ -1936,7 +1936,6 @@ process_stmt_loadcache_post (process_t *process)
 
   sv_set_fromcache (process->sv, false);
 
-fprintf (stderr, "p: load-cache-post: status: %d\n", process->cache_status);
   if (process->cache_status == MKC_CACHE_INVALID) {
     mkc_message (MKC_V_BASIC, "-- cache invalidated\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "-- cache invalidated\n");
@@ -2129,7 +2128,6 @@ process_stmt_profile (process_t *process, value_t *valnm)
   char        nm [MKC_VNAME_MAX];
 
   sv_value_get_str (process->sv, valnm, nm, sizeof (nm));
-fprintf (stderr, "p: in-cache: %d stmt-prof: set-active: %s\n", process->inloadcache, nm);
   sv_set_active_profile (process->sv, nm);
   /* if a compiler is set, it has not yet been processed */
 }
@@ -2191,20 +2189,6 @@ process_stmt_set (process_t *process,
     return trc;
   }
 
-  if (process->inloadcache &&
-      process->cache_status == MKC_CACHE_INVALID) {
-    /* if the cache has been invalidated, ignore any following set statements */
-    return MKC_OK;
-  }
-
-  if (process->inloadcache &&
-      process->cache_status == MKC_CACHE_RESET &&
-      value->vctxt == MKC_VCTXT_CONFIG) {
-    /* if a reset is required, ignore any set statements */
-    /* with a variable-context of 'config' */
-    return MKC_OK;
-  }
-
   changed = process->mkc_changed;
 
   /* internal names can be quite long */
@@ -2241,6 +2225,32 @@ process_stmt_set (process_t *process,
     vctxt = value_ctxt_value (tvc);
   }
 
+  /* now that the variable context is known, check for cache */
+  /* invalidation and build reset */
+
+  if (process->inloadcache &&
+      process->cache_status != MKC_CACHE_OK) {
+fprintf (stderr, "p: cache: %s %s %d (i:%d r:%d)\n", nm, value_ctxt_str (vctxt), process->cache_status, MKC_CACHE_INVALID, MKC_CACHE_RESET);
+  }
+
+  if (process->inloadcache &&
+      process->cache_status == MKC_CACHE_INVALID &&
+      vctxt != MKC_VCTXT_SYSTEM) {
+    /* if the cache has been invalidated, ignore any following set statements */
+fprintf (stderr, "p: cache-inv: %s %s\n", nm, value_ctxt_str (vctxt));
+    return MKC_OK;
+  }
+
+  if (process->inloadcache &&
+      process->cache_status == MKC_CACHE_RESET &&
+      (vctxt == MKC_VCTXT_CONFIG ||
+      vctxt == MKC_VCTXT_CONFIG_INT)) {
+    /* if a reset is required, ignore any set statements */
+    /* with a variable-context of 'config' or 'int-config' */
+fprintf (stderr, "p: cache-reset: %s %s\n", nm, value_ctxt_str (vctxt));
+    return MKC_OK;
+  }
+
   if (process->attr.str [MKC_ATTR_VOUTPUT] != NULL) {
     const char    *tvc;
 
@@ -2256,12 +2266,9 @@ process_stmt_set (process_t *process,
   trc = sv_set (process->sv, svtype, nm, NULL, &retvalue, vctxt, vout);
 
   /* when base values change, the cache is invalidated */
-if (trc == MKC_OK_CHANGE) {
-fprintf (stderr, "p: changed: %s %d (s:%d r:%d)\n", nm, vctxt, MKC_VCTXT_SYSTEM, MKC_VCTXT_RESET);
-}
   if (trc == MKC_OK_CHANGE &&
       vctxt == MKC_VCTXT_SYSTEM) {
-fprintf (stderr, "p: cache invalidated\n");
+fprintf (stderr, "p: cache invalid\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "system/env variable change, invalidate cache\n");
     process->cache_status = MKC_CACHE_INVALID;
     process->reset_stage = true;
@@ -2269,18 +2276,18 @@ fprintf (stderr, "p: cache invalidated\n");
     process->mkc_changed = true;
   } else if (trc == MKC_OK_CHANGE &&
       vctxt == MKC_VCTXT_RESET) {
+fprintf (stderr, "p: cache reset\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "reset-variable change reset-stage\n");
     process->cache_status = MKC_CACHE_RESET;
     process->reset_stage = true;
     changed = true;
   } else if (trc == MKC_OK_CHANGE &&
       strcmp (nm, path_get_path (MKC_PATH_PREFIX)) == 0) {
-fprintf (stderr, "p: prefix change: set changed true\n");
+fprintf (stderr, "p: prefix change\n");
+    mkc_log (process->log, MKC_LOG_GENERAL, "prefix change, reset-stage\n");
     changed = true;
     process->mkc_changed = true;
-    mkc_log (process->log, MKC_LOG_GENERAL, "prefix change, reset-stage\n");
     process->reset_stage = true;
-    process_clean_check (process);
     trc = MKC_OK;
   } else {
     trc = MKC_OK;
@@ -2288,6 +2295,8 @@ fprintf (stderr, "p: prefix change: set changed true\n");
 
   process->mkc_changed = changed;
   target_set_changed (process->target, changed);
+
+  process_clean_check (process);
 
   process_attr_clear (process);
   value_free (&retvalue);
@@ -2900,12 +2909,12 @@ process_check_flag (process_t *process,
       switch (iasttype) {
         case MKC_T_CHK_COMP_FLAG: {
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_CONFIG);
+              MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_CONFIG_INT);
           break;
         }
         case MKC_T_CHK_LIBRARY: {
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              MKC_C_LIBS, NULL, flag, MKC_VCTXT_CONFIG);
+              MKC_C_LIBS, NULL, flag, MKC_VCTXT_CONFIG_INT);
           break;
         }
         case MKC_T_CHK_LINK_FLAG: {
@@ -2918,7 +2927,7 @@ process_check_flag (process_t *process,
             nm = MKC_C_LIBS;
           }
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              nm, NULL, flag, MKC_VCTXT_CONFIG);
+              nm, NULL, flag, MKC_VCTXT_CONFIG_INT);
           break;
         }
       }
@@ -3121,7 +3130,7 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
 
   ts = mstime ();
   sv_set_timestamp (process->sv, SV_T_INTERNAL,
-        tnm, NULL, ts, MKC_VCTXT_BUILD);
+        tnm, NULL, ts, MKC_VCTXT_CONFIG);
 
   datafree (buff);
   tmppath_release (process->tmppath, path);
@@ -3582,7 +3591,6 @@ process_set_defaults (process_t *process)
         compidnames [i], NULL, false, MKC_VCTXT_SYSTEM);
   }
 
-fprintf (stderr, "p: init: set prof name: %s\n", sv_get_current_profile (process->sv));
   sv_set_str (process->sv, SV_T_INTERNAL,
       MKC_C_PROFILE_NAME, NULL,
       sv_get_current_profile (process->sv), MKC_VCTXT_RESET);
@@ -4168,13 +4176,11 @@ process_save_cache_profile (process_t *process, FILE *fh,
     if (saveflag == MKC_VCTXT_MAX &&
         (value->vctxt == MKC_VCTXT_RESET ||
         value->vctxt == MKC_VCTXT_SYSTEM)) {
-fprintf (stderr, "%s other: %d (s:%d r:%d)\n", nm, value->vctxt, MKC_VCTXT_SYSTEM, MKC_VCTXT_SYSTEM);
       continue;
     }
 
     if (saveflag != MKC_VCTXT_MAX &&
         value->vctxt != saveflag) {
-fprintf (stderr, "%s mismatch: %d (s:%d r:%d)\n", nm, value->vctxt, MKC_VCTXT_SYSTEM, MKC_VCTXT_SYSTEM);
       continue;
     }
 
