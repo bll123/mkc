@@ -44,7 +44,7 @@ static char mkc_dirs [MKC_IDIR_MAX][MKC_PATH_MAX] = {
 };
 
 typedef struct mkcpathdata_t {
-  const char    * path;
+  const char    * name;
   value_ctxt_t  context;
 } mkcpathdata_t;
 
@@ -353,12 +353,12 @@ path_extension (const char *path)
 }
 
 const char *
-path_get_path (mkc_path_t pathtype)
+path_get_name (mkc_path_t pathtype)
 {
   if (pathtype >= MKC_PATH_BUILD_MAX) {
     return NULL;
   }
-  return mkcpathdata [pathtype].path;
+  return mkcpathdata [pathtype].name;
 }
 
 value_ctxt_t

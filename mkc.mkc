@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.mkcdebug savecache 'testa';
+
 .check_shell_extract VERSION.txt;
 .mark VERSION enable;
 .mark BUILD enable;

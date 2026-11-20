@@ -1,0 +1,23 @@
+[Wiki Home](Home)
+<br>[Units](Units)
+
+##### sanitize_flags.mkc
+
+Auto-Run: No
+
+    .include sanitize_flags.mkc;
+    sanitize_flags <profile-name>;
+    set_fortify_flags;
+
+__sanitize\_flags__ checks for and sets the sanitizer flags when
+the specified profile is active.
+
+Sets the MKC_FORTIFY (boolean) variable to false if the sanitizer
+flags are active, and to true if the sanitizer flags are not active.
+
+__set\_fortify\_flags__ checks the MKC_FORTIFY variable and sets the
+compiler flags (\-fstack\-protector\-all, \_FORTIFY\_SOURCE) for stack
+fortification.
+
+[Wiki Home](Home)
+<br>[Units](Units)

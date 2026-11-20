@@ -153,8 +153,8 @@ dict_get (dict_t * dict, const char * name)
 void
 dict_delete (dict_t * dict, const char * name)
 {
-  dictitem_t    titem;
-  listidx_t idx;
+  dictitem_t  titem;
+  listidx_t   idx;
 
   if (dict == NULL) {
     return;
@@ -164,9 +164,11 @@ dict_delete (dict_t * dict, const char * name)
 
   idx = list_find (dict->list, &titem);
   if (idx == MKC_LIST_NOTFOUND) {
+fprintf (stderr, "dict-del: %s not found\n", name);
     return;
   }
 
+fprintf (stderr, "dict-del: %s found %d\n", name, idx);
   list_delete (dict->list, idx);
 }
 

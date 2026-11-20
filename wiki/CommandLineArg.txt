@@ -9,10 +9,6 @@ line options.
   Clean the object and staging directories first.
 * --clean-cache
   Remove the _mkc_ main cache and the project cache.
-* --clean-main-cache
-  Remove the _mkc_ main cache.
-* --clean-project-cache
-  Remove the _mkc_ project cache.
 * --exit
   Exit after performing any clean operations.
 * --loglevel &lt;level&gt;|all

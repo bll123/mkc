@@ -1,0 +1,18 @@
+[Wiki Home](Home)
+<br>[Units](Units)
+
+##### libintl.mkc
+
+Auto-Run: Yes
+
+    .include libintl.mkc;
+
+__libintl__ checks for the correct linkage for _libintl_, and sets
+_libintl\_LIBS_ as appropriate.
+
+Sets: _package_libintl, libintl_LIBS, _function_bindtextdomain,
+_function_textdomain, _function_gettext,
+_function_wbindtextdomain.
+
+[Wiki Home](Home)
+<br>[Units](Units)

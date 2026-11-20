@@ -129,7 +129,7 @@ var_set (varlist_t *varlist, const char *vname, value_t *value)
       value->vctxt == MKC_VCTXT_RESET)) {
     if (tvalue->vtype == MKC_VT_STRING && nvtype == MKC_VT_STRING) {
       if (strcmp (tvalue->sval, value->sval) != 0) {
-        mkc_log (varlist->log, MKC_LOG_VAR, "invalidate cache: %s : %s %s\n",
+        mkc_log (varlist->log, MKC_LOG_VAR, "var change: %s : %s %s\n",
             vname, tvalue->sval, value->sval);
         rc = MKC_OK_CHANGE;
       }
@@ -137,7 +137,7 @@ var_set (varlist_t *varlist, const char *vname, value_t *value)
     if (tvalue->vtype == MKC_VT_INTEGER && nvtype == MKC_VT_INTEGER) {
       if (tvalue->ival != value->ival) {
         mkc_log (varlist->log, MKC_LOG_VAR,
-            "invalidate cache: %s : %" PRId32 "%" PRId32 "\n",
+            "var change: %s : %" PRId32 "%" PRId32 "\n",
             vname, tvalue->ival, value->ival);
         rc = MKC_OK_CHANGE;
       }
@@ -145,7 +145,7 @@ var_set (varlist_t *varlist, const char *vname, value_t *value)
     if (tvalue->vtype == MKC_VT_TIMESTAMP && nvtype == MKC_VT_TIMESTAMP) {
       if (tvalue->tmval != value->tmval) {
         mkc_log (varlist->log, MKC_LOG_VAR,
-            "invalidate cache: %s : %" PRId64 "%" PRId64 "\n",
+            "var change: %s : %" PRId64 "%" PRId64 "\n",
             vname, tvalue->tmval, value->tmval);
         rc = MKC_OK_CHANGE;
       }
@@ -155,19 +155,27 @@ var_set (varlist_t *varlist, const char *vname, value_t *value)
       /* at this time, only the MKC_PATH variable is a list. */
       if (list_size (tvalue->list) != list_size (value->list)) {
         mkc_log (varlist->log, MKC_LOG_VAR,
-            "invalidate cache: %s : %" PRId64 "%" PRId64 "\n",
+            "var change: %s : %" PRId64 "%" PRId64 "\n",
             vname, list_size (tvalue->list), list_size (value->list));
         rc = MKC_OK_CHANGE;
       }
     }
   }
 
-  if (tvalue->vtype != MKC_VT_INVALID) {
-    /* free any old stored value */
-    value_free (tvalue);
+  /* for MKC_OK_CHANGE, the cache is being loaded, */
+  /* and a variable-context of 'system' or 'reset' */
+  /* is being set. */
+  /* do not change these variable values, as */
+  /* the value in the cache is no longer valid */
+
+  if (rc == MKC_OK) {
+    if (tvalue->vtype != MKC_VT_INVALID) {
+      /* free any old stored value */
+      value_free (tvalue);
+    }
+    value_copy (tvalue, value, varlist->mkcerr);
+    tvalue->vtype = nvtype;
   }
-  value_copy (tvalue, value, varlist->mkcerr);
-  tvalue->vtype = nvtype;
 
   return rc;
 }

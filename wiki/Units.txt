@@ -10,57 +10,8 @@ statement.
 
     .include commonpaths.mkc;
 
-##### commonpaths.mkc
-
-Auto-Run: Yes
-
-__commonpaths__ checks the system for common (non-system) paths where
-packages are installed.  If a path is found, the _include_ path is
-added to the compiler flags, and the _library_ path is added to the
-link flags.
-
-Also sets MKC_COMMON_INCLUDE and MKC_COMMON_LIB.
-
-Paths checked:
-
-* MacOS
-    * /opt/homebrew/bin
-    * /opt/local/bin
-    * /usr/local/bin
-    * /opt/pkg/bin
-* FreeBSD
-    * /usr/local/bin
-* NetBSD
-    * /usr/pkg/bin
-
-##### libintl.mkc
-
-Auto-Run: Yes
-
-    .include libintl.mkc;
-
-__libintl__ checks for the correct linkage for _libintl_, and sets
-_libintl\_LIBS_ as appropriate.
-
-Sets: _package_libintl, libintl_LIBS, _function_bindtextdomain,
-_function_textdomain, _function_gettext,
-_function_wbindtextdomain.
-
-##### sanitize_flags.mkc
-
-Auto-Run: No
-
-    .include sanitize_flags.mkc;
-    sanitize_flags <profile-name>;
-    set_fortify_flags;
-
-__sanitize\_flags__ checks for and sets the sanitizer flags when
-the specified profile is active.
-
-Sets the MKC_FORTIFY (boolean) variable to false if the sanitizer
-flags are active, and to true if the sanitizer flags are not active.
-
-__set\_fortify\_flags__ checks the MKC_FORTIFY variable and sets the
-appropriate compiler flags.
+[commonpaths](Units_commonpaths)
+<br>[libintl](Units_libintl)
+<br>[sanitize_flags](Units_sanitize_flags)
 
 [Wiki Home](Home)

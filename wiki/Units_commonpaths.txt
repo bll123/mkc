@@ -1,0 +1,28 @@
+[Wiki Home](Home)
+<br>[Units](Units)
+
+### commonpaths.mkc
+
+Auto-Run: Yes
+
+__commonpaths__ checks the system for common (non-system) paths where
+packages are installed.  If a path is found, the _include_ path is
+added to the compiler flags, and the _library_ path is added to the
+link flags.
+
+Also sets MKC_COMMON_INCLUDE and MKC_COMMON_LIB.
+
+Paths checked:
+
+* MacOS
+    * /opt/homebrew/bin
+    * /opt/local/bin
+    * /usr/local/bin
+    * /opt/pkg/bin
+* FreeBSD
+    * /usr/local/bin
+* NetBSD
+    * /usr/pkg/bin
+
+[Wiki Home](Home)
+<br>[Units](Units)

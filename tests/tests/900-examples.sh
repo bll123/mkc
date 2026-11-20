@@ -27,7 +27,7 @@ chk900() {
 
   echo "$tnm: $enm: ${cachedisp}"
   # all examples have hw.mkc (as of 2026-9-27)
-  ../../mkc ${cachearg} --clean --prefix '' hw.mkc
+  ../../../mkc ${cachearg} --clean --prefix '' hw.mkc
   rc=$?
   if [ $rc -ne 0 ]; then
     echo "   fail: test: ${enm} ${cachedisp} $tnm"
@@ -37,6 +37,7 @@ chk900() {
     echo "   fail: test: ${enm} (no executable) ${cachedisp} $tnm"
     exit 1
   fi
+
   out=`./mkc_files/hw/stage/bin/hw`
   rc=$?
   if [ $rc -ne 0 ]; then
@@ -49,7 +50,7 @@ chk900() {
   fi
 }
 
-for e in ${EXAMPLE_DIR}/* do
+for e in ${EXAMPLE_DIR}/*; do
   if [ -f ${e}/disable.txt ]; then
     continue
   fi

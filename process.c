@@ -53,7 +53,7 @@ enum {
   MKC_AUTO_SKIP_ZERO,
   MKC_CACHE_INVALID,           // cache status
   MKC_CACHE_OK,
-  MKC_CACHE_RESET,
+  MKC_CACHE_RESET_BUILD,
   MKC_INC_NAME_ONLY,
   MKC_INC_PATH_ONLY,
   MKC_INC_READ,
@@ -115,7 +115,8 @@ typedef struct process_t {
   bool              iswindows;
   bool              mkc_changed;
   bool              mkc_ts_checked;
-  bool              reset_stage;
+  bool              reset_build;
+  bool              reset_build_data;
   bool              variadicmacro;
 } process_t;
 
@@ -240,6 +241,7 @@ static void process_set_runpath (process_t *process, const char *tgtpath);
 static void process_set_project_name (process_t *process, const char *nm);
 static void process_process_objects (process_t *process, const char *tgtpath);
 static void process_process_libraries (process_t *process, const char *tgtpath);
+static void process_clean_build_data (process_t *process);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -321,7 +323,8 @@ process_init (scopedvar_t *sv,
   process->iswindows = false;
   process->mkc_changed = false;
   process->mkc_ts_checked = false;
-  process->reset_stage = false;
+  process->reset_build = false;
+  process->reset_build_data = false;
   process->mkcerr = mkcerr;
 
   process->systype = MKC_ISYS_UNKNOWN;
@@ -1293,10 +1296,9 @@ process_stmt_autobuild (process_t *process)
   char        * vname = NULL;
 
   if (process->mkcoptions->cache_loaded == false) {
-    process->mkc_changed = true;
     target_set_changed (process->target, true);
-    mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-stage\n");
-    process->reset_stage = true;
+    mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-build\n");
+    process->reset_build = true;
     process_clean_check (process);
   }
 
@@ -1374,10 +1376,9 @@ process_stmt_build (process_t *process, value_t *vallist)
 
 
   if (process->mkcoptions->cache_loaded == false) {
-    process->mkc_changed = true;
     target_set_changed (process->target, true);
-    mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-stage\n");
-    process->reset_stage = true;
+    mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-build\n");
+    process->reset_build = true;
     process_clean_check (process);
   }
 
@@ -1943,8 +1944,6 @@ process_stmt_loadcache_post (process_t *process)
     path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", process->mkcerr);
     mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_APPEND);
 
-fprintf (stderr, "proc: curr-profile: %s\n", process->mkcoptions->currprofile);
-fprintf (stderr, "proc: sv-profile: %s\n", sv_get_current_profile (process->sv));
     process_set_defaults (process);
     process_initial_checks (process);
     process_get_path (process);
@@ -1953,16 +1952,16 @@ fprintf (stderr, "proc: sv-profile: %s\n", sv_get_current_profile (process->sv))
 
     path_build (MKC_PATH_MKC_F_PROJECT, tbuff, MKC_PATH_MAX, "log.txt", process->mkcerr);
     mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_APPEND);
+
+    process->reset_build = true;
   }
 
   /* build is reset on when the cache is invalid or on a reset */
-  if (process->cache_status != MKC_CACHE_OK) {
+  if (process->cache_status == MKC_CACHE_RESET_BUILD) {
     mkc_message (MKC_V_BASIC, "-- rebuild required\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "-- rebuild required\n");
 
-    changed = true;
-    process->mkc_changed = true;
-    process->reset_stage = true;
+    process->reset_build = true;
   }
 
   /* set various internal variables from the cache */
@@ -1986,6 +1985,7 @@ fprintf (stderr, "proc: sv-profile: %s\n", sv_get_current_profile (process->sv))
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
+
   return;
 }
 
@@ -2177,7 +2177,6 @@ process_stmt_set (process_t *process,
   mkc_err_code_t  trc = MKC_ERR_FAILURE;
   value_ctxt_t    vctxt = MKC_VCTXT_UNKNOWN;
   value_out_t     vout = MKC_VOUT_DISABLE;
-  bool            changed = false;
   sv_type_t       svtype;
 
   if (process == NULL) {
@@ -2188,8 +2187,6 @@ process_stmt_set (process_t *process,
     process_attr_clear (process);
     return trc;
   }
-
-  changed = process->mkc_changed;
 
   /* internal names can be quite long */
   nm = tmppath_get (process->tmppath);
@@ -2226,28 +2223,13 @@ process_stmt_set (process_t *process,
   }
 
   /* now that the variable context is known, check for cache */
-  /* invalidation and build reset */
-
-  if (process->inloadcache &&
-      process->cache_status != MKC_CACHE_OK) {
-fprintf (stderr, "p: cache: %s %s %d (i:%d r:%d)\n", nm, value_ctxt_str (vctxt), process->cache_status, MKC_CACHE_INVALID, MKC_CACHE_RESET);
-  }
+  /* invalidation */
 
   if (process->inloadcache &&
       process->cache_status == MKC_CACHE_INVALID &&
       vctxt != MKC_VCTXT_SYSTEM) {
     /* if the cache has been invalidated, ignore any following set statements */
-fprintf (stderr, "p: cache-inv: %s %s\n", nm, value_ctxt_str (vctxt));
-    return MKC_OK;
-  }
-
-  if (process->inloadcache &&
-      process->cache_status == MKC_CACHE_RESET &&
-      (vctxt == MKC_VCTXT_CONFIG ||
-      vctxt == MKC_VCTXT_CONFIG_INT)) {
-    /* if a reset is required, ignore any set statements */
-    /* with a variable-context of 'config' or 'int-config' */
-fprintf (stderr, "p: cache-reset: %s %s\n", nm, value_ctxt_str (vctxt));
+    value_free (&retvalue);
     return MKC_OK;
   }
 
@@ -2262,41 +2244,32 @@ fprintf (stderr, "p: cache-reset: %s %s\n", nm, value_ctxt_str (vctxt));
   if (local) {
     svtype = SV_T_LOCAL;
   }
+  /* If the cache is being loaded, the set statement is for the active */
+  /* profile. The profile being used may not be within the hierarchy. */
+  /* Searching the hierarchy while the cache is being loaded does not work. */
+  if (process->inloadcache) {
+    svtype = SV_T_ACTIVE;
+  }
 
   trc = sv_set (process->sv, svtype, nm, NULL, &retvalue, vctxt, vout);
 
   /* when base values change, the cache is invalidated */
   if (trc == MKC_OK_CHANGE &&
       vctxt == MKC_VCTXT_SYSTEM) {
-fprintf (stderr, "p: cache invalid\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "system/env variable change, invalidate cache\n");
     process->cache_status = MKC_CACHE_INVALID;
-    process->reset_stage = true;
-    changed = true;
-    process->mkc_changed = true;
+    process->reset_build = true;
   } else if (trc == MKC_OK_CHANGE &&
       vctxt == MKC_VCTXT_RESET) {
-fprintf (stderr, "p: cache reset\n");
-    mkc_log (process->log, MKC_LOG_GENERAL, "reset-variable change reset-stage\n");
-    process->cache_status = MKC_CACHE_RESET;
-    process->reset_stage = true;
-    changed = true;
-  } else if (trc == MKC_OK_CHANGE &&
-      strcmp (nm, path_get_path (MKC_PATH_PREFIX)) == 0) {
-fprintf (stderr, "p: prefix change\n");
-    mkc_log (process->log, MKC_LOG_GENERAL, "prefix change, reset-stage\n");
-    changed = true;
-    process->mkc_changed = true;
-    process->reset_stage = true;
-    trc = MKC_OK;
+    mkc_log (process->log, MKC_LOG_GENERAL, "reset-variable change reset-build\n");
+    process->cache_status = MKC_CACHE_RESET_BUILD;
+    process->reset_build = true;
+    if (strcmp (nm, path_get_name (MKC_PATH_PREFIX)) == 0) {
+      process->reset_build_data = true;
+    }
   } else {
     trc = MKC_OK;
   }
-
-  process->mkc_changed = changed;
-  target_set_changed (process->target, changed);
-
-  process_clean_check (process);
 
   process_attr_clear (process);
   value_free (&retvalue);
@@ -2852,6 +2825,7 @@ process_check_flag (process_t *process,
   list_iter_start (tlist, &fiteridx);
   while ((fidx = list_iter_next (tlist, &fiteridx)) != MKC_ITER_FINISH) {
     value_t     * fvalue;
+    value_t     * cvalue;
     value_t     retvalue;
 
     fvalue = list_get_by_idx (tlist, fidx);
@@ -2881,40 +2855,48 @@ process_check_flag (process_t *process,
 
     process_create_name (process, asttype, tnm, sizeof (tnm), pfx, flag, NULL);
 
-    if (process_chk_cache (process, flag, tnm) != NULL) {
-      value_free (&retvalue);
-      continue;
-    }
+    cvalue = process_chk_cache (process, flag, tnm);
+    /* if the value is cached, no need to run the check again */
+    /* but the processing to add the flag to the appropriate */
+    /* variable is needed */
 
-    if (addchk == MKC_CHK) {
-      switch (iasttype) {
-        case MKC_T_CHK_COMP_FLAG: {
-          rc = check_compiler_flag (process->check,
-              process->attr.currcompiler, flag, process->attr.negate);
-          break;
-        }
-        case MKC_T_CHK_LINK_FLAG: {
-          rc = check_link_flag (process->check,
-              process->attr.currcompiler, flag);
-          break;
+    if (cvalue == NULL) {
+      if (addchk == MKC_CHK) {
+        switch (iasttype) {
+          case MKC_T_CHK_COMP_FLAG: {
+            rc = check_compiler_flag (process->check,
+                process->attr.currcompiler, flag, process->attr.negate);
+            break;
+          }
+          case MKC_T_CHK_LINK_FLAG: {
+            rc = check_link_flag (process->check,
+                process->attr.currcompiler, flag);
+            break;
+          }
         }
       }
+
+      sv_set_integer (scope, SV_T_SEARCH, tnm, NULL,
+          rc == 0 ? true : false, MKC_VCTXT_CONFIG);
+    } else {
+      rc = sv_value_get_integer (process->sv, cvalue);
+      /* change to standard return code from boolean */
+      rc = rc ? 0 : 1;
     }
     process->attr.negate = false;
 
-    sv_set_integer (scope, SV_T_SEARCH, tnm, NULL,
-        rc == 0 ? true : false, MKC_VCTXT_CONFIG);
-
     if (rc == 0) {
+      /* compiler flags, link flags, libs are marked as no-save */
+      /* as they always get re-built */
       switch (iasttype) {
         case MKC_T_CHK_COMP_FLAG: {
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_CONFIG_INT);
+              MKC_C_COMPFLAGS, NULL, flag, MKC_VCTXT_NO_SAVE);
           break;
         }
         case MKC_T_CHK_LIBRARY: {
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              MKC_C_LIBS, NULL, flag, MKC_VCTXT_CONFIG_INT);
+              MKC_C_LIBS, NULL, flag, MKC_VCTXT_NO_SAVE);
           break;
         }
         case MKC_T_CHK_LINK_FLAG: {
@@ -2927,22 +2909,24 @@ process_check_flag (process_t *process,
             nm = MKC_C_LIBS;
           }
           sv_append_str_list (process->sv, SV_T_ACTIVE,
-              nm, NULL, flag, MKC_VCTXT_CONFIG_INT);
+              nm, NULL, flag, MKC_VCTXT_NO_SAVE);
           break;
         }
       }
     }
 
-    if (addchk == MKC_ADD) {
-      mkc_message (MKC_V_BASIC, "-- add %s: %s\n", typenames [asttype], flag);
-      mkc_log (process->log, MKC_LOG_CHECK,
-          "-- add %s: %s\n", typenames [asttype], flag);
-    }
-    if (addchk == MKC_CHK) {
-      mkc_message (MKC_V_BASIC, "-- check %s: %s - %s\n",
-          typenames [asttype], flag, mkc_success_msg (rc));
-      mkc_log (process->log, MKC_LOG_CHECK, "-- check %s: %s - %s\n",
-          typenames [asttype], flag, mkc_success_msg (rc));
+    if (cvalue == NULL) {
+      if (addchk == MKC_ADD) {
+        mkc_message (MKC_V_BASIC, "-- add %s: %s\n", typenames [asttype], flag);
+        mkc_log (process->log, MKC_LOG_CHECK,
+            "-- add %s: %s\n", typenames [asttype], flag);
+      }
+      if (addchk == MKC_CHK) {
+        mkc_message (MKC_V_BASIC, "-- check %s: %s - %s\n",
+            typenames [asttype], flag, mkc_success_msg (rc));
+        mkc_log (process->log, MKC_LOG_CHECK, "-- check %s: %s - %s\n",
+            typenames [asttype], flag, mkc_success_msg (rc));
+      }
     }
     value_free (&retvalue);
   } /* for each flag in list */
@@ -3237,10 +3221,14 @@ process_save_cache (process_t *process, const char *outfile,
     /* then save variables that require stage/ to be reset */
     /* these also do not need to be reset */
     /* vctxt-max is used as a flag for anything other than reset/system */
-    process_save_cache_profile (process, fh, sviter,
-        profname, &gcount, flag, dbgflag, MKC_VCTXT_SYSTEM);
-    process_save_cache_profile (process, fh, sviter,
-        profname, &gcount, flag, dbgflag, MKC_VCTXT_RESET);
+    /* this only needs to be done for the 'internal' profile */
+
+    if (strcmp (profname, MKC_C_PROF_NAME_INTERNAL) == 0) {
+      process_save_cache_profile (process, fh, sviter,
+          profname, &gcount, flag, dbgflag, MKC_VCTXT_SYSTEM);
+      process_save_cache_profile (process, fh, sviter,
+          profname, &gcount, flag, dbgflag, MKC_VCTXT_RESET);
+    }
     process_save_cache_profile (process, fh, sviter,
         profname, &gcount, flag, dbgflag, MKC_VCTXT_MAX);
   }
@@ -3548,7 +3536,7 @@ process_set_path_vars (process_t *process)
   for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
     path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
     sv_set_str (process->sv, SV_T_INTERNAL,
-        path_get_path (i), NULL, tbuff, path_get_context (i));
+        path_get_name (i), NULL, tbuff, path_get_context (i));
   }
 
   tmppath_release (process->tmppath, tbuff);
@@ -4140,7 +4128,7 @@ process_save_cache_profile (process_t *process, FILE *fh,
   if (scbuff == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
     free (tmp);
-    free (scbuff);
+    free (tbuff);
     return;
   }
   *scbuff = '\0';
@@ -4255,8 +4243,8 @@ process_check_mkc_timestamp (process_t *process)
     mkc_message (MKC_V_TMI, ".mkc ts: changed: true\n");
     changed = true;
     process->mkc_changed = true;
-    mkc_log (process->log, MKC_LOG_GENERAL, ".mkc change, reset-stage\n");
-    process->reset_stage = true;
+    mkc_log (process->log, MKC_LOG_GENERAL, ".mkc change, reset-build\n");
+    process->reset_build = true;
   }
 
   process_clean_check (process);
@@ -4281,7 +4269,12 @@ process_clean_check (process_t *process)
     return;
   }
 
-  if (! process->reset_stage && ! process->mkcoptions->clean) {
+  if (process->reset_build_data) {
+    process_clean_build_data (process);
+    process->reset_build_data = false;
+  }
+
+  if (! process->reset_build && ! process->mkcoptions->clean) {
     return;
   }
 
@@ -4296,10 +4289,6 @@ process_clean_check (process_t *process)
     mkc_error_set (process->mkcerr, MKC_ERR_USER_EXIT, 0, NULL);
   }
 
-//fprintf (stderr, "=== delete build data\n");
-//  sv_delete (sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_DATA, NULL);
-//  sv_delete (sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_PATHS, NULL);
-//  process_init_build_vars (process);
   tmppath_release (process->tmppath, tbuff);
 }
 
@@ -4330,6 +4319,8 @@ process_set_runpath (process_t *process, const char *tgtpath)
   bool        runpathset = false;
 
 
+// ### windows should ignore this...
+
   runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
   runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
   if (runpathtype == NULL) {
@@ -4346,9 +4337,10 @@ process_set_runpath (process_t *process, const char *tgtpath)
       compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_RUNPATH);
 
   value = sv_get_value (process->sv, SV_T_INTERNAL,
-      path_get_path (MKC_PATH_PREFIX), NULL);
+      path_get_name (MKC_PATH_PREFIX), NULL);
   sv_value_get_str (process->sv, value, mkc_prefix, MKC_PATH_MAX);
 
+  p = runpath;
   if (runpathtype != NULL) {
     if (strcmp (runpathtype, "absolute") == 0 &&
         ! *runpathstr) {
@@ -4359,13 +4351,12 @@ process_set_runpath (process_t *process, const char *tgtpath)
     if (strcmp (runpathtype, "absolute") == 0 &&
         *runpathstr != '/') {
       /* 'absolute' with a relative runpath-string : use <prefix>/<runpathstr> */
-      path_build (MKC_PATH_PREFIX, runpath, MKC_PATH_MAX, runpathstr, process->mkcerr);
+      path_build (MKC_PATH_PREFIX, runpath, MKC_PATH_MAX, NULL, process->mkcerr);
       runpathset = true;
     }
     if (strcmp (runpathtype, "absolute") == 0 &&
         *runpathstr == '/') {
       /* 'absolute' with an absolute runpath-string */
-      stpecpy (runpath, runpath + MKC_PATH_MAX, runpathstr);
       runpathset = true;
     }
     if (strcmp (runpathtype, "origin") == 0 ||
@@ -4384,6 +4375,11 @@ process_set_runpath (process_t *process, const char *tgtpath)
         runpathset = true;
       }
     }
+  }
+
+  if (*runpathstr) {
+    p = stpecpy (p, runpath + MKC_PATH_MAX, "/");
+    p = stpecpy (p, runpath + MKC_PATH_MAX, runpathstr);
   }
 
   if (runpathset == false) {
@@ -4505,6 +4501,70 @@ process_process_libraries (process_t *process, const char *tgtpath)
   list_free (process->attr.curralt->libs);
   process->attr.curralt->libs = nlist;
   tmppath_release (process->tmppath, tbuff);
+}
+
+static void
+process_clean_build_data (process_t *process)
+{
+  value_t     * value;
+  dict_t      * dict;
+  dictitem_t  * ditem;
+  listidx_t   iteridx;
+  char        * tmp;
+
+  value = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_DATA, NULL);
+  if (value == NULL || value->vtype != MKC_VT_DICT) {
+    return;
+  }
+
+  dict = value->dict;
+
+  dict_iter_start (dict, &iteridx);
+  while ((ditem = dict_iter_next (dict, &iteridx)) != NULL) {
+    const char  * dname;
+
+    if (mkc_error_chk_err (process->mkcerr)) {
+      break;
+    }
+
+    dname = dict_iter_get_name (ditem);
+    if (strstr (dname, "stage/") != NULL) {
+      dict_delete (dict, dname);
+    }
+  }
+
+  tmp = tmppath_get (process->tmppath);
+  *tmp = '\0';
+
+  value = sv_get_value (process->sv, SV_T_INTERNAL, MKC_C_VAR_BUILD_PATHS, NULL);
+  if (value == NULL || value->vtype != MKC_VT_DICT) {
+    return;
+  }
+
+  dict = value->dict;
+
+  dict_iter_start (dict, &iteridx);
+  while ((ditem = dict_iter_next (dict, &iteridx)) != NULL) {
+    const char  * dname;
+    value_t     * tvalue;
+
+    if (mkc_error_chk_err (process->mkcerr)) {
+      break;
+    }
+
+    dname = dict_iter_get_name (ditem);
+    tvalue = dict_get (dict, dname);
+    sv_value_get_str (process->sv, tvalue, tmp, MKC_PATH_MAX);
+    if (mkc_error_chk_err (process->mkcerr)) {
+      return;
+    }
+
+    if (strstr (tmp, "stage/") != NULL) {
+      dict_delete (dict, dname);
+    }
+  }
+
+  tmppath_release (process->tmppath, tmp);
 }
 
 /* debug processing */
@@ -4653,7 +4713,7 @@ process_dbg_print_path (process_t *process)
 
   for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
     path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
-    fprintf (stdout, "  %s %s\n", path_get_path (i), tbuff);
+    fprintf (stdout, "  %s %s\n", path_get_name (i), tbuff);
   }
   tmppath_release (process->tmppath, tbuff);
 }
@@ -4671,7 +4731,7 @@ process_dbg_print_int_var (process_t *process)
   fprintf (stdout, "  cache-loaded %d\n", process->mkcoptions->cache_loaded);
   fprintf (stdout, "  cache-status %s\n",
       process->cache_status == MKC_CACHE_INVALID ? "invalid" :
-      process->cache_status == MKC_CACHE_RESET ? "reset" : "ok");
+      process->cache_status == MKC_CACHE_RESET_BUILD ? "reset" : "ok");
   fprintf (stdout, "  changed %d\n", process->mkc_changed);
   fprintf (stdout, "  cleaned %d\n", process->cleaned);
   fprintf (stdout, "  mkc-ts-checked %d\n", process->mkc_ts_checked);

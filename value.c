@@ -33,7 +33,6 @@ static char const * const valuetypenames [] = {
 static char const * const valuectxtnames [MKC_VCTXT_MAX] = {
   [MKC_VCTXT_BUILD] = "build",
   [MKC_VCTXT_CONFIG] = "config",
-  [MKC_VCTXT_CONFIG_INT] = "int_config",
   [MKC_VCTXT_INTERNAL] = "internal",
   [MKC_VCTXT_NO_SAVE] = "no_save",
   [MKC_VCTXT_RESET] = "reset",
