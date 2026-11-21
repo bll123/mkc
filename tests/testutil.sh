@@ -57,6 +57,11 @@ dodiff () {
   ofile=$2
   trc=0
 
+  cachedisp=""
+  if [ "${cachearg}" = "" ]; then
+    cachedisp="(cached)"
+  fi
+
   diff=F
   if [ "$dfile" = "" ]; then
     if [ -f ${rdir}/$bnm.h ]; then
@@ -77,10 +82,10 @@ dodiff () {
     trc=$?
 
     if [ $trc -ne 0 ]; then
-      echo "   fail: diff: $tnm"
+      echo "   fail: diff: ${cachedisp} $tnm"
     else
       true
-      # echo "   ok: diff: $tnm"
+      # echo "   ok: diff: ${cachedisp} $tnm"
     fi
   fi
 

@@ -281,7 +281,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
         yylloc->first_line, yylloc->first_column, yylloc->last_column,
         "unrecognized symbol", yytext
         );
-    exit (0);
+    exit (1);
   }
 
 <<EOF>> {

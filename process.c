@@ -895,7 +895,6 @@ process_stmt_foreach (process_t *process, mkc_foreach_t *pforeach)
 void
 process_stmt_foreach_finish (process_t *process, mkc_foreach_t *pforeach)
 {
-  sv_pop (process->sv);
   free (pforeach);
 }
 
@@ -1432,6 +1431,7 @@ process_stmt_configure (process_t *process)
       autooutnm, sizeof (autooutnm), outname, MKC_PATH_MAX);
   defzero = process->attr.define_if_zero;
 
+  /* target is out-of-date if the cache is invalid or the build is reset */
   if (process->mkcoptions->cache_loaded == false ||
       process->cache_status != MKC_CACHE_OK ||
       process->mkc_changed) {
@@ -1732,8 +1732,9 @@ process_stmt_function_call (process_t *process,
   list_iter_start (alist, &aiteridx);
   list_iter_start (paramlist, &nmiteridx);
   while ((aidx = list_iter_next (alist, &aiteridx)) != MKC_ITER_FINISH) {
-    value_t     *aval;
-    value_t     *nmval;
+    value_t     * aval;
+    value_t     * nmval;
+    value_t     retvalue;
 
     nmidx = list_iter_next (paramlist, &nmiteridx);
 
@@ -1742,15 +1743,19 @@ process_stmt_function_call (process_t *process,
     }
 
     aval = list_get_by_idx (alist, aidx);
+    sv_value_get_value (process->sv, aval, &retvalue);
+
     nmval = list_get_by_idx (paramlist, nmidx);
-    process_local_set (process, nmval, aval);
+
+    process_local_set (process, nmval, &retvalue);
+    value_free (&retvalue);
   }
 }
 
 void
 process_stmt_function_call_finish (process_t *process)
 {
-  sv_pop (process->sv);
+  ;
 }
 
 void
@@ -1823,8 +1828,6 @@ process_stmt_library (process_t *process, value_t *valnm)
 
   mkc_message (MKC_V_BASIC, "-- library: %s\n", nm);
   mkc_log (process->log, MKC_LOG_CHECK, "-- library: %s\n", nm);
-
-  sv_push (process->sv, SV_T_LOCAL, "library");
 
   tbuff = tmppath_get (process->tmppath);
   *tbuff = '\0';
@@ -1902,7 +1905,6 @@ process_stmt_library (process_t *process, value_t *valnm)
   tmppath_release (process->tmppath, objpath);
   tmppath_release (process->tmppath, srcpath);
 
-  sv_pop (process->sv);
   return;
 }
 
@@ -2256,12 +2258,14 @@ process_stmt_set (process_t *process,
   /* when base values change, the cache is invalidated */
   if (trc == MKC_OK_CHANGE &&
       vctxt == MKC_VCTXT_SYSTEM) {
-    mkc_log (process->log, MKC_LOG_GENERAL, "system/env variable change, invalidate cache\n");
+    mkc_message (MKC_V_INFO, "-- system/env variable change (%s); cache invalidated\n", nm);
+    mkc_log (process->log, MKC_LOG_GENERAL, "system/env variable change (%s); invalidate cache\n", nm);
     process->cache_status = MKC_CACHE_INVALID;
     process->reset_build = true;
   } else if (trc == MKC_OK_CHANGE &&
       vctxt == MKC_VCTXT_RESET) {
-    mkc_log (process->log, MKC_LOG_GENERAL, "reset-variable change reset-build\n");
+    mkc_message (MKC_V_INFO, "-- reset variable change (%s); reset-build\n", nm);
+    mkc_log (process->log, MKC_LOG_GENERAL, "reset-variable change (%s); reset-build\n", nm);
     process->cache_status = MKC_CACHE_RESET_BUILD;
     process->reset_build = true;
     if (strcmp (nm, path_get_name (MKC_PATH_PREFIX)) == 0) {
@@ -3774,11 +3778,11 @@ process_chk_cache (process_t *process, const char *disp, const char *nm)
 static void
 process_get_path (process_t *process)
 {
-  char            *tbuff;
-  char            *tpath;
-  char            *tokstr;
-  const char      *pathdelim = ":";
-
+  char            * tbuff;
+  char            * tpath;
+  char            * tokstr;
+  const char      * pathdelim = ":";
+  list_t          * pathlist;
 
   if (process->systype == MKC_ISYS_WINDOWS) {
     pathdelim = ";";
@@ -3791,15 +3795,27 @@ process_get_path (process_t *process)
   }
   *tbuff = '\0';
 
+  pathlist = list_init (MKC_LIST_UNSORTED, value_free, NULL,
+      sizeof (value_t), process->mkcerr);
+
   env_get ("PATH", tbuff, MKC_SMALL_BUFF_SZ);
 
   tpath = str_token (tbuff, pathdelim, &tokstr);
   while (tpath != NULL) {
+    value_t     tvalue;
+
     fileop_normalize_path (tpath, strlen (tpath));
-    sv_append_str_list (process->sv, SV_T_INTERNAL,
-        MKC_C_PATH, NULL, tpath, MKC_VCTXT_SYSTEM);
+
+    value_init (&tvalue);
+    tvalue.vtype = MKC_VT_STRING;
+    tvalue.sval = strdup (tpath);
+    list_set (pathlist, &tvalue);
     tpath = str_token (NULL, pathdelim, &tokstr);
   }
+
+  sv_set_list (process->sv, SV_T_INTERNAL, MKC_C_PATH, NULL,
+      pathlist, MKC_VCTXT_SYSTEM);
+  list_free (pathlist);
 
   free (tbuff);
 }

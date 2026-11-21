@@ -3,6 +3,7 @@
 .set a [ 'a' 'b' 'c' 'd' ];
 .set b 12;
 .set c 'abc123';
+.set d [[ 'a' 1 'b' 2 ]];
 
 .if (is_defined (a)) {
   .print '  ok a';
@@ -20,9 +21,14 @@
   .print '  fail c';
 }
 .if (is_defined (d)) {
-  .print '  fail d';
-} .else {
   .print '  ok d';
+} .else {
+  .print '  fail d';
+}
+.if (is_defined (e)) {
+  .print '  fail e';
+} .else {
+  .print '  ok e';
 }
 
 .if (is_list (a)) {
@@ -45,3 +51,35 @@
 } .else {
   .print '  ok d';
 }
+.if (is_list (e)) {
+  .print '  fail e';
+} .else {
+  .print '  ok e';
+}
+
+.if (is_dictionary (a)) {
+  .print '  fail a';
+} .else {
+  .print '  ok a';
+}
+.if (is_dictionary (b)) {
+  .print '  fail b';
+} .else {
+  .print '  ok b';
+}
+.if (is_dictionary (c)) {
+  .print '  fail c';
+} .else {
+  .print '  ok c';
+}
+.if (is_dictionary (d)) {
+  .print '  ok d';
+} .else {
+  .print '  fail d';
+}
+.if (is_dictionary (e)) {
+  .print '  fail e';
+} .else {
+  .print '  ok e';
+}
+

@@ -11,19 +11,19 @@
 int
 main (void)
 {
-  int     compid = MKC_COMP_ID_UNKNOWN;
+  int     compid = MKC_ICOMP_ID_UNKNOWN;
 #if defined (__GNUC__) && ! defined (__clang__)
-  compid = MKC_COMP_ID_GCC;
+  compid = MKC_ICOMP_ID_GCC;
 #elif defined (__clang__)
-  compid = MKC_COMP_ID_CLANG;
+  compid = MKC_ICOMP_ID_CLANG;
 #elif defined (_MSC_VER) && ! defined (__INTEL_COMPILER) && ! defined (__clang__)
-  compid = MKC_COMP_ID_MSC;
+  compid = MKC_ICOMP_ID_MSC;
 #elif defined (__ICC)
-  compid = MKC_COMP_ID_ICC;
+  compid = MKC_ICOMP_ID_ICC;
 #elif defined (__ibmxl__)
-  compid = MKC_COMP_ID_XLC;
+  compid = MKC_ICOMP_ID_XLC;
 #else
-  compid = MKC_COMP_ID_UNKNOWN;
+  compid = MKC_ICOMP_ID_UNKNOWN;
 #endif
 
   fprintf (stdout, "%d\n", compid);

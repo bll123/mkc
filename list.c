@@ -6,7 +6,7 @@
  * The caller supplies the 'free' and 'comparison' (for sorted) functions.
  * The list indices are stable except on a deletion.
  *   Sorted lists use an indirect list of keys.
- * The list pointers are not stable, as the list may be reallocated.
+ * The list data pointers are not stable, as the list may be reallocated.
  *   Never re-use a pointer to a list entry if the list may get changed,
  *   instead re-fetch the list data using the list index.
  *
@@ -217,19 +217,16 @@ list_delete (list_t *list, listidx_t lidx)
   void *data;
 
   if (list == NULL || lidx >= list->sz) {
-fprintf (stderr, "l-del: null or %d oor\n", lidx);
     return;
   }
 
   if (list->freefunc != NULL) {
     data = list->data + list->itemsz * lidx;
-fprintf (stderr, "l-del: call free %d\n", lidx);
     (*list->freefunc) (data);
   }
 
   list->sz -= 1;
   for (listidx_t i = lidx; i < list->sz; ++i) {
-fprintf (stderr, "l-del: copy %d %d\n", i+1, i);
     memcpy (list->data + list->itemsz * i,
         list->data + list->itemsz * (i + 1), list->itemsz);
   }
@@ -237,7 +234,6 @@ fprintf (stderr, "l-del: copy %d %d\n", i+1, i);
   if (list->type == MKC_LIST_SORTED) {
     listidx_t   iidx = -1;
 
-fprintf (stderr, "l-del: fix sort idx\n");
     for (listidx_t i = 0; i < list->idxsz; ++i) {
       if (list->idxsort [i] == lidx) {
         iidx = i;
@@ -253,7 +249,6 @@ fprintf (stderr, "l-del: fix sort idx\n");
 
     list->idxsz -= 1;
     for (listidx_t i = iidx; i < list->idxsz; ++i) {
-fprintf (stderr, "l-del: idx-copy %d %d\n", i+1, i);
       list->idxsort [i] = list->idxsort [i + 1];
     }
   }

@@ -164,11 +164,9 @@ dict_delete (dict_t * dict, const char * name)
 
   idx = list_find (dict->list, &titem);
   if (idx == MKC_LIST_NOTFOUND) {
-fprintf (stderr, "dict-del: %s not found\n", name);
     return;
   }
 
-fprintf (stderr, "dict-del: %s found %d\n", name, idx);
   list_delete (dict->list, idx);
 }
 

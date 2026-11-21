@@ -878,7 +878,8 @@ compile_display_output (compile_t *compile,
 
   mkc_log (compile->log, MKC_LOG_GENERAL, "--- %s (%zd)\n", tag, retsz);
   if (rc != 0 ||
-      (retsz < 5000 && compile->mkcoptions->verbose >= MKC_V_OUTPUT)) {
+      retsz < 5000 ||
+      compile->mkcoptions->verbose >= MKC_V_OUTPUT) {
     mkc_log (compile->log, MKC_LOG_GENERAL, "%s", rbuff);
   }
   mkc_log (compile->log, MKC_LOG_GENERAL, "---\n");

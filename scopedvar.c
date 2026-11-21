@@ -51,6 +51,7 @@ typedef struct scopedvar_t {
   /* 'current_profile' may only be 'default', or the user-selected profile */
   const char          * current_profile;
   int32_t             local_id;
+  int32_t             max_local_id;
   mkc_compiler_t      dfltcompiler;
   mkc_compiler_t      currcompiler;
   sv_profile_t        * active_prof;
@@ -127,6 +128,7 @@ sv_init (mkc_log_t *log, mkc_error_t *mkcerr, mkc_option_t *mkcoptions)
   sv->log = log;
   sv_proflist_init (&sv->proflist);
   sv->local_id = 0;
+  sv->max_local_id = 0;
   sv->dfltcompiler = MKC_COMPILER_C;
   sv->currcompiler = MKC_COMPILER_GENERAL;
   sv->fromcache = false;
@@ -150,6 +152,7 @@ sv_free (scopedvar_t *sv)
   if (sv == NULL) {
     return;
   }
+  mkc_log (sv->log, MKC_LOG_GENERAL, "sv: max local-id %" PRId32 "\n", sv->max_local_id);
   sv_free_vars (sv);
   sv_free_variables (&sv->hierarchy, true);
   free (sv);
@@ -178,7 +181,7 @@ sv_push (scopedvar_t *sv, sv_type_t svtype, const char *name)
 
   svprof = sv_create (sv, svtype, name, false);
   if (svprof != NULL) {
-    mkc_message (MKC_V_TMI, "push profile %s (%s)\n", svprof->name, svtypenames [svtype]);
+    mkc_message (MKC_V_TMI, "push profile %d %s (%s)\n", svprof->local_id, svprof->name, svtypenames [svtype]);
     sv_push_hierarchy (sv, svprof);
   }
 }
@@ -310,13 +313,16 @@ void
 sv_incr_local_id (scopedvar_t *sv)
 {
   sv->local_id += 1;
+  if (sv->local_id > sv->max_local_id) {
+    sv->max_local_id = sv->local_id;
+  }
 }
 
 void
 sv_decr_local_id (scopedvar_t *sv)
 {
-  sv_profile_t *svprof;
-  int             sz;
+  sv_profile_t  * svprof;
+  int           sz;
 
   sz = sv->hierarchy.sz - 1;
   svprof = &sv->hierarchy.profile [sz];
