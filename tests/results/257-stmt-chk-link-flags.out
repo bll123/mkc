@@ -6,7 +6,9 @@
   MKC_LINKFLAGS [
       '-fPIC'
       '-g'
+      '-O2'
     ]
+  lf_O2 1
   lf_fPIC 1
   lf_g 1
   lib_lm 1

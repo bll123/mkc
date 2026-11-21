@@ -6,7 +6,7 @@
 
 .check_link_flag '-fPIC';
 # make sure a list works
-.check_link_flag [ '-g' '-fPIC' ];
+.check_link_flag [ '-g' '-O2' ];
 .add_library_flag '-lm';
 
 .profile default {
