@@ -1135,10 +1135,6 @@ sv_set (scopedvar_t *sv, sv_type_t svtype,
     return rc;
   }
 
-  if (vctxt == MKC_VCTXT_CONFIG) {
-    vout = MKC_VOUT_ENABLE;
-  }
-
   value->vctxt = vctxt;
   value->vout = vout;
   var_set_fromcache (varlist, sv->fromcache);

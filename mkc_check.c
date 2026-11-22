@@ -180,6 +180,8 @@ check_system_type (check_t *check, mkc_compiler_t compiler)
       compiler, "int-system", rbuff, sizeof (rbuff));
   if (rc == 0) {
     systype = atoi (rbuff);
+  } else {
+    mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-system");
   }
   compile_reset (check->compile);
   chararr_reset (check->flags, 0);
@@ -209,6 +211,8 @@ check_system_id (check_t *check, mkc_compiler_t compiler)
       compiler, "int-sysid", rbuff, sizeof (rbuff));
   if (rc == 0) {
     sysid = atoi (rbuff);
+  } else {
+    mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-sysid");
   }
   compile_reset (check->compile);
   chararr_reset (check->flags, 0);
@@ -254,6 +258,8 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
       compiler, "int-libloc", rbuff, sizeof (rbuff));
   if (rc == 0) {
     libloc = atoi (rbuff);
+  } else {
+    mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-libloc");
   }
   compile_reset (check->compile);
   chararr_reset (check->flags, 0);
@@ -282,6 +288,8 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
       compiler, "int-compid", rbuff, sizeof (rbuff));
   if (rc == 0) {
     compid = atoi (rbuff);
+  } else {
+    mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-compid");
   }
   compile_reset (check->compile);
   chararr_reset (check->flags, 0);

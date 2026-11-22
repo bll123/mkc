@@ -1,5 +1,5 @@
-00x - very basic tests
-01x -
+00x - check internal templates
+01x - very basic tests
 02x - print statement, quoted strings, more basic syntax
 03x - if statement, comparisons, unary operators, math operators
 04x - variables

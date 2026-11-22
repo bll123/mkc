@@ -2683,7 +2683,7 @@ process_check (process_t *process, value_t *valconst,
   char        tnm [MKC_VNAME_MAX];
   char        txt [MKC_VNAME_MAX];
   char        pfx [MKC_VNAME_MAX];
-  scopedvar_t * scope;
+  scopedvar_t * sv;
   int         iasttype = asttype;
   bool        successtype = false;
   bool        valtype = false;
@@ -2694,13 +2694,13 @@ process_check (process_t *process, value_t *valconst,
     return MKC_ERR_FAILURE;
   }
 
-  scope = process->sv;
-  sv_value_get_str (scope, valconst, txt, sizeof (txt));
+  sv = process->sv;
+  sv_value_get_str (sv, valconst, txt, sizeof (txt));
   snprintf (pfx, sizeof (pfx), "_%s_", typenames [asttype]);
   process_create_name (process, asttype, tnm, sizeof (tnm), pfx, txt, NULL);
 
   if ((value = process_chk_cache (process, txt, tnm)) != NULL) {
-    rc = sv_value_get_integer (scope, value);
+    rc = sv_value_get_integer (sv, value);
     switch (iasttype) {
       case MKC_T_CHK_ARG_COUNT:
       case MKC_T_CHK_SIZE: {
@@ -2771,7 +2771,9 @@ process_check (process_t *process, value_t *valconst,
     /* the check returns 0 on success */
     /* convert this to a boolean */
 
-    sv_set_integer (scope, SV_T_SEARCH, tnm, NULL, rc == 0 ? true : false, MKC_VCTXT_CONFIG);
+    sv_set_integer (sv, SV_T_SEARCH, tnm, NULL, rc == 0 ? true : false, MKC_VCTXT_CONFIG);
+    sv_set_output (sv, tnm, MKC_VOUT_ENABLE);
+
     mkc_message (MKC_V_BASIC, "-- check %s: %s : %s - %s\n",
         typenames [asttype], txt, tnm, mkc_success_msg (rc));
     mkc_log (process->log, MKC_LOG_CHECK, "-- check %s: %s : %s - %s\n",
@@ -2779,7 +2781,9 @@ process_check (process_t *process, value_t *valconst,
   }
   if (valtype) {
     /* the check is run, and the return code is a value */
-    sv_set_integer (scope, SV_T_SEARCH, tnm, NULL, rc, MKC_VCTXT_CONFIG);
+    sv_set_integer (sv, SV_T_SEARCH, tnm, NULL, rc, MKC_VCTXT_CONFIG);
+    sv_set_output (sv, tnm, MKC_VOUT_ENABLE);
+
     mkc_message (MKC_V_BASIC, "-- check %s: %s : %s : %d\n", typenames [asttype], txt, tnm, rc);
     mkc_log (process->log, MKC_LOG_CHECK,
         "-- check %s: %s : %s : %d\n", typenames [asttype], txt, tnm, rc);
@@ -2797,7 +2801,7 @@ process_check_flag (process_t *process,
   char        tnm [MKC_VNAME_MAX];
   char        flag [MKC_VNAME_MAX];
   const char  * pfx = NULL;
-  scopedvar_t * scope;
+  scopedvar_t * sv;
   int         iasttype = asttype;
   list_t      * tlist;
   bool        allocated = false;
@@ -2808,7 +2812,7 @@ process_check_flag (process_t *process,
     return MKC_ERR_FAILURE;
   }
 
-  scope = process->sv;
+  sv = process->sv;
   if (value_is_string_type (valflag)) {
     tlist = list_init (MKC_LIST_UNSORTED, NULL, NULL, sizeof (value_t), process->mkcerr);
     list_set (tlist, valflag);
@@ -2844,7 +2848,7 @@ process_check_flag (process_t *process,
     }
 
     if (value_is_string_type (&retvalue)) {
-      sv_value_get_str (scope, &retvalue, flag, sizeof (flag));
+      sv_value_get_str (sv, &retvalue, flag, sizeof (flag));
     } else if (retvalue.vtype == MKC_VT_LIST) {
       process_check_flag (process, &retvalue, addchk, asttype);
       value_free (&retvalue);
@@ -2880,7 +2884,7 @@ process_check_flag (process_t *process,
         }
       }
 
-      sv_set_integer (scope, SV_T_SEARCH, tnm, NULL,
+      sv_set_integer (sv, SV_T_SEARCH, tnm, NULL,
           rc == 0 ? true : false, MKC_VCTXT_CONFIG);
     } else {
       rc = sv_value_get_integer (process->sv, cvalue);
@@ -2951,7 +2955,7 @@ process_chk_struct_member (process_t *process,
   char        tnm [MKC_VNAME_MAX];
   char        structname [MKC_VNAME_MAX];
   char        membername [MKC_VNAME_MAX];
-  scopedvar_t * scope;
+  scopedvar_t * sv;
   char        tmpdisp [MKC_VNAME_MAX * 2];
   value_t     * value;
 
@@ -2960,15 +2964,15 @@ process_chk_struct_member (process_t *process,
     return MKC_ERR_FAILURE;
   }
 
-  scope = process->sv;
-  sv_value_get_str (scope, valstructnm, structname, sizeof (structname));
-  sv_value_get_str (scope, valmembernm, membername, sizeof (membername));
+  sv = process->sv;
+  sv_value_get_str (sv, valstructnm, structname, sizeof (structname));
+  sv_value_get_str (sv, valmembernm, membername, sizeof (membername));
   process_create_name (process, MKC_T_CHK_STRUCT_MEMBER, tnm, sizeof (tnm),
       "_member_", structname, membername, NULL);
 
   snprintf (tmpdisp, sizeof (tmpdisp), "%s.%s", structname, membername);
   if ((value = process_chk_cache (process, tmpdisp, tnm)) != NULL) {
-    rc = sv_value_get_integer (scope, value);
+    rc = sv_value_get_integer (sv, value);
     if (rc == 0) {
       rc = MKC_ERR_FAILURE;
     } else {
@@ -2980,8 +2984,9 @@ process_chk_struct_member (process_t *process,
 
   rc = check_struct_member (process->check,
       process->attr.currcompiler, structname, membername);
-  sv_set_integer (scope, SV_T_SEARCH,
+  sv_set_integer (sv, SV_T_SEARCH,
       tnm, NULL, rc == 0 ? true : false, MKC_VCTXT_CONFIG);
+  sv_set_output (sv, tnm, MKC_VOUT_ENABLE);
 
   mkc_message (MKC_V_BASIC, "-- check struct member: %s.%s - %s\n",
       structname, membername, mkc_success_msg (rc));
@@ -3107,6 +3112,7 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
     }
 
     sv_set_str (process->sv, SV_T_SEARCH, varname, NULL, tvalue, MKC_VCTXT_CONFIG);
+    sv_set_output (process->sv, varname, MKC_VOUT_ENABLE);
 
     mkc_message (MKC_V_BASIC, "-- shell extract %s %s\n", varname, tvalue);
     mkc_log (process->log, MKC_LOG_CHECK, "-- shell extract %s %s\n",
@@ -3118,7 +3124,7 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
 
   ts = mstime ();
   sv_set_timestamp (process->sv, SV_T_INTERNAL,
-        tnm, NULL, ts, MKC_VCTXT_CONFIG);
+        tnm, NULL, ts, MKC_VCTXT_INTERNAL);
 
   datafree (buff);
   tmppath_release (process->tmppath, path);
