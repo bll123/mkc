@@ -240,6 +240,7 @@ target_check_dependency_timestamp (target_t *target,
   mkc_message (MKC_V_TMI, "chk-dep-ts: %s\n", filepath);
   if (! sv_is_defined (target->sv, svtype,
       filepath, MKC_C_BVAR_DEPENDENCY)) {
+fprintf (stderr, "  ...not-def %s\n", filepath);
     mkc_message (MKC_V_TMI, "chk-dep-ts: %s no-dep-def ood\n", filepath);
     strcpy (target->oodname, "new");
     return TARGET_OUT_OF_DATE;
@@ -252,6 +253,7 @@ target_check_dependency_timestamp (target_t *target,
     strcpy (target->oodname, filepath);
     return TARGET_OUT_OF_DATE;
   }
+fprintf (stderr, "  ...%s tm %" PRId64 "\n", filepath, fts);
 
   mkc_message (MKC_V_WTMI, "chk-dep-ts: %s fts: %" PRId64 "\n", filepath, fts);
   target_iter_dependency_ts_start (target, filepath, &iteridx, svtype);
@@ -260,6 +262,7 @@ target_check_dependency_timestamp (target_t *target,
       break;
     }
 
+fprintf (stderr, "  ...ts %" PRId64 " >= %" PRId64 "\n", ts, fts);
     if (ts == 0 || ts >= fts) {
       mkc_message (MKC_V_TMI, "chk-dep-ts: %s ts-chk ood\n", filepath);
       strcpy (target->oodname, filepath);
@@ -586,6 +589,7 @@ target_iter_dependency_ts (target_t *target, const char *filepath,
 
   sv_value_get_str (target->sv, &tvalue, dep, sizeof (dep));
   mkc_message (MKC_V_WTMI, "dep: %s ", dep);
+fprintf (stderr, "  ...dep: %s\n", dep);
 
   ts = target_get_timestamp (target, dep);
   mkc_message_no_indent (MKC_V_WTMI, "%" PRId64 "\n", ts);
@@ -833,6 +837,7 @@ target_build (target_t *target, list_t *blist)
     }
 
     if (tgttype != TGT_T_SOURCE) {
+fprintf (stderr, "  ...chk %s\n", builditem);
       if (target_check_dependency_timestamp (
           target, builditem, SV_T_BUILD_DATA) == TARGET_CURRENT) {
         mkc_log (target->log, MKC_LOG_GENERAL, "== current: %s: %s\n", buildtag, builditem);

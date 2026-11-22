@@ -124,8 +124,10 @@ for tnm in ${tdir}/${pattern}; do
   esac
 
   ottype=${ttype}
+  cachedisp=""
   if [ $cache = T ]; then
     cachearg="--clean-cache"
+    cachedisp="(cached)"
   fi
   runtest
 
@@ -134,6 +136,7 @@ for tnm in ${tdir}/${pattern}; do
   fi
   if [ \( $cache = T \) -a \( $expfail = F \) ]; then
     cachearg=""
+    cachedisp=""
     runtest
   fi
 done

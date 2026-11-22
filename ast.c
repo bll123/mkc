@@ -21,7 +21,7 @@
 #include "mkc_nodiscard.h"
 #include "mkc_option.h"
 #include "os_process.h"
-#include "process.h"
+#include "mkc_process.h"
 #include "strutil.h"
 #include "var.h"
 #include "scopedvar.h"

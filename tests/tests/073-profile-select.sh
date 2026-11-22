@@ -21,6 +21,7 @@ rc=$?
 if [ $rc -ne 0 ]; then exit $rc; fi
 testfin
 
+args="-p debug"
 dotest ${ddir}/${bnm}.mkc
 rc=$?
 if [ $rc -ne 0 ]; then exit $rc; fi

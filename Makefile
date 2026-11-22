@@ -69,6 +69,7 @@ tclean:
 	@-rm -f w ww www *.orig asan.* core.*
 	@-rm -f mkc_grammar.output *.mk.bak
 	@-rm -f tests/tmp/*
+	@-rm -f *.mk.bak
 	@-rm -f dep-*.txt
 
 # depend for bootstrap makefile

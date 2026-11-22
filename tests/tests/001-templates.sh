@@ -18,7 +18,7 @@ ttype=none
 cwd=`pwd`
 
 chkcomp() {
-  echo "$tnm: $tmpl"
+  # echo "$tnm: $tmpl"
 
   sed -e 's,${MKC_I_VARIADIC_MACRO},0,' \
       -e 's,${MKC_TV_TEST_HEADER_LIST},#include <time.h>,' \
@@ -34,10 +34,10 @@ chkcomp() {
   cc -c -o ${MKCTMP}/testtmpl.o \
       -DABC=1 \
       -Ishare/include \
-      ${MKCTMP}/testtmpl.c >> ${LOG} 2>&1
+      ${MKCTMP}/testtmpl.c >&2
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${enm} $tmpl"
+    echo "   fail: test: ${tmpl}" >&2
     exit $rc
   fi
 }

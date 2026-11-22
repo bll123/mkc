@@ -32,8 +32,15 @@ dotest () {
     cachedisp="(cached)"
   fi
 
-  ${prog} ${cachearg} ${args} ${tfile} > ${odir}/$bnm.out 2>>${LOG}
-  trc=$?
+  if [ $ttype = mkc ]; then
+    ${prog} ${cachearg} ${args} ${tfile} > ${odir}/$bnm.out 2>>${LOG}
+    trc=$?
+  fi
+  if [ $ttype = sh ]; then
+    # shell scripts handle their own re-direction
+    ${prog} ${cachearg} ${args} ${tfile}
+    trc=$?
+  fi
   echo "rc: ${trc}" >> ${LOG}
 
   if [ $expfail = T ]; then

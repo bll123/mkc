@@ -6,6 +6,7 @@
 # try all examples
 
 EXAMPLE_DIR=share/examples
+REL_DIR=../../../
 
 . ./tests/testutil.sh
 
@@ -18,34 +19,41 @@ ttype=none
 cwd=`pwd`
 
 chk900() {
-  cachearg=$1
+  carg=$1
 
-  cachedisp=""
-  if [ "${cachearg}" = "" ]; then
-    cachedisp="(cached)"
+  cdisp=""
+  if [ "${carg}" = "" ]; then
+    cdisp="(cached)"
   fi
 
-  echo "$tnm: $enm: ${cachedisp}"
+  echo "  $enm: ${cdisp}"
   # all examples have hw.mkc (as of 2026-9-27)
-  ../../../mkc ${cachearg} --clean --prefix '' hw.mkc
+  ../../../mkc ${carg} --clean --prefix '' hw.mkc > ${REL_DIR}${LOG} 2>&1
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${enm} ${cachedisp} $tnm"
+    echo "   fail: test: ${enm} ${cdisp} $tnm"
     exit $rc
   fi
   if [ ! -x mkc_files/hw/stage/bin/hw ]; then
-    echo "   fail: test: ${enm} (no executable) ${cachedisp} $tnm"
+    echo "   fail: test: ${enm} (no executable) ${cdisp} $tnm"
     exit 1
   fi
+
+  # for windows
+  OPATH="$PATH"
+  PATH="$PATH:$(pwd)/mkc_files/hw/stage/bin"
 
   out=`./mkc_files/hw/stage/bin/hw`
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${enm} (run failed) ${cachedisp} $tnm"
+    echo "   fail: test: ${enm} (run failed) ${cdisp} $tnm"
     exit $rc
   fi
+
+  PATH="${OPATH}"
+
   if [ "$out" != "hello world" ]; then
-    echo "   fail: test: ${enm} (incorrect output) ${cachedisp} $tnm"
+    echo "   fail: test: ${enm} (incorrect output) ${cdisp} $tnm"
     exit 1
   fi
 }
@@ -55,10 +63,9 @@ for e in ${EXAMPLE_DIR}/*; do
     continue
   fi
 
-  cd ${e}
-
   enm=`basename ${e}`
 
+  cd ${e}
   rc=$?
   if [ $rc -ne 0 ]; then
     echo "   fail: test: ${enm} (chdir) $tnm"
@@ -66,7 +73,7 @@ for e in ${EXAMPLE_DIR}/*; do
     exit $rc
   fi
 
-  chk900 '--clean-cache'
+  chk900 "--clean-cache"
   chk900
   cd ${cwd}
 done

@@ -114,7 +114,7 @@ ast.o:  include/var.h include/list.h include/value.h
 ast.o: include/dict.h include/scopedvar.h include/mkc_compiler.h
 ast.o: include/context.h include/mkc_check.h include/attribute.h
 ast.o: include/alternate.h include/compile.h include/os_process.h
-ast.o: include/process.h include/strutil.h
+ast.o: include/mkc_process.h include/strutil.h
 asttoken.o: include/asttoken.h
 chararr.o:   include/chararr.h
 chararr.o: include/mkc_error.h include/mkc_nodiscard.h include/strutil.h
@@ -228,7 +228,7 @@ process.o: include/dict.h include/var.h include/value.h include/const.h
 process.o: include/context.h include/dictdict.h include/dirmatch.h
 process.o: include/mkc_regex.h include/envutil.h include/fileop.h
 process.o: include/mkc_check.h include/mkc_util.h include/pathutil.h
-process.o: include/process.h include/strutil.h include/target.h
+process.o: include/mkc_process.h include/strutil.h include/target.h
 process.o: include/toposort.h include/tmppath.h include/tmutil.h
 scopedvar.o:   include/const.h
 scopedvar.o: include/dictdict.h include/dict.h include/mkc_error.h

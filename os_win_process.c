@@ -93,7 +93,7 @@ os_process_start (const char *targv[], int flags, const char *outfname)
   if (! CreateProcessW (
       NULL,           // module name
       wbuff,           // command line
-      NULL,           // process handle
+      NULL,           // mkc_process.handle
       NULL,           // hread handle
       inherit,        // handle inheritance
       val,            // set to DETACHED_PROCESS
@@ -225,7 +225,7 @@ os_process_pipe (const char *targv[], int flags, char *rbuff, size_t sz, size_t 
   if (! CreateProcessW (
       NULL,           // module name
       wbuff,           // command line
-      NULL,           // process handle
+      NULL,           // mkc_process.handle
       NULL,           // hread handle
       TRUE,           // handle inheritance
       val,            // set to DETACHED_PROCESS

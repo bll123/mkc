@@ -38,7 +38,7 @@
 #include "mkc_regex.h"
 #include "mkc_util.h"
 #include "pathutil.h"
-#include "process.h"
+#include "mkc_process.h"
 #include "scopedvar.h"
 #include "strutil.h"
 #include "target.h"
