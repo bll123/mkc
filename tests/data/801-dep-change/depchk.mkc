@@ -1,0 +1,6 @@
+
+.executable depchk {
+  .source depchk.c;
+}
+
+.auto_build;

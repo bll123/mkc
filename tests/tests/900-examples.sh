@@ -26,9 +26,9 @@ chk900() {
     cdisp="(cached)"
   fi
 
-  echo "  $enm: ${cdisp}"
+  echo "  $enm ${cdisp}"
   # all examples have hw.mkc (as of 2026-9-27)
-  ../../../mkc ${carg} --clean --prefix '' hw.mkc > ${REL_DIR}${LOG} 2>&1
+  ${REL_DIR}${MKC} ${carg} --clean --prefix '' hw.mkc > ${REL_DIR}${LOG} 2>&1
   rc=$?
   if [ $rc -ne 0 ]; then
     echo "   fail: test: ${enm} ${cdisp} $tnm"
@@ -60,6 +60,9 @@ chk900() {
 
 for e in ${EXAMPLE_DIR}/*; do
   if [ -f ${e}/disable.txt ]; then
+    continue
+  fi
+  if [ ! -d ${e} ]; then
     continue
   fi
 

@@ -58,7 +58,7 @@ void target_set_changed (target_t *target, bool changed);
 void target_topo_add_items (target_t *target, toposort_t *topo, list_t *hlist);
 void target_topo_add_deps (target_t *target, toposort_t *topo, const char *filename, sv_type_t svtype);
 
-int target_check_dependency_timestamp (target_t *target, const char *filepath, sv_type_t svtype);
+int target_check_dependencies_ts (target_t *target, const char *filepath, sv_type_t svtype);
 void target_get_dependencies (target_t *target, mkc_compiler_t compiler, const char *tgtname, const char *filepath, target_flag_t flags, chararr_t *cflags, sv_type_t svtype);
 void target_create_target (target_t *target, const char *path, tgt_type_t tgttype, const char *srcpath);
 void target_create_dependency (target_t *target, const char *path, const char *deppath);

@@ -34,17 +34,12 @@ grc=0
 target=""
 start=""
 START=F
-STOPONFAIL=F
 while test $# -gt 0; do
   case $1 in
     --start)
       START=T
       shift
       start=$1
-      shift
-      ;;
-    --stoponfail)
-      STOPONFAIL=T
       shift
       ;;
     *)
@@ -65,7 +60,7 @@ esac
 runtest () {
   dotest ${tnm}
   rc=$?
-  if [ \( $STOPONFAIL = T \) -a \( $rc -ne 0 \) ]; then
+  if [ $rc -ne 0 ]; then
     exit $rc
   fi
   if [ $rc -ne 0 ]; then continue; fi
@@ -73,7 +68,7 @@ runtest () {
     # shell scripts run their own diff...
     dodiff
     rc=$?
-    if [ \( $STOPONFAIL = T \) -a \( $rc -ne 0 \) ]; then
+    if [ $rc -ne 0 ]; then
       exit $rc
     fi
     if [ $rc -ne 0 ]; then

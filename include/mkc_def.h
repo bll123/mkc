@@ -76,9 +76,10 @@ typedef enum {
 } mkc_system_id_t;
 
 typedef enum {
-  MKC_ILIB_LOC_LIB,
-  MKC_ILIB_LOC_LIB64,
-  MKC_ILIB_LOC_NOTSET,
+  MKC_LIB_SHR_BIN,
+  MKC_LIB_SHR_LIB,
+  MKC_LIB_SHR_LIB64,
+  MKC_LIB_SHR_NOTSET,
 } mkc_lib_loc_t;
 
 typedef enum {

@@ -46,7 +46,7 @@ typedef struct target_t {
   mkc_log_t           * log;
   mkc_error_t         * mkcerr;
   tmppath_t           * tmppath;
-  char                * oodname;
+  char                * depname;
   bool                create_stage_bin;
   bool                create_stage_lib;
   bool                mkc_changed;
@@ -93,8 +93,8 @@ target_init (scopedvar_t *sv, compile_t *compile,
   target->create_stage_lib = false;
   target->mkc_changed = false;
   target->tmppath = tmppath_init (mkcerr, 6, "target");
-  target->oodname = tmppath_get (target->tmppath);
-  *target->oodname = '\0';
+  target->depname = tmppath_get (target->tmppath);
+  *target->depname = '\0';
 
   return target;
 }
@@ -106,7 +106,7 @@ target_free (target_t *target)
     return;
   }
 
-  tmppath_release (target->tmppath, target->oodname);
+  tmppath_release (target->tmppath, target->depname);
   tmppath_free (target->tmppath);
   free (target);
 }
@@ -228,8 +228,11 @@ target_topo_add_deps (target_t *target,
   tmppath_release (target->tmppath, dep);
 }
 
+/* Checks the target's dependencies' timestamps. */
+/* If any of these are newer than the target, then the target must be */
+/* re-compiled or re-linked */
 int
-target_check_dependency_timestamp (target_t *target,
+target_check_dependencies_ts (target_t *target,
     const char *filepath, sv_type_t svtype)
 {
   int64_t     fts;
@@ -237,23 +240,19 @@ target_check_dependency_timestamp (target_t *target,
   listidx_t   iteridx;
 
 
-  mkc_message (MKC_V_TMI, "chk-dep-ts: %s\n", filepath);
+  mkc_message (MKC_V_DEPENDENCY, "check dependency timestamps for %s\n", filepath);
   if (! sv_is_defined (target->sv, svtype,
       filepath, MKC_C_BVAR_DEPENDENCY)) {
-fprintf (stderr, "  ...not-def %s\n", filepath);
-    mkc_message (MKC_V_TMI, "chk-dep-ts: %s no-dep-def ood\n", filepath);
-    strcpy (target->oodname, "new");
+    mkc_message (MKC_V_DEPENDENCY, "%s is not in the cache\n", filepath);
     return TARGET_OUT_OF_DATE;
   }
 
   fts = target_get_timestamp (target, filepath);
   if (fts == 0) {
-    mkc_message (MKC_V_TMI, "chk-dep-ts: %s no-file ood\n", filepath);
+    mkc_message (MKC_V_DEPENDENCY, "%s does not exist\n", filepath);
     /* can short-circuit any filepath that does not have a timestamp set */
-    strcpy (target->oodname, filepath);
     return TARGET_OUT_OF_DATE;
   }
-fprintf (stderr, "  ...%s tm %" PRId64 "\n", filepath, fts);
 
   mkc_message (MKC_V_WTMI, "chk-dep-ts: %s fts: %" PRId64 "\n", filepath, fts);
   target_iter_dependency_ts_start (target, filepath, &iteridx, svtype);
@@ -262,15 +261,16 @@ fprintf (stderr, "  ...%s tm %" PRId64 "\n", filepath, fts);
       break;
     }
 
-fprintf (stderr, "  ...ts %" PRId64 " >= %" PRId64 "\n", ts, fts);
+    mkc_message (MKC_V_DEPENDENCY, "checking %s\n", target->depname);
+
     if (ts == 0 || ts >= fts) {
-      mkc_message (MKC_V_TMI, "chk-dep-ts: %s ts-chk ood\n", filepath);
-      strcpy (target->oodname, filepath);
+      mkc_message (MKC_V_DEPENDENCY, "dependency %s >= %s\n",
+          target->depname, filepath);
       return TARGET_OUT_OF_DATE;
     }
   }
 
-  mkc_message (MKC_V_TMI, "chk-dep-ts: %s curr\n", filepath);
+  mkc_message (MKC_V_DEPENDENCY, "%s is current\n", filepath);
   return TARGET_CURRENT;
 }
 
@@ -289,7 +289,7 @@ target_get_dependencies (target_t *target,
   mstime_t        starttm;
 
   mstimestart (&starttm);
-  mkc_message (MKC_V_TMI, "get-deps: %s\n", filepath);
+  mkc_message (MKC_V_DEPENDENCY, "get-deps: %s\n", filepath);
 
   rsz = MKC_LARGE_BUFF_SZ;
   rbuff = malloc (rsz);
@@ -376,7 +376,7 @@ target_get_dependencies (target_t *target,
 
     etm = mstimeend (&starttm);
     mkc_elapsed_disp (etm, tmp, sizeof (tmp));
-    mkc_message (MKC_V_TMI, "get-deps: %s %s\n", filepath, tmp);
+    mkc_message (MKC_V_DEPENDENCY, "get-deps: %s %s\n", filepath, tmp);
   }
 }
 
@@ -589,7 +589,7 @@ target_iter_dependency_ts (target_t *target, const char *filepath,
 
   sv_value_get_str (target->sv, &tvalue, dep, sizeof (dep));
   mkc_message (MKC_V_WTMI, "dep: %s ", dep);
-fprintf (stderr, "  ...dep: %s\n", dep);
+  strcpy (target->depname, dep);
 
   ts = target_get_timestamp (target, dep);
   mkc_message_no_indent (MKC_V_WTMI, "%" PRId64 "\n", ts);
@@ -624,9 +624,9 @@ target_create_dependency (target_t *target, const char *path,
   return;
 }
 
-/* gets the dependencies for an object file if out of date */
-/* these will include all of the header files */
-/* makes sure all timestamps for the dependencies are populated */
+/* Gets the dependencies for an object file if out of date. */
+/* These will include all of the header files. */
+/* Makes sure all timestamps for the dependencies are populated. */
 void
 target_object_source (target_t *target, const char *objpath,
     const char *srcname)
@@ -636,22 +636,31 @@ target_object_source (target_t *target, const char *objpath,
   value_t         * valdeplist;
   listidx_t       diteridx;
   listidx_t       didx;
+  int             outofdate = TARGET_CURRENT;
+  chararr_t       * compflags;
+
 
   mkc_log (target->log, MKC_LOG_TARGET, "object-file: %s %s\n", objpath, srcname);
 
-  *target->oodname = '\0';
+  *target->depname = '\0';
 
-  if (target_check_dependency_timestamp (
-      target, objpath, SV_T_BUILD_DATA) == TARGET_OUT_OF_DATE) {
-    chararr_t   * compflags;
+  /* If any of the target's dependencies are newer than the target. */
+  /* Then the target's dependencies must all be re-generated. */
 
-    mkc_message (MKC_V_INFO, "getting dependencies for %s\n", objpath);
-    compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
-    target_get_dependencies (target,
-        target->attr->currcompiler, objpath, srcname, tgtflags, compflags,
-        SV_T_BUILD_DATA);
-    chararr_free (compflags);
+  if (outofdate == TARGET_CURRENT) {
+    outofdate = target_check_dependencies_ts (target, objpath, SV_T_BUILD_DATA);
   }
+
+  if (outofdate == TARGET_CURRENT) {
+    return;
+  }
+
+  mkc_message (MKC_V_INFO, "getting dependencies for %s\n", objpath);
+  compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
+  target_get_dependencies (target,
+      target->attr->currcompiler, objpath, srcname, tgtflags, compflags,
+      SV_T_BUILD_DATA);
+  chararr_free (compflags);
 
   valdeplist = sv_get_value (target->sv, SV_T_BUILD_DATA,
       objpath, MKC_C_BVAR_DEPENDENCY);
@@ -732,7 +741,7 @@ target_build (target_t *target, list_t *blist)
   mstimestart (&starttm);
   picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
 
-  *target->oodname = '\0';
+  *target->depname = '\0';
 
   source = tmppath_get (target->tmppath);
   *source = '\0';
@@ -837,18 +846,17 @@ target_build (target_t *target, list_t *blist)
     }
 
     if (tgttype != TGT_T_SOURCE) {
-fprintf (stderr, "  ...chk %s\n", builditem);
-      if (target_check_dependency_timestamp (
+      if (target_check_dependencies_ts (
           target, builditem, SV_T_BUILD_DATA) == TARGET_CURRENT) {
-        mkc_log (target->log, MKC_LOG_GENERAL, "== current: %s: %s\n", buildtag, builditem);
-        mkc_message (MKC_V_INFO, "-- current: %s: %s\n", buildtag, builditem);
+        mkc_log (target->log, MKC_LOG_GENERAL, "== current: %s\n", builditem);
+        mkc_message (MKC_V_INFO, "-- current: %s\n", builditem);
         continue;
       }
 
       mkc_log (target->log, MKC_LOG_GENERAL, "== %s: %s\n", buildtag, builditem);
       mkc_message (MKC_V_BASIC, "-- %s: %s\n", buildtag, builditem);
-      if (*target->oodname) {
-        mkc_message (MKC_V_INFO, "out-of-date: %s\n", target->oodname);
+      if (*target->depname) {
+        mkc_message (MKC_V_INFO, "%s >= %s\n", target->depname, builditem);
       }
     }
 
@@ -1324,3 +1332,4 @@ target_set_type (target_t *target, sv_type_t svtype,
         tgttype, MKC_VCTXT_BUILD);
   }
 }
+

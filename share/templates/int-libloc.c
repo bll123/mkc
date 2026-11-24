@@ -13,26 +13,30 @@
 int
 main (void)
 {
-  int           libloc = MKC_ILIB_LOC_NOTSET;
+  int           libloc = MKC_LIB_SHR_NOTSET;
 #if defined (__linux__)
   int           rc;
   struct stat   statbuf;
 
   /* is there a better way to determine this? */
 
-  libloc = MKC_ILIB_LOC_LIB;
+  libloc = MKC_LIB_SHR_LIB;
 
   rc = stat ("/lib64/libc.so", &statbuf);
   if (rc == 0) {
-    libloc = MKC_ILIB_LOC_LIB64;
+    libloc = MKC_LIB_SHR_LIB64;
   }
-  rc = stat ("/lib64/libc.so.6", &statbuf);
-  if (rc == 0) {
-    libloc = MKC_ILIB_LOC_LIB64;
+  if (libloc == MKC_LIB_SHR_NOTSET) {
+    rc = stat ("/lib64/libc.so.6", &statbuf);
+    if (rc == 0) {
+      libloc = MKC_LIB_SHR_LIB64;
+    }
   }
-  rc = stat ("/lib64/libc.so.7", &statbuf);
-  if (rc == 0) {
-    libloc = MKC_ILIB_LOC_LIB64;
+  if (libloc == MKC_LIB_SHR_NOTSET) {
+    rc = stat ("/lib64/libc.so.7", &statbuf);
+    if (rc == 0) {
+      libloc = MKC_LIB_SHR_LIB64;
+    }
   }
 #endif
   fprintf (stdout, "%d\n", libloc);

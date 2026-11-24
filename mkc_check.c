@@ -178,7 +178,7 @@ check_system_type (check_t *check, mkc_compiler_t compiler)
   compile_usetemplate (check->compile);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-system", rbuff, sizeof (rbuff));
-  if (rc == 0) {
+  if (rc == 0 && *rbuff) {
     systype = atoi (rbuff);
   } else {
     mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-system");
@@ -209,7 +209,7 @@ check_system_id (check_t *check, mkc_compiler_t compiler)
   compile_usetemplate (check->compile);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-sysid", rbuff, sizeof (rbuff));
-  if (rc == 0) {
+  if (rc == 0 && *rbuff) {
     sysid = atoi (rbuff);
   } else {
     mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-sysid");
@@ -256,7 +256,7 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
   compile_usetemplate (check->compile);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-libloc", rbuff, sizeof (rbuff));
-  if (rc == 0) {
+  if (rc == 0 && *rbuff) {
     libloc = atoi (rbuff);
   } else {
     mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-libloc");
@@ -286,7 +286,7 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
   compile_usetemplate (check->compile);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-compid", rbuff, sizeof (rbuff));
-  if (rc == 0) {
+  if (rc == 0 && *rbuff) {
     compid = atoi (rbuff);
   } else {
     mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-compid");
@@ -677,7 +677,7 @@ check_size (check_t *check,
   compile_usetemplate (check->compile);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "c-size", rbuff, sizeof (rbuff));
-  if (rc == 0) {
+  if (rc == 0 && *rbuff) {
     sz = atoi (rbuff);
   }
   compile_reset (check->compile);

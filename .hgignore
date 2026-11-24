@@ -12,13 +12,13 @@
 ^mkc_2$
 ^mkc_config\.h$
 ^mkc_files/
+/mkc_files/
 ^mkc_lex\.c$
 ^mkc_lex\.h$
 ^mkc_grammar\.c$
 ^mkc_grammar\.h$
 ^mkc_grammar\.output$
 ^pkg\.log$
-^share/examples/[^/]*/mkc_files/
 ^tests/tmp/
 ^topochk$
 ^web/lastwiki\.txt$

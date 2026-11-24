@@ -24,7 +24,7 @@ enum {
   MKC_LOG_CHECK         = (1 << 3),
   MKC_LOG_ERROR         = (1 << 4),
   MKC_LOG_GENERAL       = (1 << 5),
-  MKC_LOG_NOTINUSE_A    = (1 << 6),
+  MKC_LOG_DEPENDENCY    = (1 << 6),
   MKC_LOG_PROCESS       = (1 << 7),
   MKC_LOG_SCOPED_VAR    = (1 << 8),
   MKC_LOG_STATISTICS    = (1 << 9),
@@ -43,16 +43,17 @@ enum {
 
 /* verbosity levels */
 typedef enum {
-  MKC_V_QUIET     = 0,
-  MKC_V_BASIC     = 1,
-  MKC_V_STATS     = 1,
-  MKC_V_COMMANDS  = 2,
-  MKC_V_CACHED    = 3,
-  MKC_V_INFO      = 4,
-  MKC_V_OUTPUT    = 5,
-  MKC_V_MORE_INFO = 6,
-  MKC_V_TMI       = 7,    // too much information, always last - 1
-  MKC_V_WTMI      = 8,    // way too much information, always last
+  MKC_V_QUIET       = 0,
+  MKC_V_BASIC       = 1,
+  MKC_V_STATS       = 1,
+  MKC_V_COMMANDS    = 2,
+  MKC_V_CACHED      = 3,
+  MKC_V_INFO        = 4,
+  MKC_V_DEPENDENCY  = 5,
+  MKC_V_OUTPUT      = 6,
+  MKC_V_MORE_INFO   = 7,
+  MKC_V_TMI         = 8,    // too much information, always last - 1
+  MKC_V_WTMI        = 9,    // way too much information, always last
 } log_verbose_t;
 
 typedef enum {

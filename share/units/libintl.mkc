@@ -4,12 +4,12 @@
 #
 # Sets:
 #     _function_wbindtextdomain (windows)
+#     _package_libintl
+#     libintl_LIBS
+#   These are not strictly necessary, and may be removed at a later date.
 #     _function_bindtextdomain
 #     _function_textdomain
 #     _function_gettext
-#     _package_libintl
-#     libintl_LIBS
-#       only exists if _package_libintl is true.
 #
 # Uses:
 #     MKC_COMMON_INCLUDE
@@ -19,9 +19,6 @@
 #
 # Checks for the 'libintl' library and determines the correct
 # compiler flags.
-#
-# The check for both libintl and libiconv may have been for
-# very old systems, and is probably no longer needed
 #
 
 {
@@ -51,11 +48,13 @@
 
     .check_function libintl_bindtextdomain {
       .alternate {
+        # many systems include libintl as part of libc
         .header libintl.h;
         .compiler_flags ${MKC_COMMON_INCLUDE};
         .link_flags ${MKC_COMMON_LIB};
       }
       .alternate {
+        # other systems still have a separate libintl
         .name mkc_libintl_intl;
         .header libintl.h;
         .compiler_flags ${MKC_COMMON_INCLUDE};
@@ -63,6 +62,8 @@
         .libraries '-lintl';
       }
       .alternate {
+        # The check for both libintl and libiconv may have been for
+        # very old systems, and is probably no longer needed
         .name mkc_libintl_intl_iconv;
         .header libintl.h;
         .compiler_flags ${MKC_COMMON_INCLUDE};

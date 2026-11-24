@@ -14,6 +14,7 @@ pre-alpha
 
 * Bug Fixes:
     * Fix cache invalidation.
+    * Fix dependency issues.
     * Fix function argument expansion.
     * Fix prefix change processing.
     * Fix syntax error exit code.
