@@ -45,14 +45,14 @@ dotest () {
 
   if [ $expfail = T ]; then
     if [ $trc -eq 0 ]; then
-      echo "   fail: test: ${cachedisp} $tfile"
+      echo "   fail: ${cachedisp} $tfile"
       trc=1
     else
       trc=0
     fi
   else
     if [ $trc -ne 0 ]; then
-      echo "   fail: test: ${cachedisp} $tfile"
+      echo "   fail: ${cachedisp} $tfile"
     fi
   fi
 

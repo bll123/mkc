@@ -31,11 +31,11 @@ chk900() {
   ${REL_DIR}${MKC} ${carg} --clean --prefix '' hw.mkc > ${REL_DIR}${LOG} 2>&1
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${enm} ${cdisp} $tnm"
+    echo "   fail: ${enm} ${cdisp} $tnm"
     exit $rc
   fi
   if [ ! -x mkc_files/hw/stage/bin/hw ]; then
-    echo "   fail: test: ${enm} (no executable) ${cdisp} $tnm"
+    echo "   fail: ${enm} (no executable) ${cdisp} $tnm"
     exit 1
   fi
 
@@ -46,14 +46,14 @@ chk900() {
   out=`./mkc_files/hw/stage/bin/hw`
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${enm} (run failed) ${cdisp} $tnm"
+    echo "   fail: ${enm} (run failed) ${cdisp} $tnm"
     exit $rc
   fi
 
   PATH="${OPATH}"
 
   if [ "$out" != "hello world" ]; then
-    echo "   fail: test: ${enm} (incorrect output) ${cdisp} $tnm"
+    echo "   fail: ${enm} (incorrect output) ${cdisp} $tnm"
     exit 1
   fi
 }
@@ -71,7 +71,7 @@ for e in ${EXAMPLE_DIR}/*; do
   cd ${e}
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${enm} (chdir) $tnm"
+    echo "   fail: ${enm} (chdir) $tnm"
     cd ${cwd}
     exit $rc
   fi

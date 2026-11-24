@@ -34,19 +34,19 @@ cp -f a.h da.h
 ${REL_DIR}${MKC} depchk.mkc >> ${REL_DIR}${LOG} 2>&1
 rc=$?
 if [ $rc -ne 0 ]; then
-  echo "   fail: test: $tnm (da.h: build)"
+  echo "   fail: $tnm (da.h: build)"
   exit $rc
 fi
 
 c=`grep "'da.h'" ${cache801} | wc -l`
 if [ $c -ne 2 ]; then
-  echo "   fail: test: $tnm (da.h: count of a)"
+  echo "   fail: $tnm (da.h: count of a)"
   cleanall
   exit 1
 fi
 c=`grep "'db.h'" ${cache801} | wc -l`
 if [ $c -gt 1 ]; then
-  echo "   fail: test: $tnm (da.h: count of b)"
+  echo "   fail: $tnm (da.h: count of b)"
   cleanall
   exit 1
 fi
@@ -58,19 +58,19 @@ cp -f b.h db.h
 ${REL_DIR}/${MKC} depchk.mkc >> ${REL_DIR}${LOG} 2>&1
 rc=$?
 if [ $rc -ne 0 ]; then
-  echo "   fail: test: $tnm (db.h: build)"
+  echo "   fail: $tnm (db.h: build)"
   exit $rc
 fi
 
 c=`grep "'da.h'" ${cache801} | wc -l`
 if [ $c -gt 1 ]; then
-  echo "   fail: test: $tnm (db.h: count of a)"
+  echo "   fail: $tnm (db.h: count of a)"
   cleanall
   exit 1
 fi
 c=`grep "'db.h'" ${cache801} | wc -l`
 if [ $c -ne 2 ]; then
-  echo "   fail: test: $tnm (db.h: count of b)"
+  echo "   fail: $tnm (db.h: count of b)"
   cleanall
   exit 1
 fi
@@ -82,19 +82,19 @@ cp -f a.h da.h
 ${REL_DIR}/${MKC} depchk.mkc >> ${REL_DIR}${LOG} 2>&1
 rc=$?
 if [ $rc -ne 0 ]; then
-  echo "   fail: test: $tnm (da.h: 2: build)"
+  echo "   fail: $tnm (da.h: 2: build)"
   exit $rc
 fi
 
 c=`grep "'da.h'" ${cache801} | wc -l`
 if [ $c -ne 2 ]; then
-  echo "   fail: test: $tnm (da.h: 2: count of a)"
+  echo "   fail: $tnm (da.h: 2: count of a)"
   cleanall
   exit 1
 fi
 c=`grep "'db.h'" ${cache801} | wc -l`
 if [ $c -gt 1 ]; then
-  echo "   fail: test: $tnm (da.h: 2: count of b)"
+  echo "   fail: $tnm (da.h: 2: count of b)"
   cleanall
   exit 1
 fi

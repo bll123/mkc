@@ -27,5 +27,6 @@ main (void)
 #endif
 
   fprintf (stdout, "%d\n", compid);
+  fflush (stdout);
   return 0;
 }

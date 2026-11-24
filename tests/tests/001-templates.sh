@@ -37,7 +37,7 @@ chkcomp() {
       ${MKCTMP}/testtmpl.c >&2
   rc=$?
   if [ $rc -ne 0 ]; then
-    echo "   fail: test: ${tmpl}" >&2
+    echo "   fail: ${tmpl}" >&2
     exit $rc
   fi
 }

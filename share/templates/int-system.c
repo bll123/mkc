@@ -50,5 +50,6 @@ main (void)
   rc = MKC_ISYS_BSD;
 #endif
   fprintf (stdout, "%d\n", rc);
+  fflush (stdout);
   return 0;
 }

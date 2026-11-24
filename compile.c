@@ -493,18 +493,14 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
   bool            cpreprocess = false;
   mkc_alternate_t * alt;
 
-  tbuff = malloc (tsz);
-  if (tbuff == NULL) {
-    mkc_error_set (compile->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    return MKC_ERR_FAILURE;
-  }
+  tbuff = tmppath_get (compile->tmppath);
 
   if (rbuff == NULL) {
     rsz = MKC_LARGE_BUFF_SZ;
     rbuff = malloc (rsz);
     if (rbuff == NULL) {
       mkc_error_set (compile->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-      free (tbuff);
+      tmppath_release (compile->tmppath, tbuff);
       return MKC_ERR_FAILURE;
     }
     *rbuff = '\0';
@@ -517,8 +513,8 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
   compile_get_compstr (compile, compiler, compstr, MKC_PATH_MAX);
   chararr_append (compile->targv, compstr);
 
+  sfx = compiler_get_suffix (compiler);
   if (compile->usetemplate) {
-    sfx = compiler_get_suffix (compiler);
     compile_file_sub_copy (compile, tbuff, tsz, fname, ".c", sfx);
   } else {
     stpecpy (tbuff, tbuff + tsz, fname);
@@ -541,15 +537,20 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
     chararr_append (compile->targv,
         compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
     if (compile->output == NULL) {
-      path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.o", compile->mkcerr);
+      char    * fbuff;
+
+      fbuff = tmppath_get (compile->tmppath);
+      snprintf (fbuff, MKC_PATH_MAX, "%s%s", fname, ".o");
+      path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, fbuff, compile->mkcerr);
       chararr_append (compile->targv, outfile);
+      tmppath_release (compile->tmppath, fbuff);
     } else {
       chararr_append (compile->targv, compile->output);
     }
   }
   chararr_append (compile->targv, tbuff);
   if (mkc_error_chk_err (compile->mkcerr)) {
-    free (tbuff);
+    tmppath_release (compile->tmppath, tbuff);
     tmppath_release (compile->tmppath, compstr);
     tmppath_release (compile->tmppath, outfile);
     if (rallocated) {
@@ -570,7 +571,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
   rbuff [retsz] = '\0';
   compile_display_output (compile, rbuff, retsz, "compile log", rc);
 
-  free (tbuff);
+  tmppath_release (compile->tmppath, tbuff);
   tmppath_release (compile->tmppath, compstr);
   tmppath_release (compile->tmppath, outfile);
   if (rallocated) {
@@ -586,10 +587,11 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   int               rc;
   size_t            retsz;
   bool              rallocated = false;
-  char              *compstr;
-  char              *outfile;
-  char              *objfile;
-  mkc_alternate_t  * alt;
+  char              * compstr;
+  char              * outfile;
+  char              * objfile;
+  mkc_alternate_t   * alt;
+  char              * tbuff;
 
 
   if (rbuff == NULL) {
@@ -618,6 +620,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   compstr = tmppath_get (compile->tmppath);
   objfile = tmppath_get (compile->tmppath);
   outfile = tmppath_get (compile->tmppath);
+  tbuff = tmppath_get (compile->tmppath);
 
   compile_get_compstr (compile, compiler, compstr, MKC_PATH_MAX);
   chararr_append (compile->targv, compstr);
@@ -625,7 +628,8 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv,
       compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
   if (compile->output == NULL) {
-    path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    snprintf (tbuff, MKC_PATH_MAX, "%s%s", fname, ".exe");
+    path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
     chararr_append (compile->targv, compile->output);
@@ -638,7 +642,8 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   compile_append_list_arg (compile, alt->linkflags);
 
   if (chararr_size (compile->objects) == 0) {
-    path_build (MKC_PATH_MKC_F_TMP, objfile, MKC_PATH_MAX, "mkctest.o", compile->mkcerr);
+    snprintf (tbuff, MKC_PATH_MAX, "%s%s", fname, ".o");
+    path_build (MKC_PATH_MKC_F_TMP, objfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
     chararr_append (compile->targv, objfile);
   } else {
     compile_append_chararr (compile, compile->objects);
@@ -653,6 +658,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
     tmppath_release (compile->tmppath, compstr);
     tmppath_release (compile->tmppath, objfile);
     tmppath_release (compile->tmppath, outfile);
+    tmppath_release (compile->tmppath, tbuff);
     if (rallocated) {
       free (rbuff);
     }
@@ -672,6 +678,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   tmppath_release (compile->tmppath, compstr);
   tmppath_release (compile->tmppath, objfile);
   tmppath_release (compile->tmppath, outfile);
+  tmppath_release (compile->tmppath, tbuff);
   if (rallocated) {
     free (rbuff);
   }
@@ -686,7 +693,8 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   int         rc;
   bool        rallocated = false;
   size_t      retsz;
-  char        *exefile;
+  char        * exefile;
+  char        * tbuff;
 
   rc = compile_link (compile, compiler, fname, NULL, 0, ctype);
   compile->preprocess = false;
@@ -696,12 +704,15 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   }
 
   exefile = tmppath_get (compile->tmppath);
+  tbuff = tmppath_get (compile->tmppath);
 
   chararr_reset (compile->targv, 0);
-  path_build (MKC_PATH_MKC_F_TMP, exefile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+  snprintf (tbuff, MKC_PATH_MAX, "%s%s", fname, ".exe");
+  path_build (MKC_PATH_MKC_F_TMP, exefile, MKC_PATH_MAX, tbuff, compile->mkcerr);
   chararr_append (compile->targv, exefile);
   if (mkc_error_chk_err (compile->mkcerr)) {
     tmppath_release (compile->tmppath, exefile);
+    tmppath_release (compile->tmppath, tbuff);
     return MKC_ERR_FAILURE;
   }
   chararr_append (compile->targv, NULL);
@@ -712,6 +723,7 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
     if (rbuff == NULL) {
       mkc_error_set (compile->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
       tmppath_release (compile->tmppath, exefile);
+      tmppath_release (compile->tmppath, tbuff);
       return MKC_ERR_FAILURE;
     }
     rallocated = true;
@@ -729,6 +741,7 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   compile_display_output (compile, rbuff, retsz, "run log", rc);
 
   tmppath_release (compile->tmppath, exefile);
+  tmppath_release (compile->tmppath, tbuff);
   if (rallocated) {
     free (rbuff);
   }
@@ -766,6 +779,7 @@ compile_ar (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv, MKC_C_PROG_AR_ARGS);
 
   if (compile->output == NULL) {
+// ### this is wrong
     path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
@@ -870,13 +884,12 @@ static void
 compile_display_output (compile_t *compile,
     const char *rbuff, size_t retsz, const char *tag, int rc)
 {
-  mkc_log (compile->log, MKC_LOG_GENERAL, "  rc: %d\n", rc);
+  mkc_log (compile->log, MKC_LOG_GENERAL, "--- %s %d (%zd)\n", tag, rc, retsz);
 
   if (retsz == 0) {
     return;
   }
 
-  mkc_log (compile->log, MKC_LOG_GENERAL, "--- %s (%zd)\n", tag, retsz);
   if (rc != 0 ||
       retsz < 5000 ||
       compile->mkcoptions->verbose >= MKC_V_OUTPUT) {

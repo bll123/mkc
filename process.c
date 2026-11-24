@@ -3361,7 +3361,7 @@ process_initial_checks (process_t *process)
   int         rc;
   int         isystype;
   char        * tbuff = NULL;
-  const char  * tmp;
+  const char  * tmp = NULL;
 
   mkc_log (process->log, MKC_LOG_CHECK, "== internal checks\n");
 
@@ -3505,7 +3505,7 @@ process_initial_checks (process_t *process)
   }
   sv_set_str (process->sv, SV_T_INTERNAL,
       MKC_C_LIBSHAREDNAME, NULL, tmp, MKC_VCTXT_SYSTEM);
-  path_set_dir (MKC_IDIR_LIB_SHARED, tmp);
+  path_set_dir_relative (MKC_IDIR_LIB_SHARED, tmp);
   mkc_log (process->log, MKC_LOG_GENERAL, "lib-loc: %d %s\n", process->libloc, tmp);
 
   /* check if compiler supports the -MM flag */

@@ -349,7 +349,7 @@ check_arg_count (check_t *check, mkc_compiler_t compiler,
   int             matchcount = 0;
 #endif
 
-#if ! _have_regex
+#if _have_regex
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: arg_count: %s\n", funcname);
 #else
   mkc_message (MKC_V_BASIC, "-- check arg_count: disabled\n");

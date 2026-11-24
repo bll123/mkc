@@ -19,5 +19,6 @@ main (void)
 
   sz = sizeof (${MKC_TV_TEST_SIZE});
   fprintf (stdout, "%zd\n", sz);
+  fflush (stdout);
   return 0;
 }

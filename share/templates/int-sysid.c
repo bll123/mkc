@@ -148,5 +148,6 @@ main (void)
   fclose (fh);
 
   fprintf (stdout, "%d\n", sysid);
+  fflush (stdout);
   return 0;
 }

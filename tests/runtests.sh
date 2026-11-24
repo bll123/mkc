@@ -122,7 +122,7 @@ for tnm in ${tdir}/${pattern}; do
   cachedisp=""
   if [ $cache = T ]; then
     cachearg="--clean-cache"
-    cachedisp="(cached)"
+    cachedisp=""
   fi
   runtest
 
@@ -131,7 +131,7 @@ for tnm in ${tdir}/${pattern}; do
   fi
   if [ \( $cache = T \) -a \( $expfail = F \) ]; then
     cachearg=""
-    cachedisp=""
+    cachedisp="(cached)"
     runtest
   fi
 done

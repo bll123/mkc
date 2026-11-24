@@ -6,13 +6,18 @@
 /* clean up the argument list, remove all the extra stuff */
 #if ${MKC_I_VARIADIC_MACRO}
 # define __asm__(...)
+# undef __nonnull__
 # define __nonnull__(...)
+# undef __nonnull
 # define __nonnull(...)
 #else
 # define __asm__(a)
+# undef __nonnull__
 # define __nonnull__(a)
+# undef __nonnull
 # define __nonnull(a)
 #endif
+#undef _Nonnull
 #define _Nonnull(a)
 #define __asm(a)
 #define __attribute__(a)

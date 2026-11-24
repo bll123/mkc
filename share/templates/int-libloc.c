@@ -2,7 +2,7 @@
 
 /* this is a compile and execute test */
 /* the return value is printed to stdout */
-/* the library location is only valid for Linux */
+/* this test is only valid for Linux (2026-11-24) */
 
 #include <stdio.h>
 #include <stddef.h>
@@ -40,5 +40,6 @@ main (void)
   }
 #endif
   fprintf (stdout, "%d\n", libloc);
+  fflush (stdout);
   return 0;
 }
