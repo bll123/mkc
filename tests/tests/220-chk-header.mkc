@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .check_header 'sys/stat.h' {
   .on_success {
     .print '  ok a';

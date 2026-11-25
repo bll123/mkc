@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 # test double quoted string with escapes
 .print "quote-mark\"";
 .print "backspace\b";

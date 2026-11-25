@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 # string regex comparisons
 
 # not testing regular expressions, testing if the operator works

@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 # checks the alternate attribute
 
 .check_size chk204_a_t {

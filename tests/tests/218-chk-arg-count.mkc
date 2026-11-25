@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .check_arg_count chk_v {
   .compiler_flags '-Itests/data';
   .header 218-chk-arg-count.h;

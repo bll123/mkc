@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .set a [ 'a' 'b' 'c' 'd' ];
 .set b [ 1 2 3 4 ];
 .set c ${a};

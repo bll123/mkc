@@ -1,5 +1,6 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
 
 # break not in loop
 .if (1 == 1) {

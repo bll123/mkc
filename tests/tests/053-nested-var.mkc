@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .set a [ 1 ];
 .set b [ 2 ];
 .set c [[ 'x' 3 ]];

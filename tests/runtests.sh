@@ -33,13 +33,21 @@ grc=0
 
 target=""
 start=""
+stopat=""
 START=F
+STOPAT=F
 while test $# -gt 0; do
   case $1 in
     --start)
       START=T
       shift
       start=$1
+      shift
+      ;;
+    --stopat)
+      STOPAT=T
+      shift
+      stopat=$1
       shift
       ;;
     *)
@@ -133,6 +141,14 @@ for tnm in ${tdir}/${pattern}; do
     cachearg=""
     cachedisp="(cached)"
     runtest
+  fi
+
+  if [ $STOPAT = T ]; then
+    case ${tnm} in
+      */${stopat}-*)
+        break
+        ;;
+    esac
   fi
 done
 

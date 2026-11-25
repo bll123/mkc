@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .set fff "111";
 .set ddd '222';
 .set iii '333';

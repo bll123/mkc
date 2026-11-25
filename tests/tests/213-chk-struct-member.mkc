@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .check_struct_member 'struct stat' st_mode {
   .header sys/stat.h;
   .on_success {

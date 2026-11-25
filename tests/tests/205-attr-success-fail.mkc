@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 # checks the on_success/fail attribute
 
 .check_size unknown_t {

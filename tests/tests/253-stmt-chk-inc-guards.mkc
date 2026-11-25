@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .add_compile_flag '-Itests/data/253-stmt-chk-inc-guards-ok';
 
 .check_include_guards {

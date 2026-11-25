@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 # checks the header attribute, uses check_size to test it.
 
 .check_size 'DIR *' {

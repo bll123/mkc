@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .check_shell_extract 'tests/data/219-chk-shell-extract.txt';
 
 .if (${aaa} eq "abc123") {

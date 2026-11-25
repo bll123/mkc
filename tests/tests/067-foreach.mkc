@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 .foreach a .in .range (1 4) {
   .print "a: ${a}";
 }

@@ -1,5 +1,7 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
+.project mkctest;
+
 # checks the compiler_flags attribute, uses check_size to test it.
 
 .set v [ '-DAAA=1' '-DBBB=2' ];
