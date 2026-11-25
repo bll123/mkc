@@ -30,6 +30,7 @@
 #include "dirmatch.h"
 #include "envutil.h"
 #include "fileop.h"
+#include "list.h"
 #include "mkc_check.h"
 #include "mkc_def.h"
 #include "mkc_error.h"
@@ -237,7 +238,6 @@ static void process_check_mkc_timestamp (process_t *process);
 static void process_clean_check (process_t *process);
 static void process_init_build_vars (process_t *process);
 static void process_set_runpath (process_t *process, const char *tgtpath);
-static void process_set_project_name (process_t *process, const char *nm);
 static void process_object_dependency (process_t *process, const char *tgtpath);
 static void process_library_dependency (process_t *process, const char *tgtpath, bool incache);
 static void process_clean_build_data (process_t *process);
@@ -345,7 +345,7 @@ process_init (scopedvar_t *sv,
   if (p != NULL) {
     *p = '\0';
     /* the default project name as determined by the .mkc filename */
-    /* this will be overridden by the 'project' statement */
+    /* this will be overridden by the .project statement */
     process_set_project_name (process, tbuff);
   }
 
@@ -396,10 +396,7 @@ process_init (scopedvar_t *sv,
   }
 
   mkc_log (process->log, MKC_LOG_CHECK, "== end internal checks\n");
-  /* make sure the project directory exists */
-  mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
-  path_build (MKC_PATH_MKC_F_PROJECT, tbuff, MKC_PATH_MAX, "log.txt", mkcerr);
-  mkc_log_open (log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_NEW);
+
   path_build (MKC_PATH_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
 
@@ -1953,7 +1950,7 @@ process_stmt_loadcache_post (process_t *process)
     process_find_executables (process);
     check_getconf (process->check);
 
-    path_build (MKC_PATH_MKC_F_PROJECT, tbuff, MKC_PATH_MAX, "log.txt", process->mkcerr);
+    path_build (MKC_PATH_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
     mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_APPEND);
 
     process->reset_build = true;
@@ -1985,6 +1982,7 @@ process_stmt_loadcache_post (process_t *process)
   target_set_changed (process->target, changed);
 
   process->inloadcache = false;
+  process->mkcoptions->cache_loaded = true;
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
@@ -2161,11 +2159,15 @@ process_stmt_project (process_t *process, value_t *valnm)
         MKC_VCTXT_RESET);
   }
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
-
   process_attr_clear (process);
   return;
+}
+
+void
+process_stmt_project_post (process_t *process)
+{
+  process_check_mkc_timestamp (process);
+  process_clean_check (process);
 }
 
 int
@@ -3193,13 +3195,7 @@ process_save_cache (process_t *process, const char *outfile,
   tbuff = tmppath_get (process->tmppath);
   *tbuff = '\0';
 
-  if (outfile == NULL) {
-    outfile = "cache.mkc";
-  }
-
-  /* make sure the project directory exists */
-  mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
-  path_build (MKC_PATH_MKC_F_PROJECT, tbuff, MKC_PATH_MAX,
+  path_build (MKC_PATH_CACHE_NAME, tbuff, MKC_PATH_MAX,
       outfile, process->mkcerr);
   fh = fileop_open (tbuff, "w");
   if (fh == NULL) {
@@ -3268,6 +3264,52 @@ process_profile_is_current (process_t *process, value_t *valnm)
   }
 
   return false;
+}
+
+char *
+process_get_cache_name (process_t *process)
+{
+  char    * cachefn = NULL;
+
+  if (process == NULL) {
+    return NULL;
+  }
+
+  cachefn = tmppath_get (process->tmppath);
+  path_build (MKC_PATH_CACHE_NAME, cachefn, MKC_PATH_MAX,
+      NULL, process->mkcerr);
+  if (! fileop_exists (cachefn)) {
+    tmppath_release (process->tmppath, cachefn);
+    cachefn = NULL;
+  }
+  return cachefn;
+}
+
+void
+process_free_cache_name (process_t *process, char *cachefn)
+{
+  if (process == NULL || cachefn == NULL) {
+    return;
+  }
+
+  tmppath_release (process->tmppath, cachefn);
+}
+
+void
+process_set_project_name (process_t *process, const char *nm)
+{
+  char      * tbuff;
+
+  tbuff = tmppath_get (process->tmppath);
+
+  datafree (process->projectname);
+  process->projectname = strdup (nm);
+  path_set_dir_relative (MKC_IDIR_PROJECT, nm);
+  process_set_path_vars (process);
+
+  path_build (MKC_PATH_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+  mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_NEW);
+  tmppath_release (process->tmppath, tbuff);
 }
 
 /* internal routines */
@@ -4421,15 +4463,6 @@ process_set_runpath (process_t *process, const char *tgtpath)
   tmppath_release (process->tmppath, mkc_prefix);
   tmppath_release (process->tmppath, runpath);
   tmppath_release (process->tmppath, tbuff);
-}
-
-static void
-process_set_project_name (process_t *process, const char *nm)
-{
-  datafree (process->projectname);
-  process->projectname = strdup (nm);
-  path_set_dir_relative (MKC_IDIR_PROJECT, nm);
-  process_set_path_vars (process);
 }
 
 static void

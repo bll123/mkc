@@ -12,8 +12,8 @@
 
 #include "ast.h"
 #include "dict.h"
-#include "list.h"
 #include "context.h"
+#include "list.h"
 #include "mkc_check.h"
 #include "mkc_def.h"
 #include "mkc_error.h"
@@ -176,27 +176,27 @@ enum {
 
 typedef struct astmain_t {
   astnode_t         * mainnode;
-  scopedvar_t           * sv;
+  scopedvar_t       * sv;
   process_t         * process;
   context_t         * context;
   astnode_t         ** nodelist;
   astnode_t         * delay_stack [MKC_DELAY_STACK_SZ];
-  mkc_error_t           * mkcerr;
-  mkc_log_t             * log;
-  mkc_option_t          * mkcoptions;
+  mkc_error_t       * mkcerr;
+  mkc_log_t         * log;
+  mkc_option_t      * mkcoptions;
   list_t            * funclist;
-  value_t               value;
-  int32_t               allocsz;
-  int32_t               sz;
-  int32_t               ccidx;
-  int32_t               nodecount;
-  int                   rdepth;
-  int                   depth;
-  int                   maxrdepth;
-  int                   delaystacksz;
-  int                   infunc;
-  bool                  stopprocess;
-  bool                  successfail;
+  value_t           value;
+  int32_t           allocsz;
+  int32_t           sz;
+  int32_t           ccidx;
+  int32_t           nodecount;
+  int               rdepth;
+  int               depth;
+  int               maxrdepth;
+  int               delaystacksz;
+  int               infunc;
+  bool              stopprocess;
+  bool              successfail;
 } astmain_t;
 
 static int32_t mkcnodenum = 0;
@@ -1025,6 +1025,34 @@ ast_get_main (astmain_t *astmain)
   }
 
   return astmain->mainnode;
+}
+
+char *
+ast_get_cache_name (astmain_t *astmain, astnode_t *name)
+{
+  char        * cachefn = NULL;
+  value_t     * value;
+  const char  * nm;
+
+  if (astmain == NULL || name == NULL) {
+    return NULL;
+  }
+
+  value = &name->value.value;
+  nm = value->sval;
+  process_set_project_name (astmain->process, nm);
+  cachefn = process_get_cache_name (astmain->process);
+  return cachefn;
+}
+
+void
+ast_free_cache_name (astmain_t *astmain, char *cachefn)
+{
+  if (astmain == NULL || cachefn == NULL) {
+    return;
+  }
+
+  process_free_cache_name (astmain->process, cachefn);
 }
 
 /* internal routines */

@@ -18,6 +18,7 @@
 # include <windows.h>
 #endif
 
+#include "const.h"
 #include "mkc_def.h"
 #include "mkc_error.h"
 #include "fileop.h"
@@ -49,6 +50,9 @@ typedef struct mkcpathdata_t {
 } mkcpathdata_t;
 
 static mkcpathdata_t mkcpathdata [MKC_PATH_BUILD_MAX] = {
+  [MKC_PATH_CACHE_NAME] = {
+      "MKC_PATH_CACHE_NAME", MKC_VCTXT_NO_SAVE,
+  },
   [MKC_PATH_CONFIG] = {
       "MKC_PATH_CONFIG", MKC_VCTXT_INTERNAL,
   },
@@ -63,6 +67,9 @@ static mkcpathdata_t mkcpathdata [MKC_PATH_BUILD_MAX] = {
   },
   [MKC_PATH_HOME] = {
       "MKC_PATH_HOME", MKC_VCTXT_INTERNAL,
+  },
+  [MKC_PATH_LOG_NAME] = {
+      "MKC_PATH_LOG_NAME", MKC_VCTXT_NO_SAVE,
   },
   [MKC_PATH_MKCFILES] = {
       "MKC_PATH_MKCFILES", MKC_VCTXT_INTERNAL,
@@ -131,6 +138,16 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
   path_init (mkcerr);
 
   switch (pathtype) {
+    case MKC_PATH_CACHE_NAME: {
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
+      p = stpecpy (p, buff + sz, "/");
+      if (filename == NULL) {
+        p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PROJECT]);
+        p = stpecpy (p, buff + sz, "-cache");
+        p = stpecpy (p, buff + sz, MKC_C_MKC_EXTENSION);
+      }
+      break;
+    }
     case MKC_PATH_CONFIG: {
       p = path_config (buff, sz);
       break;
@@ -146,6 +163,15 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
     }
     case MKC_PATH_HOME: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_HOME]);
+      break;
+    }
+    case MKC_PATH_LOG_NAME: {
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
+      p = stpecpy (p, buff + sz, "/");
+      if (filename == NULL) {
+        p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PROJECT]);
+        p = stpecpy (p, buff + sz, "-log.txt");
+      }
       break;
     }
     case MKC_PATH_MKCFILES: {

@@ -66,6 +66,8 @@ MKC_NODISCARD astmain_t * ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mk
 int32_t ast_start (astmain_t *);
 void ast_free (astmain_t *astmain);
 astnode_t * ast_get_main (astmain_t *astmain);
+char * ast_get_cache_name (astmain_t *astmain, astnode_t *nm);
+void ast_free_cache_name (astmain_t *astmain, char *cachefn);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

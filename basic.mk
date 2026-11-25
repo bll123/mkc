@@ -214,11 +214,11 @@ parse.o: include/parse.h include/parsefn.h
 parsefn.o:  include/parsefn.h include/mkc_error.h
 parsefn.o: include/mkc_nodiscard.h include/mkc_log.h 
 parsefn.o: include/chararr.h include/strutil.h
-pathutil.o:  include/mkc_def.h 
-pathutil.o:  include/mkc_error.h include/mkc_nodiscard.h
-pathutil.o: include/fileop.h  include/pathutil.h
-pathutil.o: include/value.h include/dict.h include/list.h include/mkc_log.h
-pathutil.o: include/chararr.h include/strutil.h
+pathutil.o:  include/const.h include/mkc_def.h
+pathutil.o:   include/mkc_error.h
+pathutil.o: include/mkc_nodiscard.h include/fileop.h 
+pathutil.o: include/pathutil.h include/value.h include/dict.h include/list.h
+pathutil.o: include/mkc_log.h include/chararr.h include/strutil.h
 process.o:  include/alternate.h include/list.h
 process.o: include/mkc_error.h include/mkc_nodiscard.h include/asttoken.h
 process.o: include/attribute.h include/mkc_compiler.h include/chararr.h

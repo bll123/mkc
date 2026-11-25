@@ -49,6 +49,9 @@
   void mkcyypush_buffer_state ( YY_BUFFER_STATE new_buffer , mkcyyscan_t yyscanner );
   void mkcyypop_buffer_state ( mkcyyscan_t yyscanner );
 
+  static bool mkccacheloaded = false;
+
+  static void parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse, astmain_t *ast, astnode_t *path, astnode_t *node, parsefn_t *parsefn);
   static void parse_process_include (MKCYYLTYPE* mkcyyllocp, parse_t *parse, astmain_t *ast, astnode_t *path, astnode_t *node, parsefn_t *parsefn);
 }
 
@@ -200,7 +203,7 @@
 %token T_ATTR_VERSION         ".version"
 %token T_ATTR_VOUTPUT         ".voutput"
 
-%type <astnode> integer variable string
+%type <astnode> integer variable string simplestring
 
 /* a basicvalue is an integer, string or ${variable} */
 /* used for expressions */
@@ -855,10 +858,13 @@ stmt_profile[v]:
   ;
 
 stmt_project[v]:
-    T_STMT_PROJECT varname[a] stmtblock_or_semi[b]
+    T_STMT_PROJECT simplestring[a] stmtblock_or_semi[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_PROJECT,
           yylloc.first_line, yylloc.first_column);
+      if ($b == NULL) {
+        parse_process_cache (&yyloc, parse, ast, $a, $b, parsefn);
+      }
     }
   ;
 
@@ -1659,6 +1665,18 @@ string[v]:
     }
   ;
 
+simplestring[v]:
+    variablename[a]
+    {
+      $v = $a;
+    }
+  | T_VAL_STATIC_STRING[a]
+    {
+      $v = ast_mk_value (ast, MKC_T_VAL_STATIC_STRING, $a,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 integer[v]:
     T_VAL_INTEGER[a]
     {
@@ -1734,6 +1752,29 @@ parse_debug (parse_t *parse, bool debug)
 }
 
 static void
+parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
+    astmain_t *astmain, astnode_t *path, astnode_t *node, parsefn_t *parsefn)
+{
+  char      *cachefn = NULL;
+
+  if (mkccacheloaded) {
+    return;
+  }
+  cachefn = ast_get_cache_name (astmain, path);
+  if (cachefn != NULL) {
+    FILE    *fh;
+
+    fh = fileop_open (cachefn, "r");
+    if (fh != NULL) {
+      parsefn_set (parsefn, cachefn);
+      parse_start (parse, fh);
+    }
+    ast_free_cache_name (astmain, cachefn);
+    mkccacheloaded = true;
+  }
+}
+
+static void
 parse_process_include (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
     astmain_t *astmain, astnode_t *path, astnode_t *node, parsefn_t *parsefn)
 {
@@ -1746,9 +1787,9 @@ parse_process_include (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
   if (*fn) {
     FILE    *fh;
 
-    parsefn_set (parsefn, fn);
     fh = fileop_open (fn, "r");
     if (fh != NULL) {
+      parsefn_set (parsefn, fn);
       parse_start (parse, fh);
     }
   }

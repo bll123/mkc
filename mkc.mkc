@@ -1,6 +1,6 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 
-.mkcdebug savecache 'testa';
+.project mkc;
 
 .check_shell_extract VERSION.txt;
 .mark VERSION enable;
@@ -8,6 +8,7 @@
 .mark BUILDDATE enable;
 .mark RELEASELEVEL enable;
 
+.print "mkc.mkc: proj: ${MKC_PROJECT_NAME}";
 .project mkc {
   .compiler c;
   .version ${VERSION};

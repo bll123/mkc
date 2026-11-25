@@ -17,12 +17,14 @@ extern "C" {
 #endif
 
 typedef enum {
+  MKC_PATH_CACHE_NAME,
   MKC_PATH_CONFIG,              /* $HOME/.config/mkc/ or */
                                 /* $USERPROFILE/AppData/Roaming/mkc */
   MKC_PATH_CWD,
   MKC_PATH_EXEC_PATH,
   MKC_PATH_EXEC_PREFIX,
   MKC_PATH_HOME,
+  MKC_PATH_LOG_NAME,
   MKC_PATH_MKCFILES,            /* mkc_files */
   MKC_PATH_MKC_F_OBJECTS,       /* mkc_files/project/obj/ */
   MKC_PATH_MKC_F_PROJECT,       /* mkc_files/project/ */

@@ -50,7 +50,6 @@ void mkc_main_set_prefix (mkc_error_t *mkcerr);
 void mkc_main_set_exec_path (argcopy_t *argcopy);
 static void mkc_main_print_version (mkc_option_t *mkcoptions);
 static void main_process_arguments (mkc_option_t *mkcoptions, int argc, char * const * targv);
-static bool main_load_cache (parse_t *parse, parsefn_t *parsefn, const char *cachename, bool cleancache);
 
 int
 main (int argc, char *argv [])
@@ -65,7 +64,6 @@ main (int argc, char *argv [])
   mkc_log_t       * log = NULL;
   tmppath_t       * tmppath = NULL;
   char            * tbuff;
-  char            * cachename;
   mstime_t        starttm;
   mstime_t        proctm;
   int64_t         etm;
@@ -188,35 +186,15 @@ main (int argc, char *argv [])
   parse = parse_init (astmain, mkcerr);
   parse_debug (parse, mkcoptions.parsedebug);
 
-  cachename = tmppath_get (tmppath);
-  *cachename = '\0';
-
-  parse_start (parse, fh);
   parsefn_set (parsefn, mkcoptions.mkc_filename);
+  parse_start (parse, fh);
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
-
-  snprintf (tbuff, MKC_PATH_MAX, "%s%s", MKC_C_MKC_CACHE_FN, MKC_C_MKC_EXTENSION);
-  path_build (MKC_PATH_MKC_F_PROJECT, cachename, MKC_PATH_MAX, tbuff, mkcerr);
-
-  mkcoptions.cache_loaded = main_load_cache (parse, parsefn,
-      cachename, mkcoptions.cleancache);
-
-  tmppath_release (tmppath, cachename);
 
   rc = parse_process (parse, parse_get_scanner (parse), astmain, mkcerr, parsefn);
-
-  parse_free (parse);
-  parsefn_free (parsefn);
-
-  if (mkc_error_chk_err (mkcerr)) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
-    tmppath_free (tmppath);
-    return rc;
-  }
 
   etm = mstimeend (&starttm);
   mkc_elapsed_disp (etm, tbuff, MKC_PATH_MAX);
@@ -232,6 +210,17 @@ main (int argc, char *argv [])
 
   if (fh != stdin) {
     fclose (fh);
+  }
+
+  /* these have to be kept around so that the callback to load-cache */
+  /* will work */
+  parse_free (parse);
+  parsefn_free (parsefn);
+
+  if (mkc_error_chk_err (mkcerr)) {
+    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_free (tmppath);
+    return rc;
   }
 
   etm = mstimeend (&proctm);
@@ -490,32 +479,3 @@ main_process_arguments (mkc_option_t *mkcoptions,
   }
 }
 
-static bool
-main_load_cache (parse_t *parse, parsefn_t *parsefn,
-    const char *cachename, bool cleancache)
-{
-  bool  cacheexists = false;
-  FILE  * cfh;
-  bool  loaded = false;
-
-  cacheexists = fileop_exists (cachename);
-  if (! cacheexists) {
-    return loaded;
-  }
-
-  if (cleancache) {
-    mkc_message (MKC_V_BASIC, "-- cache removed\n");
-    fileop_file_delete (cachename);
-    return loaded;
-  }
-
-  cfh = fileop_open (cachename, "r");
-  if (cfh != NULL) {
-    mkc_message (MKC_V_BASIC, "-- loading cache: %s\n", cachename);
-    parsefn_set (parsefn, cachename);
-    parse_start (parse, cfh);
-    loaded = true;
-  }
-
-  return loaded;
-}
