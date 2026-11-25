@@ -112,9 +112,9 @@ ast.o: include/mkc_log.h  include/chararr.h
 ast.o: include/mkc_option.h include/mkc_def.h 
 ast.o:  include/var.h include/list.h include/value.h
 ast.o: include/dict.h include/scopedvar.h include/mkc_compiler.h
-ast.o: include/context.h include/mkc_check.h include/attribute.h
-ast.o: include/alternate.h include/compile.h include/os_process.h
-ast.o: include/mkc_process.h include/strutil.h
+ast.o: include/context.h include/fileop.h include/mkc_check.h
+ast.o: include/attribute.h include/alternate.h include/compile.h
+ast.o: include/os_process.h include/mkc_process.h include/strutil.h
 asttoken.o: include/asttoken.h
 chararr.o:   include/chararr.h
 chararr.o: include/mkc_error.h include/mkc_nodiscard.h include/strutil.h

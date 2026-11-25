@@ -13,6 +13,7 @@
 #include "ast.h"
 #include "dict.h"
 #include "context.h"
+#include "fileop.h"
 #include "list.h"
 #include "mkc_check.h"
 #include "mkc_def.h"
@@ -1053,6 +1054,22 @@ ast_free_cache_name (astmain_t *astmain, char *cachefn)
   }
 
   process_free_cache_name (astmain->process, cachefn);
+}
+
+bool
+ast_clean_cache (astmain_t *astmain, const char *cachefn)
+{
+  if (astmain == NULL) {
+    return true;
+  }
+
+  if (astmain->mkcoptions->cleancache) {
+    mkc_message (MKC_V_BASIC, "-- cache removed\n");
+    fileop_file_delete (cachefn);
+    return true;
+  }
+
+  return false;
 }
 
 /* internal routines */

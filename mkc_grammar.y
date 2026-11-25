@@ -25,6 +25,7 @@
 #  include "mkc_error.h"
 #  include "fileop.h"
 #  include "list.h"
+#  include "mkc_log.h"
 #  include "parse.h"
 #  include "parsefn.h"
 
@@ -1755,23 +1756,30 @@ static void
 parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
     astmain_t *astmain, astnode_t *path, astnode_t *node, parsefn_t *parsefn)
 {
-  char      *cachefn = NULL;
+  char    * cachefn = NULL;
+  FILE    * fh;
 
   if (mkccacheloaded) {
     return;
   }
   cachefn = ast_get_cache_name (astmain, path);
-  if (cachefn != NULL) {
-    FILE    *fh;
-
-    fh = fileop_open (cachefn, "r");
-    if (fh != NULL) {
-      parsefn_set (parsefn, cachefn);
-      parse_start (parse, fh);
-    }
-    ast_free_cache_name (astmain, cachefn);
-    mkccacheloaded = true;
+  if (cachefn == NULL) {
+    return;
   }
+
+  if (ast_clean_cache (astmain, cachefn)) {
+    ast_free_cache_name (astmain, cachefn);
+    return;
+  }
+
+  fh = fileop_open (cachefn, "r");
+  if (fh != NULL) {
+    mkc_message (MKC_V_BASIC, "-- loading cache: %s\n", cachefn);
+    parsefn_set (parsefn, cachefn);
+    parse_start (parse, fh);
+  }
+  ast_free_cache_name (astmain, cachefn);
+  mkccacheloaded = true;
 }
 
 static void
