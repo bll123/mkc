@@ -68,7 +68,8 @@ void ast_free (astmain_t *astmain);
 astnode_t * ast_get_main (astmain_t *astmain);
 char * ast_get_cache_name (astmain_t *astmain, astnode_t *nm);
 void ast_free_cache_name (astmain_t *astmain, char *cachefn);
-bool ast_clean_cache (astmain_t *astmain, const char *cachefn);
+void ast_get_cache_data (astmain_t *astmain, bool *cleancache, bool *cache_processed);
+void ast_set_cache_processed (astmain_t *astmain, bool processed);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

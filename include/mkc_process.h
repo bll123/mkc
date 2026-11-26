@@ -1,8 +1,10 @@
 /*
  * Copyright 2026 Brad Lanam Pleasant Hill CA
  */
+/* msys2 on windows has a 'process.h' */
 #ifndef INC_MKC_PROCESS_H
 #define INC_MKC_PROCESS_H
+
 
 #include <stdint.h>
 
@@ -87,7 +89,7 @@ void process_local_set (process_t *process, value_t *nmval, value_t *argval);
 int32_t process_get_loop_limit (process_t *process);
 void process_save_cache (process_t *process, const char *outfile, value_write_t flag, int dbgflag);
 bool process_profile_is_current (process_t *process, value_t *valnm);
-char * process_get_cache_name (process_t *process);
+char * process_get_cache_name (process_t *process, value_t *name);
 void process_free_cache_name (process_t *process, char *cachefn);
 void process_set_project_name (process_t *process, const char *nm);
 

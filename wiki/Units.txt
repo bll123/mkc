@@ -11,6 +11,7 @@ statement.
     .include commonpaths.mkc;
 
 [commonpaths](Units_commonpaths)
+<br>[fortify_flags](Units_fortify_flags)
 <br>[libintl](Units_libintl)
 <br>[sanitize_flags](Units_sanitize_flags)
 

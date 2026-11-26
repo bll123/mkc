@@ -31,6 +31,7 @@ void parse_pop (parse_t *parse);
 /* mkc_grammar.y */
 int parse_process (parse_t *parse, void *scanner, astmain_t *astmain, mkc_error_t *mkcerr, parsefn_t *parsefn);
 void parse_debug (parse_t *parse, bool debug);
+bool parse_load_cache (parse_t *parse, parsefn_t *parsefn, const char *cachefn, bool cleancache, bool cache_processed, mkc_error_t *mkcerr);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

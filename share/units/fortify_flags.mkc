@@ -1,0 +1,32 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+# Autorun: true
+# Usage:
+#   fortify_flags <fortify-level>;
+#
+#   Sets the compile and link flags for the fortification level.
+#
+#   If the MKC_FORTIFY variable is set, the fortification level is
+#   set from MKC_FORTIFY, otherwise the fortification level is set
+#   from the fortify-level passed to the function.
+#
+
+{
+  .function fortify_flags (fortify_level) {
+    # the fortify flags are profile specific
+    # set them for the profile-in-use
+    .profile ${MKC_PROFILE_NAME} {
+      .if (is_defined (MKC_FORTIFY)) {
+        .set fortify_level ${MKC_FORTIFY};
+      }
+      .if (${fortify_level} > 0) {
+        .check_compile_flag '-fstack-protector-all';
+      } .else {
+        .add_compile_flag '-U_FORTIFY_SOURCE';
+      }
+      .add_compile_flag "-D_FORTIFY_SOURCE=${fortify_level}";
+    }
+  }
+
+  fortify_flags 3;
+}

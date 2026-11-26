@@ -815,6 +815,34 @@ process_include (process_t *process,
   tmppath_release (process->tmppath, tbuff);
 }
 
+void
+process_cache (process_t *process,
+    value_t *valname, char *buff, size_t sz)
+{
+  char      * projnm;
+
+  if (process == NULL) {
+    return;
+  }
+  if (valname == NULL) {
+    mkc_error_set (process->mkcerr, MKC_ERR_NULL_ARGUMENT, 0, NULL);
+    return;
+  }
+
+  projnm = tmppath_get (process->tmppath);
+  *projnm = '\0';
+
+  sv_value_get_str (process->sv, valname, projnm, MKC_PATH_MAX);
+  if (mkc_error_chk_err (process->mkcerr)) {
+    tmppath_release (process->tmppath, projnm);
+    return;
+  }
+
+  process_set_project_name (process, projnm);
+  path_build (MKC_PATH_CACHE_NAME, buff, sz, NULL, process->mkcerr);
+  tmppath_release (process->tmppath, projnm);
+}
+
 /* control statements */
 
 mkc_foreach_t *
@@ -3267,13 +3295,17 @@ process_profile_is_current (process_t *process, value_t *valnm)
 }
 
 char *
-process_get_cache_name (process_t *process)
+process_get_cache_name (process_t *process, value_t *name)
 {
   char    * cachefn = NULL;
+  char    projnm [MKC_VNAME_MAX];
 
   if (process == NULL) {
     return NULL;
   }
+
+  sv_value_get_str (process->sv, name, projnm, sizeof (projnm));
+  process_set_project_name (process, projnm);
 
   cachefn = tmppath_get (process->tmppath);
   path_build (MKC_PATH_CACHE_NAME, cachefn, MKC_PATH_MAX,

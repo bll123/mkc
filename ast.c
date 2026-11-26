@@ -32,6 +32,8 @@ enum {
   MKC_LOOP_RUN,
   MKC_LOOP_BREAK,
   MKC_LOOP_CONTINUE,
+  MKC_PROC_INCLUDE,
+  MKC_PROC_CACHE,
 };
 
 /* generics */
@@ -1033,16 +1035,13 @@ ast_get_cache_name (astmain_t *astmain, astnode_t *name)
 {
   char        * cachefn = NULL;
   value_t     * value;
-  const char  * nm;
 
   if (astmain == NULL || name == NULL) {
     return NULL;
   }
 
   value = &name->value.value;
-  nm = value->sval;
-  process_set_project_name (astmain->process, nm);
-  cachefn = process_get_cache_name (astmain->process);
+  cachefn = process_get_cache_name (astmain->process, value);
   return cachefn;
 }
 
@@ -1056,20 +1055,26 @@ ast_free_cache_name (astmain_t *astmain, char *cachefn)
   process_free_cache_name (astmain->process, cachefn);
 }
 
-bool
-ast_clean_cache (astmain_t *astmain, const char *cachefn)
+void
+ast_get_cache_data (astmain_t *astmain,
+    bool *cleancache, bool *cache_processed)
 {
   if (astmain == NULL) {
-    return true;
+    return;
   }
 
-  if (astmain->mkcoptions->cleancache) {
-    mkc_message (MKC_V_BASIC, "-- cache removed\n");
-    fileop_file_delete (cachefn);
-    return true;
+  *cleancache = astmain->mkcoptions->cleancache;
+  *cache_processed = astmain->mkcoptions->cache_processed;
+}
+
+void
+ast_set_cache_processed (astmain_t *astmain, bool cache_processed)
+{
+  if (astmain == NULL) {
+    return;
   }
 
-  return false;
+  astmain->mkcoptions->cache_processed = cache_processed;
 }
 
 /* internal routines */
@@ -2216,3 +2221,4 @@ ast_set_successfail (astmain_t *astmain, astnode_token_t asttype)
     }
   }
 }
+

@@ -50,9 +50,7 @@
   void mkcyypush_buffer_state ( YY_BUFFER_STATE new_buffer , mkcyyscan_t yyscanner );
   void mkcyypop_buffer_state ( mkcyyscan_t yyscanner );
 
-  static bool mkccacheloaded = false;
-
-  static void parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse, astmain_t *ast, astnode_t *path, astnode_t *node, parsefn_t *parsefn);
+  static void parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse, astmain_t *ast, astnode_t *name, parsefn_t *parsefn, mkc_error_t *mkcerr);
   static void parse_process_include (MKCYYLTYPE* mkcyyllocp, parse_t *parse, astmain_t *ast, astnode_t *path, astnode_t *node, parsefn_t *parsefn);
 }
 
@@ -204,7 +202,7 @@
 %token T_ATTR_VERSION         ".version"
 %token T_ATTR_VOUTPUT         ".voutput"
 
-%type <astnode> integer variable string simplestring
+%type <astnode> integer variable string
 
 /* a basicvalue is an integer, string or ${variable} */
 /* used for expressions */
@@ -859,13 +857,11 @@ stmt_profile[v]:
   ;
 
 stmt_project[v]:
-    T_STMT_PROJECT simplestring[a] stmtblock_or_semi[b]
+    T_STMT_PROJECT varname[a] stmtblock_or_semi[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_PROJECT,
           yylloc.first_line, yylloc.first_column);
-      if ($b == NULL) {
-        parse_process_cache (&yyloc, parse, ast, $a, $b, parsefn);
-      }
+      parse_process_cache (&yyloc, parse, ast, $a, parsefn, mkcerr);
     }
   ;
 
@@ -1666,18 +1662,6 @@ string[v]:
     }
   ;
 
-simplestring[v]:
-    variablename[a]
-    {
-      $v = $a;
-    }
-  | T_VAL_STATIC_STRING[a]
-    {
-      $v = ast_mk_value (ast, MKC_T_VAL_STATIC_STRING, $a,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
 integer[v]:
     T_VAL_INTEGER[a]
     {
@@ -1752,24 +1736,24 @@ parse_debug (parse_t *parse, bool debug)
   mkcyydebug = debug;
 }
 
-static void
-parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
-    astmain_t *astmain, astnode_t *path, astnode_t *node, parsefn_t *parsefn)
+bool
+parse_load_cache (parse_t *parse, parsefn_t *parsefn, const char *cachefn,
+    bool cleancache, bool cache_processed, mkc_error_t *mkcerr)
 {
-  char    * cachefn = NULL;
-  FILE    * fh;
+  FILE    *fh = NULL;
 
-  if (mkccacheloaded) {
-    return;
-  }
-  cachefn = ast_get_cache_name (astmain, path);
-  if (cachefn == NULL) {
-    return;
+  if (cache_processed) {
+    return cache_processed;
   }
 
-  if (ast_clean_cache (astmain, cachefn)) {
-    ast_free_cache_name (astmain, cachefn);
-    return;
+  if (! fileop_exists (cachefn)) {
+    return cache_processed;
+  }
+
+  if (cleancache) {
+    mkc_message (MKC_V_BASIC, "-- cache removed\n");
+    fileop_file_delete (cachefn);
+    return cache_processed;
   }
 
   fh = fileop_open (cachefn, "r");
@@ -1777,9 +1761,35 @@ parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
     mkc_message (MKC_V_BASIC, "-- loading cache: %s\n", cachefn);
     parsefn_set (parsefn, cachefn);
     parse_start (parse, fh);
+    cache_processed = true;
   }
+
+  return cache_processed;
+}
+
+/* internal routines */
+
+static void
+parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
+    astmain_t *astmain, astnode_t *name,
+    parsefn_t *parsefn, mkc_error_t *mkcerr)
+{
+  char    * cachefn = NULL;
+  bool    cleancache = false;
+  bool    cache_processed = false;
+  bool    processed = false;
+
+  ast_get_cache_data (astmain, &cleancache, &cache_processed);
+
+  cachefn = ast_get_cache_name (astmain, name);
+  if (cachefn == NULL) {
+    return;
+  }
+
+  processed = parse_load_cache (parse, parsefn, cachefn, cleancache,
+      cache_processed, mkcerr);
   ast_free_cache_name (astmain, cachefn);
-  mkccacheloaded = true;
+  ast_set_cache_processed (astmain, processed);
 }
 
 static void

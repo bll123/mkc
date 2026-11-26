@@ -77,4 +77,3 @@ parse_get_scanner (parse_t *parse)
 
   return parse->scanner;
 }
-

@@ -11,6 +11,11 @@ MacPorts on MacOS is in /opt/local.  This modules checks for the
 common paths and sets the compiler and link flags to include these
 paths.
 
+##### fortify_flags
+
+Sets the compiler and link flags to fortify the code against buffer
+overflows.
+
 ##### libintl
 
 Checks for the 'libintl' library and determines the correct compiler

@@ -13,7 +13,7 @@ expfail=F
 
 ttype=mkc
 dir801=${ddir}/801-dep-change
-cache801=mkc_files/depchk/cache.mkc
+cache801=mkc_files/depchk-cache.mkc
 REL_DIR=../../../
 cwd=`pwd`
 

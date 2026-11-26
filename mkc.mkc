@@ -8,7 +8,6 @@
 .mark BUILDDATE enable;
 .mark RELEASELEVEL enable;
 
-.print "mkc.mkc: proj: ${MKC_PROJECT_NAME}";
 .project mkc {
   .compiler c;
   .version ${VERSION};
@@ -180,7 +179,7 @@
 
 .include sanitize_flags.mkc;
 sanitize_flags 'sanitize';
-set_fortify_flags;
+.include fortify_flags.mkc;
 
 .add_compile_flag '-Iinclude';
 .add_compile_flag '-I.';

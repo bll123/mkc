@@ -63,7 +63,8 @@ main (int argc, char *argv [])
   mkc_error_t     * mkcerr = NULL;
   mkc_log_t       * log = NULL;
   tmppath_t       * tmppath = NULL;
-  char            * tbuff;
+  char            * cachename = NULL;
+  char            * tbuff = NULL;
   mstime_t        starttm;
   mstime_t        proctm;
   int64_t         etm;
@@ -83,6 +84,7 @@ main (int argc, char *argv [])
   mkcoptions.parsedebug = false;
   mkcoptions.vtimestamp = false;
   mkcoptions.cache_loaded = false;
+  mkcoptions.cache_processed = false;
 
   mkcerr = mkc_error_init ();
   copyargs (&argcopy, argc, argv, mkcerr);
@@ -194,7 +196,19 @@ main (int argc, char *argv [])
     return rc;
   }
 
+  cachename = tmppath_get (tmppath);
+  /* try loading the cache based on the name of the .mkc file */
+  /* note that the cache may not exist if the .mkc name and the project */
+  /* name set in the .mkc differ */
+  path_build (MKC_PATH_CACHE_NAME, cachename, MKC_PATH_MAX, NULL, mkcerr);
+  mkcoptions.cache_processed = parse_load_cache (parse, parsefn, cachename,
+      mkcoptions.cleancache, mkcoptions.cache_processed, mkcerr);
+  tmppath_release (tmppath, cachename);
+
   rc = parse_process (parse, parse_get_scanner (parse), astmain, mkcerr, parsefn);
+
+  parse_free (parse);
+  parsefn_free (parsefn);
 
   etm = mstimeend (&starttm);
   mkc_elapsed_disp (etm, tbuff, MKC_PATH_MAX);
@@ -211,11 +225,6 @@ main (int argc, char *argv [])
   if (fh != stdin) {
     fclose (fh);
   }
-
-  /* these have to be kept around so that the callback to load-cache */
-  /* will work */
-  parse_free (parse);
-  parsefn_free (parsefn);
 
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
@@ -478,4 +487,3 @@ main_process_arguments (mkc_option_t *mkcoptions,
     }
   }
 }
-

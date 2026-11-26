@@ -1,0 +1,25 @@
+[Wiki Home](Home)
+<br>[Units](Units)
+
+##### fortify_flags.mkc
+
+Auto-Run: Yes
+
+    .include fortify_flags.mkc;
+    # fortify_flags <fortify-level>;
+
+__fortify\_flags__ sets the compiler flags (\-fstack\-protector\-all,
+\_FORTIFY\_SOURCE) for stack and overflow fortification.
+
+The fortification level is set from the __MKC\_FORTIFY__ variable if
+defined.  The (sanitize_flags)[Units_sanitize_flags] unit will set
+this value to 0 if sanitization is in use.
+
+Otherwise the fortification level is set by the _fortify-level_ value
+passed to _fortify\_flags_.
+
+The auto-run value for _fortify-level_ is 3. Add a call to
+_fortify\_flags_ to change the level.
+
+[Wiki Home](Home)
+<br>[Units](Units)
