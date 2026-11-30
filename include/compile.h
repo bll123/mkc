@@ -43,6 +43,12 @@ typedef enum {
   COMP_LIBS,
 } comp_flag_t;
 
+typedef enum {
+  COMPILE_TMPL_NONE,
+  COMPILE_TMPL_ONLY,
+  COMPILE_TMPL_SUB,
+} compile_tmpl_t;
+
 typedef struct compile_t compile_t;
 
 MKC_NODISCARD compile_t * compile_init (scopedvar_t *scopedvar, mkc_attribute_t *attr, mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
@@ -51,7 +57,7 @@ void compile_set_flags (compile_t *compile, chararr_t *compflags, chararr_t *ldf
 void compile_set_compiler (compile_t *compile, mkc_compiler_t compiler);
 void compile_set_output (compile_t *compile, const char *outpath);
 void compile_preprocess (compile_t *compile);
-void compile_usetemplate (compile_t *compile);
+void compile_usetemplate (compile_t *compile, compile_tmpl_t type);
 void compile_reset (compile_t *compile);
 void compile_append_object (compile_t *compile, const char *objpath);
 void compile_append_flag (compile_t *compile, comp_flag_t ftype, const char *flag);

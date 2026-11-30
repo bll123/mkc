@@ -13,8 +13,10 @@ To do list (major tasks):
 - code cleanup
 - stop-on-fail, stop-on-warning
 - .task
+- .library : versioning
 - fix 'return' statement (local scopes).
 - foreach for dictionaries
+- windows rc files
 
 2026-11-30: progress is slow right now, there's a lot of work to
 be done, and many things to fix.

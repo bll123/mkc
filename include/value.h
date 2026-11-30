@@ -43,6 +43,7 @@ typedef enum {
   MKC_VCTXT_SYSTEM,       // internal variable, cache invalidation on change
   MKC_VCTXT_TEMP,
   MKC_VCTXT_UNKNOWN,
+  MKC_VCTXT_USER,
   MKC_VCTXT_MAX,
 } value_ctxt_t;
 

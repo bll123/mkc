@@ -21,16 +21,19 @@ chkcomp() {
   # echo "$tnm: $tmpl"
 
   sed -e 's,${MKC_I_VARIADIC_MACRO},0,' \
-      -e 's,${MKC_TV_TEST_HEADER_LIST},#include <time.h>,' \
-      -e 's,${MKC_TV_TEST_CONSTANT},CLOCK_REALTIME,' \
+      -e 's,${MKC_TV_TEST_HEADER_LIST},#include <sys/stat.h>,' \
+      -e 's,${MKC_TV_TEST_CONSTANT},S_IRUSR,' \
       -e 's,${MKC_TV_TEST_DEFINE},ABC,' \
       -e 's,${MKC_TV_TEST_FUNCTION_NAME},fprintf,' \
       -e 's,${MKC_TV_TEST_HEADER},<errno.h>,' \
       -e 's,${MKC_TV_TEST_SIZE},int,' \
-      -e 's,${MKC_TV_TEST_STRUCT_NAME},struct timeval,' \
-      -e 's,${MKC_TV_TEST_STRUCT_MEMBER},tv_sec,' \
+      -e 's,${MKC_TV_TEST_STRUCT_NAME},struct stat,' \
+      -e 's,${MKC_TV_TEST_STRUCT_MEMBER},st_size,' \
       -e 's,${MKC_TV_TEST_TYPE},time_t,' \
       ${tmpl} > ${MKCTMP}/testtmpl.c
+  if [ -f ${MKCTMP}/testtmpl.o ]; then
+    mv -f ${MKCTMP}/testtmpl.o ${MKCTMP}/testtmpl.o.del
+  fi
   cc -c -o ${MKCTMP}/testtmpl.o \
       -DABC=1 \
       -Ishare/include \

@@ -113,6 +113,7 @@ compiler_get_id (const char *compiler)
   }
 
   /* check for other spelling/case variants */
+  /* that are not present in the table */
   /* the default is MKC_COMPILER_GENERAL */
   if (strcmp (compiler, "C") == 0) {
     cid = MKC_COMPILER_C;

@@ -130,7 +130,7 @@ check_compiler_works (check_t *check, mkc_compiler_t compiler)
   /* c++ or objective-c */
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: compiler-works\n");
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   nodeprecateflag =
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_WARN_NO_DEPRECATE);
   if (*nodeprecateflag) {
@@ -149,7 +149,7 @@ check_header_modern (check_t *check, mkc_compiler_t compiler)
   int         rc;
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: header-modern\n");
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "int-header-modern", NULL, 0);
   compile_reset (check->compile);
@@ -175,7 +175,7 @@ check_system_type (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-system", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -206,7 +206,7 @@ check_system_id (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-sysid", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -226,7 +226,7 @@ check_variadic_macro (check_t *check, mkc_compiler_t compiler)
   int         rc;
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: variadic-macro\n");
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "int-variadic-macro", NULL, 0);
   compile_reset (check->compile);
@@ -253,7 +253,7 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-libloc", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -283,7 +283,7 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-compid", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -366,7 +366,7 @@ check_arg_count (check_t *check, mkc_compiler_t compiler,
   }
 
   compile_preprocess (check->compile);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "c-argcount", rbuff, rsz);
   compile_reset (check->compile);
@@ -453,7 +453,7 @@ check_compiler_flag (check_t *check,
   }
 
   compile_set_flags (check->compile, NULL, NULL, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   compile_append_flag (check->compile, COMP_COMPFLAGS, tbuff);
   compile_append_flag (check->compile, COMP_COMPFLAGS, NULL);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
@@ -481,7 +481,7 @@ check_const (check_t *check,
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_CONSTANT", NULL, consttxt,
       MKC_VCTXT_TEMP);
 
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "c-const", NULL, 0);
   compile_reset (check->compile);
@@ -499,7 +499,7 @@ check_define (check_t *check,
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_DEFINE", NULL, def,
       MKC_VCTXT_TEMP);
 
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "c-define", NULL, 0);
   compile_reset (check->compile);
@@ -646,7 +646,7 @@ check_link_flag (check_t *check,
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: link-flag: %s\n", flag);
   compile_append_flag (check->compile, COMP_LINKFLAGS, flag);
   compile_append_flag (check->compile, COMP_LINKFLAGS, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, COMPILE_STAT_CHECK,
       compiler, "c-main", rbuff, rsz);
   compile_reset (check->compile);
@@ -674,7 +674,7 @@ check_size (check_t *check,
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_SIZE", NULL, type,
       MKC_VCTXT_TEMP);
 
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "c-size", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -695,7 +695,7 @@ check_type (check_t *check,
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_TYPE", NULL, type,
       MKC_VCTXT_TEMP);
 
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "c-type", NULL, 0);
   compile_reset (check->compile);
@@ -717,7 +717,7 @@ check_struct_member (check_t *check,
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_STRUCT_MEMBER", NULL, membername,
       MKC_VCTXT_TEMP);
 
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "c-struct-member", NULL, 0);
   compile_reset (check->compile);
@@ -736,7 +736,7 @@ check_function (check_t *check, mkc_compiler_t compiler,
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_FUNCTION_NAME", NULL, funcname,
       MKC_VCTXT_TEMP);
 
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, COMPILE_STAT_CHECK,
       compiler, "c-function", NULL, 0);
   compile_reset (check->compile);
@@ -765,7 +765,7 @@ check_header (check_t *check, mkc_compiler_t compiler,
       MKC_VCTXT_TEMP);
 
   compile_set_flags (check->compile, compflags, NULL, NULL);
-  compile_usetemplate (check->compile);
+  compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "c-header", NULL, 0);
   compile_reset (check->compile);

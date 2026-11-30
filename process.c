@@ -1802,7 +1802,8 @@ process_stmt_library (process_t *process, value_t *valnm)
 //  const char      * linksoname;
   bool            isshared = false;
   tgt_type_t      libtgttype = TGT_T_USER_LIBRARY_SHARED;
-  const char    * picflag;
+  const char      * picflag;
+  bool            incache = false;
 
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
@@ -1844,12 +1845,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   if (! changed &&
       sv_is_defined (process->sv, SV_T_BUILD_DATA,
       libpath, MKC_C_BVAR_DEPENDENCY)) {
-    /* already in cache */
-    process_attr_clear (process);
-    tmppath_release (process->tmppath, libpath);
-    mkc_message (MKC_V_CACHED, "-- library: %s\n", nm);
-    mkc_log (process->log, MKC_LOG_CHECK, "-- library: %s\n", nm);
-    return;
+    incache = true;
   }
 
   mkc_message (MKC_V_BASIC, "-- library: %s\n", nm);
@@ -1885,6 +1881,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   list_iter_start (process->attr.sourcelist, &siteridx);
   while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
     value_t     * valsrc;
+    value_t     * tvalue;
     char        * p;
 
     if (mkc_error_chk_err (process->mkcerr)) {
@@ -1893,6 +1890,7 @@ process_stmt_library (process_t *process, value_t *valnm)
 
     valsrc = list_get_by_idx (process->attr.sourcelist, sidx);
     sv_value_get_str (process->sv, valsrc, srcpath, MKC_PATH_MAX);
+
     stpecpy (objnm, objnm + MKC_PATH_MAX, srcpath);
     p = (char *) path_extension (objnm);
     if (p != NULL) {
@@ -1900,13 +1898,20 @@ process_stmt_library (process_t *process, value_t *valnm)
     }
     stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
 
-    path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
-    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
-    target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
-    target_create_dependency (process->target, libpath, objpath);
-    target_create_dependency (process->target, objpath, srcpath);
-    sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
-        curralt->compflags, MKC_VCTXT_BUILD);
+    tvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
+    if (tvalue != NULL) {
+      sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
+    } else {
+      path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
+      sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
+    }
+    if (! incache) {
+      target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
+      target_create_dependency (process->target, libpath, objpath);
+      target_create_dependency (process->target, objpath, srcpath);
+      sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
+          curralt->compflags, MKC_VCTXT_BUILD);
+    }
     if (isshared) {
       sv_append_str_list (process->sv, SV_T_BUILD_DATA, objpath,
           MKC_C_BVAR_COMPFLAGS, picflag, MKC_VCTXT_BUILD);
@@ -1914,8 +1919,10 @@ process_stmt_library (process_t *process, value_t *valnm)
     target_object_source (process->target, objpath, srcpath);
   }
 
-  process_object_dependency (process, libpath);
-  process_library_dependency (process, libpath, false);
+  if (! incache) {
+    process_object_dependency (process, libpath);
+  }
+  process_library_dependency (process, libpath, incache);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LINKFLAGS,
       curralt->linkflags, MKC_VCTXT_BUILD);
@@ -4583,8 +4590,8 @@ process_library_dependency (process_t *process, const char *tgtpath,
     tvalue = dictdict_get (dict, tbuff, MKC_C_BVAR_TYPE, process->mkcerr);
     ival = sv_value_get_integer (process->sv, tvalue);
 
-    if ((ival == TGT_T_USER_LIBRARY_STATIC && ! incache) ||
-        ival == TGT_T_USER_LIBRARY_SHARED) {
+    if (! incache && (ival == TGT_T_USER_LIBRARY_STATIC ||
+        ival == TGT_T_USER_LIBRARY_SHARED)) {
       target_create_dependency (process->target, tgtpath, tbuff);
     }
   }

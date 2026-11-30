@@ -617,6 +617,7 @@ target_create_dependency (target_t *target, const char *path,
   scopedvar_t * sv = target->sv;
 
   mkc_log (target->log, MKC_LOG_TARGET, "create-dep: %s %s\n", path, deppath);
+  mkc_message (MKC_V_DEPENDENCY, "create dependency: %s %s\n", path, deppath);
 
   sv_append_str_list (sv, SV_T_BUILD_DATA,
       path, MKC_C_BVAR_DEPENDENCY, deppath, MKC_VCTXT_BUILD);

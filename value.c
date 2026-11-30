@@ -39,6 +39,7 @@ static char const * const valuectxtnames [MKC_VCTXT_MAX] = {
   [MKC_VCTXT_SYSTEM] = "system",
   [MKC_VCTXT_TEMP] = "temp",
   [MKC_VCTXT_UNKNOWN] = "unknown",
+  [MKC_VCTXT_USER] = "user",
 };
 
 static char const * const valueoutnames [MKC_VOUT_MAX] = {

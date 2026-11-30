@@ -44,8 +44,9 @@ typedef struct compile_t {
   uint64_t          tottm;
   uint64_t          maxtm;
   int32_t           stat_counts [COMPILE_STAT_MAX];
+  int               testcount;
+  compile_tmpl_t    template_type;
   bool              preprocess;
-  bool              usetemplate;
 } compile_t;
 
 static char const * const MKC_C_TEST_HDR_LIST = "MKC_TV_TEST_HEADER_LIST";
@@ -59,6 +60,7 @@ static int compile_ar (compile_t *compile, mkc_compiler_t compiler, const char *
 static void compile_append_list_arg (compile_t *compile, list_t *list);
 static bool compile_append_chararr (compile_t *compile, chararr_t *flags);
 static void compile_display_output (compile_t *compile, const char *rbuff, size_t retsz, const char *tag, int rc);
+static void compile_make_filename (compile_t *compile, char *nfn, size_t sz, const char *fname, const char *sfx);
 
 MKC_NODISCARD
 compile_t *
@@ -82,6 +84,7 @@ compile_init (scopedvar_t *sv,
   compile->tmppath = tmppath_init (mkcerr, 4, "compile");
   compile->tottm = 0;
   compile->maxtm = 0;
+  compile->testcount = 0;
   for (int i = 0; i < COMPILE_STAT_MAX; ++i) {
     compile->stat_counts [i] = 0;
   }
@@ -197,13 +200,13 @@ compile_preprocess (compile_t *compile)
 }
 
 void
-compile_usetemplate (compile_t *compile)
+compile_usetemplate (compile_t *compile, compile_tmpl_t type)
 {
   if (compile == NULL) {
     return;
   }
 
-  compile->usetemplate = true;
+  compile->template_type = type;
   return;
 }
 
@@ -225,7 +228,7 @@ compile_reset (compile_t *compile)
   chararr_reset (compile->addlinkflags, 0);
   chararr_reset (compile->addlibs, 0);
   compile->preprocess = false;
-  compile->usetemplate = false;
+  compile->template_type = false;
 }
 
 void
@@ -317,13 +320,16 @@ compile_file_sub_copy (compile_t *compile,
   if (mkc_error_chk_err (compile->mkcerr)) {
     return;
   }
-  ndata = sv_substitute (compile->sv, data, SV_NO_ESCAPE, 0);
+  ndata = data;
+  if (compile->template_type == COMPILE_TMPL_SUB) {
+    ndata = sv_substitute (compile->sv, data, SV_NO_ESCAPE, 0);
+    free (data);
+  }
   mkc_log (compile->log, MKC_LOG_GENERAL, "--- code:\n");
   mkc_log (compile->log, MKC_LOG_GENERAL, "%s", ndata);
   mkc_log (compile->log, MKC_LOG_GENERAL, "---\n");
-  free (data);
 
-  snprintf (tfn, sizeof (tfn), "%s%s", fname, sfx);
+  compile_make_filename (compile, tfn, sizeof (tfn), fname, sfx);
   path_build (MKC_PATH_MKC_F_TMP, tbuff, sz, tfn, compile->mkcerr);
 
   fh = fileop_open (tbuff, "wb");
@@ -409,6 +415,10 @@ compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype,
   }
 
   compile->attr->curralt = oldcurr;
+
+  if (compile->template_type == COMPILE_TMPL_SUB) {
+    compile->testcount += 1;
+  }
 
   etm = mstimeend (&starttm);
   compile->tottm += etm;
@@ -514,7 +524,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv, compstr);
 
   sfx = compiler_get_suffix (compiler);
-  if (compile->usetemplate) {
+  if (compile->template_type != COMPILE_TMPL_NONE) {
     compile_file_sub_copy (compile, tbuff, tsz, fname, ".c", sfx);
   } else {
     stpecpy (tbuff, tbuff + tsz, fname);
@@ -540,9 +550,19 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
       char    * fbuff;
 
       fbuff = tmppath_get (compile->tmppath);
-      snprintf (fbuff, MKC_PATH_MAX, "%s%s", fname, ".o");
+      compile_make_filename (compile, fbuff, MKC_PATH_MAX, fname, ".o");
       path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, fbuff, compile->mkcerr);
       chararr_append (compile->targv, outfile);
+
+      if (compile->template_type == COMPILE_TMPL_ONLY) {
+        char    * p;
+
+        p = stpecpy (fbuff, fbuff + MKC_PATH_MAX, outfile);
+        p = stpecpy (p, fbuff + MKC_PATH_MAX, ".del");
+        /* rename the object file so that windows will not get a file-in-use */
+        fileop_file_delete (fbuff);
+        fileop_file_move (outfile, fbuff);
+      }
       tmppath_release (compile->tmppath, fbuff);
     } else {
       chararr_append (compile->targv, compile->output);
@@ -628,7 +648,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv,
       compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
   if (compile->output == NULL) {
-    snprintf (tbuff, MKC_PATH_MAX, "%s%s", fname, ".exe");
+    compile_make_filename (compile, tbuff, MKC_PATH_MAX, fname, ".exe");
     path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
@@ -642,7 +662,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   compile_append_list_arg (compile, alt->linkflags);
 
   if (chararr_size (compile->objects) == 0) {
-    snprintf (tbuff, MKC_PATH_MAX, "%s%s", fname, ".o");
+    compile_make_filename (compile, tbuff, MKC_PATH_MAX, fname, ".o");
     path_build (MKC_PATH_MKC_F_TMP, objfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
     chararr_append (compile->targv, objfile);
   } else {
@@ -707,7 +727,7 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   tbuff = tmppath_get (compile->tmppath);
 
   chararr_reset (compile->targv, 0);
-  snprintf (tbuff, MKC_PATH_MAX, "%s%s", fname, ".exe");
+  compile_make_filename (compile, tbuff, MKC_PATH_MAX, fname, ".exe");
   path_build (MKC_PATH_MKC_F_TMP, exefile, MKC_PATH_MAX, tbuff, compile->mkcerr);
   chararr_append (compile->targv, exefile);
   if (mkc_error_chk_err (compile->mkcerr)) {
@@ -902,4 +922,13 @@ compile_display_output (compile_t *compile,
   }
 }
 
-
+static void
+compile_make_filename (compile_t *compile, char *nfn, size_t sz,
+    const char *fname, const char *sfx)
+{
+  if (compile->template_type == COMPILE_TMPL_ONLY) {
+    snprintf (nfn, sz, "%s%s", fname, sfx);
+  } else {
+    snprintf (nfn, sz, "%s-%02d%s", fname, compile->testcount, sfx);
+  }
+}
