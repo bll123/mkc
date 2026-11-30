@@ -1,0 +1,19 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .objects (attribute)
+
+The __.objects__ attribute is used for
+[.executable](StmtExecutable) and [.library](StmtLibrary)
+statements.
+
+    .objects 'name' ['name' ...];
+
+##### Examples
+
+    .objects 'world';
+
+Repeatable: __yes__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

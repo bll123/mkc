@@ -12,7 +12,7 @@ environment variable or a variable;
 
 ##### References
 
-[Syntax: Variables](SyntaxVariable)
+[Syntax: Variables](Variable)
 
 [Wiki Home](Home)
 <br>[Syntax](Syntax)

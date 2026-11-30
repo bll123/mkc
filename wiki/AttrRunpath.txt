@@ -1,0 +1,36 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .runpath (attribute)
+
+The __.runpath__ attribute is used for [StmtExecutable](.executable)
+and [StmtLibrary](.library) statements.
+
+    .runpath {executable|origin|absolute|loader_path} [path];
+
+_.runpath_ specifies the runpath to set for the executable.
+_executable_ and _origin_ are synonymous. _loader\_path_ is available
+on MacOS.
+
+If _path_ is specified, it is appended to the runpath.
+If _path_ is specified with _absolute_, the runpath is set to _path_.
+
+##### Examples
+
+    .runpath origin;
+    # uses ${ORIGIN} or @executable as approriate.
+
+    .runpath origin "../${MKC_LIB_SHARED_NAME}"
+    # ${ORIGIN}/../lib or @executable/../lib
+
+    .runpath absolute;
+    # will use ${MKC_PREFIX}/${MKC_LIB_SHARED_NAME}
+
+    .runpath absolute '/mypath/to/lib';
+
+    .runpath loader_path;
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

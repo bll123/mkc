@@ -31,7 +31,7 @@ statements.
       # a is only visible within this block of {...}
     }
 
-<br>See [Syntax: Variables](SyntaxVariable)
+<br>See [Syntax: Variables](Variable)
 
 ##### Examples
 
@@ -47,7 +47,7 @@ statements.
 
 ##### References
 
-[Syntax: Variables](SyntaxVariable)
+[Syntax: Variables](Variable)
 
 [Wiki Home](Home)
 <br>[Syntax](Syntax)

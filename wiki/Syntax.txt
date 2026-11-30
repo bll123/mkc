@@ -21,8 +21,8 @@ values, and therefore do not have a leading period (.).
 
 ##### Statements
 
-  * [Values and Variables](SyntaxVariable)
-  * [Expressions](SyntaxExpression)
+  * [Values and Variables](Variable)
+  * [Expressions](Expression)
   * Statements
       * [.auto_build](StmtBuild)
       * [.build](StmtBuild)
@@ -73,12 +73,12 @@ values, and therefore do not have a leading period (.).
       * [.method](AttrMethod)
       * [.negate](CheckCompilerFlag)
       * [.name](AttrName)
-      * [.objects](SyntaxAttObjects)
+      * [.objects](AttrObjects)
       * [.on_failure](AttrSuccessFail)
       * [.on_success](AttrSuccessFail)
       * [.output](AttrOutput)
       * [.path](AttrPath)
-      * [.runpath](SyntaxAttrRunpath)
+      * [.runpath](AttrRunpath)
       * [.source](AttrSource)
 
 [Wiki Home](Home)
