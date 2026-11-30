@@ -31,7 +31,7 @@ built or processed.
 
 Every target has its own profile for attributes and variables.
 
-<br>References: [Syntax: .profile](SyntaxStmtProfile.txt)
+<br>References: [Syntax: .profile](StmtProfile.txt)
 
 ##### Running __mkc__
 

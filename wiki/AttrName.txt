@@ -1,0 +1,21 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .name (attribute)
+
+The __.name__ attribute is an attribute for [check](Check)
+statements, and [.alternate](AttrAlternate) attributes.
+
+    name <name>;
+
+For [check](Check) statements, the __.name__ attribute replaces
+the generated name of the [check](Check) with _name_.
+
+For [.alternate](AttrAlternate) attributes, the __name__
+attribute specifies an additional name that will be set if the
+alternate succeeds.
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

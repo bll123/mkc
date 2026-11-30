@@ -1,0 +1,14 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .path (attribute)
+
+The __.path__ attribute specifies an additional path.  It is used in
+the [.check_package](CheckPackage) statement.
+
+    .path <path>;
+
+Repeatable: __yes__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

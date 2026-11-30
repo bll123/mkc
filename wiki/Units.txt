@@ -5,7 +5,7 @@
 ### Units
 
 Units are pre-packaged _.mkc_ files that perform common tasks.  To use
-a unit, specify the full unit name in an [.include](SyntaxStmtInclude)
+a unit, specify the full unit name in an [.include](StmtInclude)
 statement.
 
     .include commonpaths.mkc;

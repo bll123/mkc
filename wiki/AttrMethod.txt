@@ -1,0 +1,17 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .method (attribute)
+
+The __.method__ attribute is used to specify the processing method. It is
+used in the [.configuration_file](StmtConfigure) statement.
+
+    method <method>;
+
+For a [.configuration_file](StmtConfigure) statement, _method_
+may be one of _auto_ or _manual_.
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

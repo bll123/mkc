@@ -43,7 +43,7 @@ explicitly named in this case.
 Now, the `-O2` flag is only added if no profile is selected.
 
 A check or variable may be made compiler specific by using the
-[.compiler](SyntaxAttrCompiler) attribute.
+[.compiler](AttrCompiler) attribute.
 
     .profile optimized {
       .compiler c;

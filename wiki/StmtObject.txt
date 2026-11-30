@@ -1,0 +1,36 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .object
+
+__.object__ defines an object to be built.  This is not an
+imperative statement.  The build is started with the
+[.build](StmtBuild) or [.auto_build](SyntaxStmtAutoBuild)
+statement.
+
+    .object world {
+      .source world.c;
+    }
+
+##### Examples
+
+    .object world {
+      .source world.c;
+    }
+    .library libworld {
+      .method static;
+      .objects 'world';
+    }
+    .executable helloworld {
+      .source hello.c;
+      .objects 'world';
+    }
+
+##### Attributes
+
+* [.source](AttrSource)
+* [.compiler_flags](AttrCompileFlag)
+* [.link_flags](AttrLinkFlag)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

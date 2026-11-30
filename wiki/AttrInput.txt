@@ -1,0 +1,14 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .input (attribute)
+
+The __.input__ attribute is used to specify an input file.
+It is used in the [.configuration_file](StmtConfigure) statement.
+
+    .input <path>;
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

@@ -1,0 +1,38 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .library
+
+__.library__ defines an library to be built.  This is not an
+imperative statement.  The build is started with the
+[.build](StmtBuild) or [.auto_build](SyntaxStmtAutoBuild)
+statement.
+
+    .library libworld {
+      .method static;
+      .source world.c;
+    }
+
+##### Examples
+
+    .library libworld {
+      .method static;
+      .source 'world.c';
+    }
+
+    .library libworld {
+      .method shared;
+      .source 'world.c';
+    }
+
+##### Attributes
+
+* [.source](AttrSource)
+* [.compiler_flags](AttrCompileFlag)
+* [.link_flags](AttrLinkFlag)
+* [.libraries](AttrLibraries)
+* [.objects](SyntaxAttrObjects)
+* [.runpath](SyntaxAttrRunpath)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

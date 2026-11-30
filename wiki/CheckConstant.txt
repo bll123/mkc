@@ -1,0 +1,30 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
+
+### .check_constant
+
+    .check_constant <constant-name>;
+    .check_constant <constant-name> { <attribute-statements> }
+
+Checks if _constant-name_ exists and is numeric.
+
+Generated Name: Prefix __\_constant\___
+<br>Example: _constant_EPERM
+
+##### Examples
+
+    .check_constant EPERM {
+      .header errno.h;
+    }
+
+##### Attributes
+
+* [.alternate](AttrAlternate)
+* [.header](AttrHeader)
+* [.name](AttrName)
+* [.compiler_flags](AttrCompileFlag)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)

@@ -6,7 +6,7 @@
 <br>[Values and Variables](SyntaxVariable)
 <br>[Expressions](SyntaxExpression)
 <br>[Syntax](Syntax)
-<br>[Check Statements](SyntaxCheck)
+<br>[Check Statements](Check)
 <br>[Internal Variables](InternalVariables)
 <br>[Command Line Arguments](CommandLineArg)
 <br>[Profiles](Profiles)

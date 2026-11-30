@@ -1,0 +1,55 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .executable
+
+__.executable__ defines an executable to be built.  This is not an
+imperative statement.  The build is started with the
+[.build](StmtBuild) or [.auto_build](SyntaxStmtAutoBuild)
+statement.
+
+    .executable helloworld {
+      .source helloworld.c;
+    }
+
+##### Examples
+
+    .executable helloworld {
+      .source 'helloworld.c';
+    }
+
+    .executable helloworld {
+      .source 'helloworld.c';
+      .compiler_flags '-g';
+    }
+
+    .executable helloworld {
+      .source 'helloworld.c';
+      .libraries '-lm';
+    }
+
+    .executable helloworld {
+      .source hello.c world.c;
+    }
+
+    .library libworld {
+      .method shared;
+      .source world.c;
+    }
+    .executable helloworld {
+      .source hello.c;
+      .libraries libworld;
+      .runpath origin '../lib';
+    }
+
+##### Attributes
+
+* [.source](AttrSource)
+* [.compiler_flags](AttrCompileFlag)
+* [.link_flags](AttrLinkFlag)
+* [.libraries](AttrLibraries)
+* [.objects](SyntaxAttrObjects)
+* [.runpath](SyntaxAttrRunpath)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

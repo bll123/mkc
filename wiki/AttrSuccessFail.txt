@@ -1,0 +1,16 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .on_success, .on_failure (attribute)
+
+The __.on_success__ or __.on_failure__ attribute specifies a block of
+statements to run on success or failure of a [check](Check). It
+is used in all [check](Check) statements.
+
+    .on_success { <statement-list> }
+    .on_failure { <statement-list> }
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

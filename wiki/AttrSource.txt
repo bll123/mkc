@@ -1,0 +1,16 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .source (attribute)
+
+    .source 'file.c' ['file2.c' ...];
+
+The __.source__ attribute is used with a
+[.executable](StmtExecutable) statement, a
+[.create_file](StmtCreateFile) or with an
+[.library](StmtLibrary) statement.
+
+Repeatable: __yes__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

@@ -1,0 +1,41 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
+
+### .check_function
+
+Checks if _function&#8209;name_ exists.  The function is determined to
+exist if there is a macro defined with that name, or if the function
+is found.
+
+    .check_function <function-name>;
+    .check_function <function-name> { <attribute-statements> }
+
+Generated Name: Prefix: __\_function\___
+<br>Example: _function_statvfs
+
+##### Examples
+
+    .check_function malloc;
+    .check_function fstat {
+      .header sys/stat.h;
+    }
+    if (! ${MKC_SYS_WINDOWS}) {
+      .check_function MAX {
+        .header sys/param.h;
+        .name _function_max;
+      }
+    }
+
+##### Attributes
+
+* [.alternate](AttrAlternate)
+* [.header](AttrHeader)
+* [.name](AttrName)
+* [.compiler_flags](AttrCompileFlag)
+* [.link_flags](AttrLinkFlag)
+* [.libraries](AttrLibraries)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)

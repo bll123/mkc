@@ -1,0 +1,44 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
+
+### .check_package
+
+    .check_package '<package-name>';
+    .check_package '<package-name>' { <attribute-statements> }
+
+Checks if package _package-name_ exists.  If it does exist,
+the _package_\_CFLAGS and _package_\_LIBS variables are also set.
+
+The __.name__ attribute has special treatment for packages.  The
+__.name__ attribute will replace the _package-name_ in the variable
+names.
+
+Generated Name: Prefix: __\_package\___
+<br>Example: _package_zlib 1
+<br>zlib_CFLAGS \[ \]
+<br>zlib_LIBS \[ '-lz' \]
+
+##### Examples
+
+    .check_package zlib;
+    .check_package di {
+      .path "$ENV{HOME}/local/lib/pkgconfig";
+    }
+
+    # variables: _package_glib_2_0, glib_2_0_CFLAGS, glib_2_0_LIBS
+    .check_package glib-2.0;
+
+    # variables: _package_glib, glib_CFLAGS, glib_LIBS
+    .check_package glib-2.0 {
+      .name glib;
+    }
+
+##### Attributes
+
+* [.name](AttrName)
+* [.path](AttrPath)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)

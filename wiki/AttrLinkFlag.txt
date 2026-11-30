@@ -1,0 +1,20 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .link_flags (attribute)
+
+The __.link\_flags__ attribute is used for a [check](Check)
+statement.
+
+    .link_flags '-flag' ['-flag' ...];
+
+The __.link\_flags__ attribute is used with a [check](Check)
+statement, an [.alternate](AttrAlternate) attribute or
+with an [.executable](StmtExecutable) statement.
+
+The flags specified will be added to the [check](Check).
+
+Repeatable: __yes__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

@@ -1,0 +1,31 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
+
+### .check_type
+
+Checks if _type-name_ exists.
+
+    .check_type <type-name>;
+    .check_type <type-name> { <attribute-statements> }
+
+Generated Name: Prefix __\_type\___
+<br>Example: _type_uid_t
+
+##### Examples
+
+    .check_type int64_t;
+    .check_type uid_t {
+      .header unistd.h;
+    }
+
+##### Attributes
+
+* [.alternate](AttrAlternate)
+* [.compiler_flags](AttrCompileFlag)
+* [.header](AttrHeader)
+* [.name](AttrName)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)

@@ -1,0 +1,23 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .libraries (attribute)
+
+The __.libraries__ attribute is used for [check](Check),
+[.executable](StmtExecutable) and [.library](StmtLibrary)
+statements and with an [.alternate](AttrAlternate) attribute.
+
+    .libraries '-lname' ['-lname' ...];
+
+##### Examples
+
+    .libraries 'libworld';
+
+    .libraries '-lm';
+
+    .libraries "-L$ENV{HOME}/local/lib" '-llibmp4tag';
+
+Repeatable: __yes__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

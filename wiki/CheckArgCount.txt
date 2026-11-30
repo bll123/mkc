@@ -1,0 +1,38 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
+
+### .check_arg_count
+
+Checks the number of arguments a function requires.  This _check_ does
+not work on macros.  This _check_ provides a way to distinguish function
+calls that is easier than checking the function definition.
+
+A function that exists but is declared as `func (void)` will
+return a value of 1.  A function that does not exist will return a
+value of 0.
+
+    .check_arg_count <function-name>;
+    .check_arg_count <function-name> { <attribute-statements> }
+
+Generated Name: Prefix: __\_arg\_count\___
+<br>Example: _arg_count_mkdir 2
+
+##### Examples
+
+    .check_arg_count mkdir {
+      .header sys/stat.h;
+    }
+
+##### Attributes
+
+* [.alternate](AttrAlternate)
+* [.header](AttrHeader)
+* [.name](AttrName)
+* [.compiler_flags](AttrCompileFlag)
+* [.link_flags](AttrLinkFlag)
+* [.libraries](SyntaxLibraries)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)

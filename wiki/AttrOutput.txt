@@ -1,0 +1,14 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .output (attribute)
+
+The __.output__ attribute is used to define an output file.
+It is used in the [.configuration_file](StmtConfigure) statement.
+
+    ..output <path>;
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

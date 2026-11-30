@@ -1,0 +1,16 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .replace (attribute)
+
+The __.replace__ attribute is used to configure replacement text.
+It is used in the [.configuration_file](StmtConfigure) statement.
+
+    .replace <str> <value>;
+
+_value_ will be substituted for _str_ during input file processing.
+
+Repeatable: __yes__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

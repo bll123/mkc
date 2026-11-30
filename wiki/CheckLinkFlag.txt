@@ -1,0 +1,39 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
+
+[TOC]
+
+### .check_link_flag
+
+    .check_link_flag '-fsanitize=address';
+
+Checks to see if a link flag is valid, and if so, adds it to
+LDFLAGS for the current profile.
+
+Generated Name: Prefix: __lf\___
+<br>Any leading '-' or '-W' is removed from the name.
+<br>Example: lf_fsanitize_address
+
+##### Adding a Link Flag
+
+    .add_link_flag '-DNO_DEPRECATED';
+
+Adds a link flag without any validation.
+
+##### Examples
+
+    .check_link_flag '-fPIC';
+    .check_link_flag '-lintl';
+
+##### Attributes
+
+* [.header](AttrHeader)
+* [.name](AttrName)
+* [.compiler_flags](AttrCompileFlag)
+* [.link_flags](AttrLinkFlag)
+* [.libraries](AttrLibraries)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+<br>[Checks](Check)
