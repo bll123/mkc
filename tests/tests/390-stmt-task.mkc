@@ -1,0 +1,23 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.task some;
+
+.task some {
+  .task a;
+  .task c;
+}
+
+.task a {
+  .print 'a';
+}
+.task b {
+  .print 'b';
+}
+.task c {
+  .print 'c';
+}
+.task d {
+  .print 'd';
+}

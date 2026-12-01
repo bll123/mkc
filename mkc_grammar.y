@@ -943,7 +943,12 @@ stmt_set[v]:
   ;
 
 stmt_task[v]:
-    T_STMT_TASK varname[a] stmtblock[b]
+    T_STMT_TASK varname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_TASK_ADD,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | T_STMT_TASK varname[a] stmtblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_TASK,
           yylloc.first_line, yylloc.first_column);

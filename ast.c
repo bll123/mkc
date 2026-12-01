@@ -1595,6 +1595,17 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);
       break;
+    }
+
+    case MKC_T_STMT_TASK_ADD: {
+      value_t   *valtask;
+
+      valtask = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+      if (mkc_error_chk_err (astmain->mkcerr)) {
+        break;
+      }
+
+      process_add_task (astmain->process, valtask);
       break;
     }
 

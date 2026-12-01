@@ -97,6 +97,7 @@ char * process_get_cache_name (process_t *process, value_t *name);
 void process_free_cache_name (process_t *process, char *cachefn);
 void process_set_project_name (process_t *process, const char *nm);
 bool process_check_task_list (process_t *process, value_t *valtask);
+void process_add_task (process_t *process, value_t *valtask);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

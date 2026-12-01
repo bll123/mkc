@@ -3499,6 +3499,27 @@ process_check_task_list (process_t *process, value_t *valtask)
   return false;
 }
 
+void
+process_add_task (process_t *process, value_t *valtask)
+{
+  char          * target_task;
+
+  if (valtask == NULL) {
+    return;
+  }
+
+  target_task = tmppath_get (process->tmppath);
+  sv_value_get_str (process->sv, valtask, target_task, MKC_PATH_MAX);
+  if (! *target_task) {
+    tmppath_release (process->tmppath, target_task);
+    return;
+  }
+
+  chararr_append (process->mkcoptions->tasklist, target_task);
+  tmppath_release (process->tmppath, target_task);
+  return;
+}
+
 /* internal routines */
 
 const char *

@@ -76,6 +76,7 @@ main (int argc, char *argv [])
   mkcoptions.stage = NULL;
   mkcoptions.prefix = NULL;
   mkcoptions.tasklist = chararr_init (mkcerr);
+  chararr_set_duplicate (mkcoptions.tasklist);
   mkcoptions.verbose = MKC_V_STATS;
   mkcoptions.clean = false;
   mkcoptions.cleancache = false;
