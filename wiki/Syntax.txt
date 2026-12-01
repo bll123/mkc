@@ -33,6 +33,8 @@ values, and therefore do not have a leading period (.).
       * [.create_file](StmtCreateFile)
       * [Directives](StmtDirective)
         .mkcdebug
+      * [Directory Operations](StmtDirectoryOps)
+        .mkdir .rmdir
       * [.executable](StmtExecutable)
       * [Flow Control Statements](StmtControl)
         .if, .exit, .while, .foreach

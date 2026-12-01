@@ -3,12 +3,16 @@
 
 ### Syntax: .task
 
+    .task <taskname>;
+
     .task <taskname> { <statement-list> };
 
-If _taskname_ was specified on the command line then the
-statements in _statement-list_ will be executed. The tasks are
-specified on the command line using the __&#8209;&#8209;task__
-command line argument.
+The first form adds _taskname_ to the task list.
+
+In the second form, if _taskname_ was specified on the command line,
+or added to the task list using the first form, then the statements in
+_statement-list_ will be executed. The tasks are specified on the
+command line using the __&#8209;&#8209;task__ command line argument.
 
 ##### Examples
 
@@ -16,13 +20,21 @@ command line argument.
       .version '1.0';
     }
 
+    .task all {
+      .task pre_checks;
+      .task build_optimize;
+      .task post_checks;
+      .task staging;
+      .task package;
+    }
+
     .task package {
       .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
-      .command rm -rf ${pdir};
-      .command mkdir ${pdir};
+      .rmdir ${pdir};
+      .mkdir ${pdir};
       .command cp -r test.mkc include ${pdir};
       .command tar -c -f ${pdir}.tar.gz -z ${pdir};
-      .command rm -rf ${pdir};
+      .rmdir ${pdir};
     }
 
 [Wiki Home](Home)

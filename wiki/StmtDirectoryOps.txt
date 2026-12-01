@@ -1,0 +1,26 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .mkdir .rmdir
+
+    .mkdir <path>;
+    .rmdir <path>;
+
+__.mkdir__ and __.rmdir__ create and delete directories.
+
+The _path_ specified must be a relative path, and may not contain
+references to "..".
+
+These operations are intended for setting up the staging directory and
+for creating packages.
+
+##### Examples
+
+    .mkdir "${MKC_PATH_STAGE_SHARE}/mystuff";
+
+    .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
+    .rmdir ${pdir};
+    .mkdir ${pdir};
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
