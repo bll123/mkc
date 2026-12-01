@@ -141,7 +141,9 @@
 %token T_STMT_CHK_INC_COMPILE ".check_include_compile"
 %token T_STMT_CHK_INC_DEPS    ".check_include_dependencies"
 %token T_STMT_CHK_INC_GUARDS  ".check_include_guards"
+%token T_STMT_COMMAND         ".command"
 %token T_STMT_CONFIGURE       ".configuration_file"
+%token T_STMT_COPY            ".copy"
 %token T_STMT_CREATE_FILE     ".create_file"
 %token T_STMT_DEBUG           ".mkcdebug"
 %token T_STMT_EXECUTABLE      ".executable"
@@ -149,8 +151,11 @@
 %token T_STMT_LIBRARY         ".library"
 %token T_STMT_LOADCACHE       ".load_cache"
 %token T_STMT_MARK_VAR        ".mark"
+%token T_STMT_MATCH           ".match"
+%token T_STMT_MKDIR           ".mkdir"
 %token T_STMT_OBJECT          ".object"
 %token T_STMT_PROJECT         ".project"
+%token T_STMT_RMDIR           ".rmdir"
 
 // commands
 %token T_STMT_FUNCTION        ".function"
@@ -177,7 +182,6 @@
 
 // attributes
 %token T_ATTR_ALTERNATE       ".alternate"
-%token T_ATTR_COMMAND         ".command"
 %token T_ATTR_COMP_FLAGS      ".compiler_flags"
 %token T_ATTR_COMPILER        ".compiler"
 %token T_ATTR_DEFINE_ZERO     ".define_zero"
@@ -188,7 +192,6 @@
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
 %token T_ATTR_LIBRARY_VERSION ".library_version"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
-%token T_ATTR_MATCH           ".match"
 %token T_ATTR_METHOD          ".method"
 %token T_ATTR_NAME            ".name"
 %token T_ATTR_NEGATE          ".negate"
@@ -242,10 +245,11 @@
 %type <astnode> stmt_function_call stmt_while
 // statements
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
-%type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards
-%type <astnode> stmt_configure stmt_create_file stmt_executable stmt_library
-%type <astnode> stmt_mark_var stmt_object
-%type <astnode> stmt_print stmt_profile stmt_project stmt_set stmt_task
+%type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_command
+%type <astnode> stmt_configure stmt_copy stmt_create_file stmt_executable
+%type <astnode> stmt_library stmt_match stmt_mark_var stmt_mkdir stmt_object
+%type <astnode> stmt_print stmt_profile stmt_project stmt_rmdir
+%type <astnode> stmt_set stmt_task
 // other statements
 %type <astnode> directive stmt_loadcache
 // checks
@@ -253,12 +257,12 @@
 %type <astnode> chk_define chk_function chk_header chk_library chk_linkflag
 %type <astnode> chk_member chk_package chk_shell_extract chk_size chk_type
 // attributes
-%type <astnode> attr attr_alternate attr_command attr_compiler
+%type <astnode> attr attr_alternate attr_compiler
 %type <astnode> attr_compilerflags
 %type <astnode> attr_define_zero attr_failure attr_header
 %type <astnode> attr_input attr_libraries
 %type <astnode> attr_librunpath attr_libversion attr_linkflags
-%type <astnode> attr_match attr_method attr_name attr_negate attr_objects
+%type <astnode> attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
 %type <astnode> attr_success attr_vcontext attr_version attr_voutput
 
@@ -344,7 +348,15 @@ stmt[v]:
     {
       $v = $a;
     }
+  | stmt_command[a]
+    {
+      $v = $a;
+    }
   | stmt_configure[a]
+    {
+      $v = $a;
+    }
+  | stmt_copy[a]
     {
       $v = $a;
     }
@@ -372,6 +384,14 @@ stmt[v]:
     {
       $v = $a;
     }
+  | stmt_match[a]
+    {
+      $v = $a;
+    }
+  | stmt_mkdir[a]
+    {
+      $v = $a;
+    }
   | stmt_object[a]
     {
       $v = $a;
@@ -385,6 +405,10 @@ stmt[v]:
       $v = $a;
     }
   | stmt_project[a]
+    {
+      $v = $a;
+    }
+  | stmt_rmdir[a]
     {
       $v = $a;
     }
@@ -461,10 +485,6 @@ attr[v]:
     {
       $v = $a;
     }
-  | attr_match[a]
-    {
-      $v = $a;
-    }
   | attr_method[a]
     {
       $v = $a;
@@ -490,10 +510,6 @@ attr[v]:
       $v = $a;
     }
   | attr_replace[a]
-    {
-      $v = $a;
-    }
-  | attr_command[a]
     {
       $v = $a;
     }
@@ -768,11 +784,28 @@ stmt_chk_inc_guards[v]:
     }
   ;
 
+stmt_command[v]:
+    T_STMT_COMMAND unassocstringlist[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_STMT_COMMAND,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 stmt_configure[v]:
     T_STMT_CONFIGURE stmtblock[a]
     {
       $v = ast_mk_stmt_stmtblock (ast, $a, MKC_T_STMT_CONFIGURE,
           yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_copy[v]:
+    T_STMT_COPY varname[a] pathlist[b] varvalue[c] T_SEMICOLON
+    {
+//      $v = ast_mk_stmt_val_val (ast, $a, $b, $c, MKC_T_STMT_COPY,
+//          yylloc.first_line, yylloc.first_column);
+      $v = NULL;
     }
   ;
 
@@ -832,6 +865,29 @@ stmt_mark_var[v]:
     }
   ;
 
+stmt_match[v]:
+    T_STMT_MATCH varname[a] varvalue[b] T_SEMICOLON
+    {
+      /* when used with a variable name, .match is a stand-alone statement */
+      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_MATCH,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | T_STMT_MATCH varvalue[a] T_SEMICOLON
+    {
+      /* when used without a variable name, .match is an attribute */
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_MATCH,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_mkdir[v]:
+    T_STMT_MKDIR pathname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_MKDIR,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 stmt_object[v]:
     T_STMT_OBJECT varname[a] stmtblock[b]
     {
@@ -862,6 +918,14 @@ stmt_project[v]:
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_PROJECT,
           yylloc.first_line, yylloc.first_column);
       parse_process_cache (&yyloc, parse, ast, $a, parsefn, mkcerr);
+    }
+  ;
+
+stmt_rmdir[v]:
+    T_STMT_RMDIR pathname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_RMDIR,
+          yylloc.first_line, yylloc.first_column);
     }
   ;
 
@@ -1035,14 +1099,6 @@ attr_alternate[v]:
     }
   ;
 
-attr_command[v]:
-    T_ATTR_COMMAND unassocstringlist[a] T_SEMICOLON
-    {
-      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_COMMAND,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
 /* a list of compiler flags */
 attr_compilerflags[v]:
     T_ATTR_COMP_FLAGS valuelist[l] T_SEMICOLON
@@ -1129,14 +1185,6 @@ attr_linkflags[v]:
     T_ATTR_LINK_FLAGS valuelist[l] T_SEMICOLON
     {
       $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LINK_FLAGS,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
-attr_match[v]:
-    T_ATTR_MATCH varvalue[a] T_SEMICOLON
-    {
-      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_MATCH,
           yylloc.first_line, yylloc.first_column);
     }
   ;

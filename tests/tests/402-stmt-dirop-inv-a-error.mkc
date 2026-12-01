@@ -1,0 +1,11 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set p "../mkctest-tmp";
+.mkdir ${p};
+.if (is_directory (${p})) {
+  .print '  fail a';
+} .else {
+  .print '  ok a';
+}

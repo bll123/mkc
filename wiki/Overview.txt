@@ -13,14 +13,17 @@ See [Status](Status) for the current status and goals.
 
 ##### Definitions
 
-__profile__: A profile is a namespace for variables and attributes.
+__profile__: A profile is a namespace used to group different checks
+and variables together.  Common profiles might be __debug__,
+__sanitize__, __optimized__.
 
 A user profile can have any name.
 
 References: [Profiles](Profiles.txt)
 
 __task__: A task is a set of actions to be performed.  Common tasks
-might be __releasebuild__, __install__, __test__.  Not yet written.
+might be __releasebuild__, __install__, __test__.  A task will only be
+executed if specified on the command line.
 
 __target__: An executable or library or other target that will be
 built or processed.

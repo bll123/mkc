@@ -22,6 +22,7 @@
 #include "mkc_log.h"
 #include "scopedvar.h"
 #include "strutil.h"
+#include "tmppath.h"
 #include "value.h"
 #include "var.h"
 
@@ -48,6 +49,7 @@ typedef struct scopedvar_t {
   mkc_option_t        * mkcoptions;
   mkc_error_t         * mkcerr;
   mkc_log_t           * log;
+  tmppath_t           * tmppath;
   /* 'current_profile' may only be 'default', or the user-selected profile */
   const char          * current_profile;
   int32_t             local_id;
@@ -126,6 +128,7 @@ sv_init (mkc_log_t *log, mkc_error_t *mkcerr, mkc_option_t *mkcoptions)
   sv->mkcoptions = mkcoptions;
   sv->mkcerr = mkcerr;
   sv->log = log;
+  sv->tmppath = tmppath_init (mkcerr, 1, "sv");
   sv_proflist_init (&sv->proflist);
   sv->local_id = 0;
   sv->max_local_id = 0;
@@ -155,6 +158,7 @@ sv_free (scopedvar_t *sv)
   mkc_log (sv->log, MKC_LOG_GENERAL, "sv: max local-id %" PRId32 "\n", sv->max_local_id);
   sv_free_vars (sv);
   sv_free_variables (&sv->hierarchy, true);
+  tmppath_free (sv->tmppath);
   free (sv);
 }
 
@@ -831,9 +835,34 @@ sv_value_get_str (scopedvar_t *sv, value_t *value,
       free (tbuff);
       break;
     }
-    case MKC_VT_DICT:
-    case MKC_VT_LIST: {
+    case MKC_VT_DICT: {
       mkc_error_set (sv->mkcerr, MKC_ERR_UNEXPECTED_VALUE_TYPE, 0, NULL);
+      break;
+    }
+    case MKC_VT_LIST: {
+      listidx_t   iteridx;
+      listidx_t   lidx;
+      char        * p;
+      char        * str;
+
+      str = tmppath_get (sv->tmppath);
+
+      p = buff;
+      list_iter_start (value->list, &iteridx);
+      while ((lidx = list_iter_next (value->list, &iteridx)) != MKC_ITER_FINISH) {
+        value_t   * lvalue;
+
+        if (mkc_error_chk_err (sv->mkcerr)) {
+          break;
+        }
+
+        lvalue = list_get_by_idx (value->list, lidx);
+        sv_value_get_str (sv, lvalue, str, MKC_PATH_MAX);
+        p = stpecpy (p, buff + sz, str);
+        p = stpecpy (p, buff + sz, " ");
+      }
+
+      tmppath_release (sv->tmppath, str);
       break;
     }
     case MKC_VT_ENV_VARIABLE: {
@@ -1732,17 +1761,7 @@ sv_get_variable_str (scopedvar_t *sv, value_t *value,
     return;
   }
 
-  if (tvalue->vtype == MKC_VT_ENV_VARIABLE) {
-    env_get (tvalue->sval, buff, sz);
-    return;
-  }
-
-  if (tvalue->vtype == MKC_VT_STRING) {
-    stpecpy (buff, buff + sz, tvalue->sval);
-  }
-  if (tvalue->vtype == MKC_VT_INTEGER) {
-    snprintf (buff, sz, "%" PRId32, tvalue->ival);
-  }
+  sv_value_get_str (sv, tvalue, buff, sz);
 
   if (mkc_log_check_flag (sv->log, MKC_LOG_SCOPED_VAR)) {
     char    dbuff [MKC_PATH_MAX];

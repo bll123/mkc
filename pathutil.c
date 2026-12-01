@@ -396,6 +396,35 @@ path_get_context (mkc_path_t pathtype)
   return mkcpathdata [pathtype].context;
 }
 
+bool
+path_is_absolute (const char *path)
+{
+  size_t      len;
+  const char  * p1;
+  const char  * p2;
+
+  if (path == NULL) {
+    return false;
+  }
+  if (*path == '\0') {
+    return false;
+  }
+  if (*path == '/' || *path == '\\') {
+    return true;
+  }
+  len = strlen (path);
+  p1 = path + 1;
+  if (len == 2 && *p1 == ':') {
+    return true;
+  }
+  p2 = path + 2;
+  if (len > 2 && *p1 == ':' && (*p2 == '/' || *p2 == '\\')) {
+    return true;
+  }
+
+  return false;
+}
+
 /* internal routines */
 
 static void

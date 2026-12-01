@@ -7,7 +7,7 @@
 
 If _profile-name_ is active, then the statements in _statement-list_
 will be executed.  The profile is selected on the command line using
-the __&#8209;&#8209;profile__ argument.
+the __&#8209;&#8209;profile__ command line argument.
 
 If the __.compiler__ attribute is specified, then any variables that
 are set and any checks will be added to the compiler specific profile.

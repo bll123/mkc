@@ -1122,6 +1122,12 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       astnode->lineno, astnode->colno, -1,
       "%*sast-proc: %s\n", astmain->depth * 2, " ", typenames [astnode->asttype]);
 
+  if (astnode->asttype == MKC_T_STMT_COMMAND) {
+    if (context_check (astmain->context, MKC_CONTEXT_CREATE_FILE)) {
+      astnode->asttype = MKC_T_ATTR_COMMAND;
+    }
+  }
+
   switch (astnode->asttype) {
     case MKC_T_MAIN: {
       ast_process (astmain, astnode->main.list,
@@ -1268,6 +1274,14 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
           break;
         }
       }
+      break;
+    }
+
+    case MKC_T_STMT_COMMAND: {
+      value_t   *val;
+
+      val = ast_get_value (astmain, astnode->attr_list.list);
+      process_stmt_command (astmain->process, val);
       break;
     }
 
@@ -1521,6 +1535,24 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_MATCH: {
+      value_t *vala;
+      value_t *valb;
+
+      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      process_stmt_match (astmain->process, vala, valb);
+      break;
+    }
+
+    case MKC_T_STMT_MKDIR: {
+      value_t *val;
+
+      val = ast_get_value (astmain, astnode->stmt_val.vala);
+      process_stmt_mkdir (astmain->process, val);
+      break;
+    }
+
     case MKC_T_STMT_PRINT: {
       value_t   *value;
 
@@ -1545,8 +1577,27 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
-// ### tdb: implement task
-    case MKC_T_STMT_TASK:
+    case MKC_T_STMT_TASK: {
+      value_t   *valtask;
+
+      valtask = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+      if (mkc_error_chk_err (astmain->mkcerr)) {
+        break;
+      }
+
+      /* only the tasks specified on the command line will be processed */
+      if (! process_check_task_list (astmain->process, valtask)) {
+        break;
+      }
+
+      context_push (astmain->context, MKC_CONTEXT_TASK, astmain->mkcerr);
+      ast_process (astmain, astnode->stmt_val_stmtblock.stmtblock,
+          ifcond, stmtcontrol, funcret, depth + 1);
+      context_pop (astmain->context);
+      break;
+      break;
+    }
+
     case MKC_T_STMT_PROFILE: {
       value_t   *valnm;
 
@@ -1585,6 +1636,14 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
         context_pop (astmain->context);
       }
       process_stmt_project (astmain->process, valnm);
+      break;
+    }
+
+    case MKC_T_STMT_RMDIR: {
+      value_t *val;
+
+      val = ast_get_value (astmain, astnode->stmt_val.vala);
+      process_stmt_rmdir (astmain->process, val);
       break;
     }
 

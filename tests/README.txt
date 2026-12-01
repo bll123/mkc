@@ -11,5 +11,6 @@
 190 - mkc options
 200 - check statements
 300 - configure
-880 - dependency tests
+400 - commands
+800 - dependency tests
 900 - examples

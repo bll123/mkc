@@ -51,6 +51,7 @@ int process_stmt_chk_inc_deps (process_t *process);
 int process_stmt_chk_inc_guards (process_t *process);
 void process_stmt_autobuild (process_t *process);
 void process_stmt_build (process_t *process, value_t *vallist);
+void process_stmt_command (process_t *process, value_t *val);
 void process_stmt_configure (process_t *process);
 void process_stmt_create_file (process_t *process, value_t *value);
 int process_stmt_debug (process_t *process, value_t *value, value_t *subvalue);
@@ -61,11 +62,14 @@ void process_stmt_library (process_t *process, value_t *valnm);
 void process_stmt_loadcache (process_t *process, value_t *valvers);
 void process_stmt_loadcache_post (process_t *process);
 void process_stmt_mark (process_t *process, value_t *vala, value_t *valb);
+void process_stmt_match (process_t *process, value_t *vala, value_t *valb);
+void process_stmt_mkdir (process_t *process, value_t *val);
 void process_stmt_print (process_t *process, value_t *value, int depth);
 void process_stmt_object (process_t *process, value_t *valnm);
 void process_stmt_profile (process_t *process, value_t *valnm);
 void process_stmt_profile_post (process_t *process);
 void process_stmt_project (process_t *process, value_t *valnm);
+void process_stmt_rmdir (process_t *process, value_t *val);
 int process_stmt_set (process_t *process, value_t *valnm, value_t *value, bool tempflag);
 
 void process_attr_alternate (process_t *process);
@@ -92,6 +96,7 @@ bool process_profile_is_current (process_t *process, value_t *valnm);
 char * process_get_cache_name (process_t *process, value_t *name);
 void process_free_cache_name (process_t *process, char *cachefn);
 void process_set_project_name (process_t *process, const char *nm);
+bool process_check_task_list (process_t *process, value_t *valtask);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

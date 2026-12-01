@@ -1,0 +1,6 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set p "..";
+.rmdir ${p};

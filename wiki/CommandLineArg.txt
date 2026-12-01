@@ -25,8 +25,11 @@ line options.
   Set the verbosity level to 0.
 * --retest (-r)
   The cache will be loaded, but checks that failed will be re-run.
+* --task (-t)
+  The specified tasks will be processed.  Multiple tasks may be
+  separated by commas.  May be repeated.
 * --verbose (-v)
-  Increment the verbosity level.
+  Increment the verbosity level.  May be repeated.
 * --verboselevel &lt;level&gt;|all
   Set the verbosity level.
 * --version (-V)

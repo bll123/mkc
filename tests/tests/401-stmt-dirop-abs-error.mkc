@@ -1,0 +1,12 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+# cwd is absolute
+.set p "${MKC_PATH_CWD}/mkctest-tmp";
+.mkdir ${p};
+.if (is_directory (${p})) {
+  .print '  fail a';
+} .else {
+  .print '  ok a';
+}

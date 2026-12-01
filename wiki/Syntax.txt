@@ -31,6 +31,8 @@ values, and therefore do not have a leading period (.).
       * [.check_include_dependencies](StmtCheckIncDeps)
       * [.check_include_guards](StmtCheckIncGuards)
       * [.create_file](StmtCreateFile)
+      * [Directives](StmtDirective)
+        .mkcdebug
       * [.executable](StmtExecutable)
       * [Flow Control Statements](StmtControl)
         .if, .exit, .while, .foreach
@@ -43,8 +45,7 @@ values, and therefore do not have a leading period (.).
       * [.project](StmtProject)
       * [.profile](StmtProfile)
       * [.set](StmtSet)
-      * [Directives](StmtDirective)
-        .mkcdebug
+      * [.task](StmtTask)
   * [Check Statements](Check)
       * [.check_arg_count](CheckArgCount)
       * [.check_compiler_flag](CheckCompilerFlag)

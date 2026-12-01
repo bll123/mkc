@@ -68,6 +68,7 @@ const char * path_filename (const char *path);
 const char * path_extension (const char *path);
 const char * path_get_name (mkc_path_t pathtype);
 value_ctxt_t path_get_context (mkc_path_t pathtype);
+bool path_is_absolute (const char *path);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

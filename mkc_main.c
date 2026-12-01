@@ -75,6 +75,7 @@ main (int argc, char *argv [])
   *mkcoptions.mkc_filename = '\0';
   mkcoptions.stage = NULL;
   mkcoptions.prefix = NULL;
+  mkcoptions.tasklist = chararr_init (mkcerr);
   mkcoptions.verbose = MKC_V_STATS;
   mkcoptions.clean = false;
   mkcoptions.cleancache = false;
@@ -304,6 +305,7 @@ mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
   cleanargs (argcopy);
   mkc_log_free (log);
   datafree (mkcoptions->currprofile);
+  chararr_free (mkcoptions->tasklist);
 
   mkc_error_print (mkcerr);
   rc = mkc_error_value (mkcerr);
@@ -395,6 +397,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
     { "profile",              required_argument,  NULL, 'p' },
     { "quiet",                no_argument,        NULL, 'q' },
     { "retest",               no_argument,        NULL, 'r' },
+    { "task",                 required_argument,  NULL, 't' },
     { "timestamp",            no_argument,        NULL, 9   },
     { "verbose",              no_argument,        NULL, 'v' },
     { "verboselevel",         required_argument,  NULL, 8 },
@@ -403,7 +406,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
   };
 
   while ((c = getopt_long_only (targc, targv,
-      "p:rvV", mkc_cli_opts, &option_index)) != -1) {
+      "p:rt:vV", mkc_cli_opts, &option_index)) != -1) {
     switch (c) {
       case 'p': {
         if (optarg != NULL) {
@@ -418,6 +421,17 @@ main_process_arguments (mkc_option_t *mkcoptions,
       }
       case 'r': {
         mkcoptions->retest = true;
+        break;
+      }
+      case 't': {
+        char  * tokstr;
+        char  * p;
+
+        p = str_token (optarg, ",", &tokstr);
+        while (p != NULL) {
+          chararr_append (mkcoptions->tasklist, p);
+          p = str_token (NULL, ",", &tokstr);
+        }
         break;
       }
       case 'v': {

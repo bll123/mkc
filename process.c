@@ -28,6 +28,7 @@
 #include "dictdict.h"
 #include "dict.h"
 #include "dirmatch.h"
+#include "dirop.h"
 #include "envutil.h"
 #include "fileop.h"
 #include "list.h"
@@ -1424,6 +1425,15 @@ process_stmt_build (process_t *process, value_t *vallist)
 }
 
 void
+process_stmt_command (process_t *process, value_t *val)
+{
+  if (process == NULL || val == NULL) {
+    return;
+  }
+  target_run_command (process->target, val);
+}
+
+void
 process_stmt_configure (process_t *process)
 {
   int       defzero = MKC_AUTO_SKIP_ZERO;
@@ -2057,6 +2067,76 @@ process_stmt_mark (process_t *process,
 }
 
 void
+process_stmt_match (process_t *process,
+    value_t *vala, value_t *valb)
+{
+  char    nm [MKC_VNAME_MAX];
+  char    val [MKC_VNAME_MAX];
+
+  if (process == NULL) {
+    return;
+  }
+
+  sv_value_get_str (process->sv, vala, nm, sizeof (nm));
+  sv_value_get_str (process->sv, valb, val, sizeof (val));
+  if (*nm == '\0') {
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+    process_attr_clear (process);
+    return;
+  }
+
+  if (strcmp (val, "disable") == 0) {
+    sv_set_output (process->sv, nm, MKC_VOUT_DISABLE);
+  } else if (strcmp (val, "enable") == 0) {
+    sv_set_output (process->sv, nm, MKC_VOUT_ENABLE);
+  } else {
+    mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_MARK, 0, NULL);
+  }
+
+  process_attr_clear (process);
+  return;
+}
+
+void
+process_stmt_mkdir (process_t *process, value_t *val)
+{
+  char    * path = NULL;
+
+  if (process == NULL || val == NULL) {
+    return;
+  }
+
+  path = tmppath_get (process->tmppath);
+
+  sv_value_get_str (process->sv, val, path, MKC_PATH_MAX);
+  if (*path == '\0') {
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+  }
+
+  if (path_is_absolute (path)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+  }
+
+  if (strcmp (path, ".") == 0 ||
+      strcmp (path, "..") == 0 ||
+      strstr (path, "../") != NULL) {
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+  }
+
+  if (mkc_error_chk_err (process->mkcerr)) {
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, path);
+    return;
+  }
+
+  dirop_make (path, process->mkcerr);
+
+  process_attr_clear (process);
+  tmppath_release (process->tmppath, path);
+  return;
+}
+
+void
 process_stmt_object (process_t *process, value_t *valnm)
 {
   char            objwithext [MKC_VNAME_MAX];
@@ -2203,6 +2283,45 @@ process_stmt_project_post (process_t *process)
 {
   process_check_mkc_timestamp (process);
   process_clean_check (process);
+}
+
+void
+process_stmt_rmdir (process_t *process, value_t *val)
+{
+  char    * path = NULL;
+
+  if (process == NULL) {
+    return;
+  }
+
+  path = tmppath_get (process->tmppath);
+
+  sv_value_get_str (process->sv, val, path, MKC_PATH_MAX);
+  if (*path == '\0') {
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+  }
+
+  if (path_is_absolute (path)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+  }
+
+  if (strcmp (path, ".") == 0 ||
+      strcmp (path, "..") == 0 ||
+      strstr (path, "/..") != NULL) {
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+  }
+
+  if (mkc_error_chk_err (process->mkcerr)) {
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, path);
+    return;
+  }
+
+  dirop_delete (path, DIROP_ALL, process->mkcerr);
+
+  process_attr_clear (process);
+  tmppath_release (process->tmppath, path);
+  return;
 }
 
 int
@@ -3349,6 +3468,35 @@ process_set_project_name (process_t *process, const char *nm)
   path_build (MKC_PATH_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
   mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_NEW);
   tmppath_release (process->tmppath, tbuff);
+}
+
+bool
+process_check_task_list (process_t *process, value_t *valtask)
+{
+  const char    ** tasks;
+  const char    * task;
+  int           count;
+  char          * target_task;
+
+  target_task = tmppath_get (process->tmppath);
+  sv_value_get_str (process->sv, valtask, target_task, MKC_PATH_MAX);
+
+  tasks = chararr_get_arr (process->mkcoptions->tasklist);
+  if (tasks == NULL) {
+    tmppath_release (process->tmppath, target_task);
+    return false;
+  }
+
+  count = 0;
+  while ((task = tasks [count++]) != NULL) {
+    if (strcmp (task, target_task) == 0) {
+      tmppath_release (process->tmppath, target_task);
+      return true;
+    }
+  }
+
+  tmppath_release (process->tmppath, target_task);
+  return false;
 }
 
 /* internal routines */

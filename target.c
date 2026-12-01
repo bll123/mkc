@@ -67,7 +67,6 @@ static void target_set_target_flags (target_t *target, const char *builditem, co
 static void target_append_flags (target_t *target, comp_flag_t ftype, value_t *value, chararr_t *flags, chararr_t *include_paths);
 static int64_t target_get_timestamp (target_t *target, const char *filepath);
 static void target_update_timestamp (target_t *target, const char *filepath);
-static int target_run_command (target_t *target, value_t *cmdlist);
 static void target_process_shared_lib_flags (target_t *target, char *libpath);
 static void target_set_type (target_t *target, sv_type_t svtype, const char *tgtname, tgt_type_t tgttype);
 
@@ -969,6 +968,70 @@ target_build (target_t *target, list_t *blist)
   return;
 }
 
+int
+target_run_command (target_t *target, value_t *cmdlist)
+{
+  list_t      * clist;
+  listidx_t   citeridx;
+  listidx_t   cidx;
+  chararr_t   * cmds;
+  int         rc = MKC_ERR_FAILURE;
+  int         hasredirect = 0;
+  char        * outfile = NULL;
+  const char  ** targv;
+  char        * cmd;
+
+  if (cmdlist == NULL) {
+    return rc;
+  }
+  if (cmdlist->vtype != MKC_VT_LIST) {
+    return rc;
+  }
+
+  cmd = tmppath_get (target->tmppath);
+  *cmd = '\0';
+  clist = cmdlist->list;
+  cmds = chararr_init (target->mkcerr);
+  chararr_set_duplicate (cmds);
+
+  /* each command is a list of strings */
+  list_iter_start (clist, &citeridx);
+  while ((cidx = list_iter_next (clist, &citeridx)) != MKC_ITER_FINISH) {
+    value_t   * cmdstr;
+
+    cmdstr = list_get_by_idx (clist, cidx);
+    sv_value_get_str (target->sv, cmdstr, cmd, MKC_PATH_MAX);
+
+    if (hasredirect > 0) {
+      ++hasredirect;
+      if (hasredirect == 2) {
+        outfile = strdup (cmd);
+      }
+    } else if (strcmp (cmd, ">") == 0) {
+      ++hasredirect;
+    } else {
+      chararr_append (cmds, cmd);
+    }
+  }
+  chararr_append (cmds, NULL);
+  mkc_log_chararr (target->log, "command:", cmds);
+  mkc_message_chararr (MKC_V_COMMANDS, NULL, cmds);
+
+  if (hasredirect > 2) {
+    tmppath_release (target->tmppath, cmd);
+    return rc;
+  }
+  targv = chararr_get_arr (cmds);
+  rc = os_process_start (targv,
+      OS_PROC_WAIT | OS_PROC_NOSTDERR | OS_PROC_NOWINDOW,
+      outfile);
+
+  datafree (outfile);
+  chararr_free (cmds);
+  tmppath_release (target->tmppath, cmd);
+  return rc;
+}
+
 /* internal routines */
 
 static bool
@@ -1212,70 +1275,6 @@ target_update_timestamp (target_t *target, const char *filepath)
   ts = fileop_modtime (filepath);
   sv_set_timestamp (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_BUILD);
   mkc_message (MKC_V_WTMI, "t: ts-upd: %s ts: %" PRId64 "\n", filepath, ts);
-}
-
-static int
-target_run_command (target_t *target, value_t *cmdlist)
-{
-  list_t      * clist;
-  listidx_t   citeridx;
-  listidx_t   cidx;
-  chararr_t   * cmds;
-  int         rc = MKC_ERR_FAILURE;
-  int         hasredirect = 0;
-  char        * outfile = NULL;
-  const char  ** targv;
-  char        * cmd;
-
-  if (cmdlist == NULL) {
-    return rc;
-  }
-  if (cmdlist->vtype != MKC_VT_LIST) {
-    return rc;
-  }
-
-  cmd = tmppath_get (target->tmppath);
-  *cmd = '\0';
-  clist = cmdlist->list;
-  cmds = chararr_init (target->mkcerr);
-  chararr_set_duplicate (cmds);
-
-  /* each command is a list of strings */
-  list_iter_start (clist, &citeridx);
-  while ((cidx = list_iter_next (clist, &citeridx)) != MKC_ITER_FINISH) {
-    value_t   * cmdstr;
-
-    cmdstr = list_get_by_idx (clist, cidx);
-    sv_value_get_str (target->sv, cmdstr, cmd, MKC_PATH_MAX);
-
-    if (hasredirect > 0) {
-      ++hasredirect;
-      if (hasredirect == 2) {
-        outfile = strdup (cmd);
-      }
-    } else if (strcmp (cmd, ">") == 0) {
-      ++hasredirect;
-    } else {
-      chararr_append (cmds, cmd);
-    }
-  }
-  chararr_append (cmds, NULL);
-  mkc_log_chararr (target->log, "command:", cmds);
-  mkc_message_chararr (MKC_V_COMMANDS, NULL, cmds);
-
-  if (hasredirect > 2) {
-    tmppath_release (target->tmppath, cmd);
-    return rc;
-  }
-  targv = chararr_get_arr (cmds);
-  rc = os_process_start (targv,
-      OS_PROC_WAIT | OS_PROC_NOSTDERR | OS_PROC_NOWINDOW,
-      outfile);
-
-  datafree (outfile);
-  chararr_free (cmds);
-  tmppath_release (target->tmppath, cmd);
-  return rc;
 }
 
 static void

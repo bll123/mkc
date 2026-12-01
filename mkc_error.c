@@ -45,6 +45,7 @@ static char const * const mkcerrormsg [] = {
   [MKC_ERR_OUT_OF_MEMORY] = "out of memory",
   [MKC_ERR_OUT_OF_RANGE] = "out of range",
   [MKC_ERR_PARSE_FAILURE] = "parse failure",
+  [MKC_ERR_PATH_IS_ABSOLUTE] = "path is absolute",
   [MKC_ERR_PKGCONF_NOT_FOUND] = "pkgconf not found",
   [MKC_ERR_PROC_INVALID_MARK] = "invalid mark",
   [MKC_ERR_PROC_INVALID_METHOD] = "invalid method",

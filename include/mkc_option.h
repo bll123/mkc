@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "chararr.h"
 #include "mkc_def.h"
 #include "mkc_log.h"
 
@@ -19,6 +20,7 @@ typedef struct mkc_option_t {
   char          * currprofile;
   const char    * stage;
   const char    * prefix;
+  chararr_t     * tasklist;
   int32_t       loglevel;
   log_verbose_t verbose;
   bool          clean;

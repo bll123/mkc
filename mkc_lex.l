@@ -161,15 +161,19 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".check_include_dependencies" { return T_STMT_CHK_INC_DEPS; }
 ".check_include_guards"       { return T_STMT_CHK_INC_GUARDS; }
 ".configuration_file"         { return T_STMT_CONFIGURE; }
+".copy"                       { return T_STMT_COPY; }
 ".create_file"                { return T_STMT_CREATE_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".include"                    { return T_STMT_INCLUDE; }
 ".library"                    { return T_STMT_LIBRARY; }
 ".load_cache"                 { return T_STMT_LOADCACHE; }
+".match"                      { return T_STMT_MATCH; }
 ".mark"                       { return T_STMT_MARK_VAR; }
 ".mkcdebug"                   { return T_STMT_DEBUG; }
+".mkdir"                      { return T_STMT_MKDIR; }
 ".object"                     { return T_STMT_OBJECT; }
 ".project"                    { return T_STMT_PROJECT; }
+".rmdir"                      { return T_STMT_RMDIR; }
 
 ".check_arg_count"          { return T_CHK_ARG_COUNT; }
 ".check_compile_flag"       { return T_CHK_COMP_FLAG; }
@@ -197,7 +201,6 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".libraries"                { return T_ATTR_LIBRARIES; }
 ".library_version"          { return T_ATTR_LIBRARY_VERSION; }
 ".link_flags"               { return T_ATTR_LINK_FLAGS; }
-".match"                    { return T_ATTR_MATCH; }
 ".method"                   { return T_ATTR_METHOD; }
 ".name"                     { return T_ATTR_NAME; }
 ".negate"                   { return T_ATTR_NEGATE; }
@@ -208,7 +211,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".runpath"                  { return T_ATTR_LIBRARY_RUNPATH; }
 ".command" {
     BEGIN(COMMAND);
-    return T_ATTR_COMMAND;
+    return T_STMT_COMMAND;
   }
 ".on_success"               { return T_ATTR_SUCCESS; }
 ".vcontext"                 { return T_ATTR_VCONTEXT; }

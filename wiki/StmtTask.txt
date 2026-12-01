@@ -1,0 +1,29 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .task
+
+    .task <taskname> { <statement-list> };
+
+If _taskname_ was specified on the command line then the
+statements in _statement-list_ will be executed. The tasks are
+specified on the command line using the __&#8209;&#8209;task__
+command line argument.
+
+##### Examples
+
+    .project mkctest {
+      .version '1.0';
+    }
+
+    .task package {
+      .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
+      .command rm -rf ${pdir};
+      .command mkdir ${pdir};
+      .command cp -r test.mkc include ${pdir};
+      .command tar -c -f ${pdir}.tar.gz -z ${pdir};
+      .command rm -rf ${pdir};
+    }
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

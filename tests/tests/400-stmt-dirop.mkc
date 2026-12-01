@@ -1,0 +1,26 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set p "${MKC_PATH_MKCFILES}/mkctest-tmp";
+.mkdir ${p};
+.if (is_directory (${p})) {
+  .print '  ok a';
+} .else {
+  .print '  fail a';
+}
+
+# an existing dir is not an error
+.mkdir ${p};
+.if (is_directory (${p})) {
+  .print '  ok b';
+} .else {
+  .print '  fail b';
+}
+
+.rmdir ${p};
+.if (is_directory (${p})) {
+  .print '  fail c';
+} .else {
+  .print '  ok c';
+}
