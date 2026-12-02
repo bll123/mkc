@@ -490,7 +490,8 @@ compile_set_duplicate (compile_t *compile, comp_flag_t ftype)
 
 static int
 compile_compile (compile_t *compile, mkc_compiler_t compiler,
-    const char *fname, char *rbuff, size_t rsz, comp_type_t ctype)
+    const char *fname, char *rbuff, size_t rsz,
+    comp_type_t ctype MKC_ATTR_UNUSED)
 {
   int             rc;
   char            * tbuff;
@@ -581,9 +582,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv, NULL);
 
   mkc_log_chararr (compile->log, "comp-only: cmd:", compile->targv);
-  if (compile->attr->display) {
-    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
-  }
+  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -686,9 +685,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   }
 
   mkc_log_chararr (compile->log, "link: cmd:", compile->targv);
-  if (compile->attr->display) {
-    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
-  }
+  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -750,9 +747,7 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   }
 
   mkc_log_chararr (compile->log, "run: cmd:", compile->targv);
-  if (compile->attr->display) {
-    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
-  }
+  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -770,8 +765,11 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
 }
 
 static int
-compile_ar (compile_t *compile, mkc_compiler_t compiler,
-    const char *fname, char *rbuff, size_t rsz, comp_type_t ctype)
+compile_ar (compile_t *compile,
+    mkc_compiler_t compiler MKC_ATTR_UNUSED,
+    const char *fname MKC_ATTR_UNUSED,
+    char *rbuff, size_t rsz,
+    comp_type_t ctype MKC_ATTR_UNUSED)
 {
   int               rc;
   size_t            retsz;
@@ -820,9 +818,7 @@ compile_ar (compile_t *compile, mkc_compiler_t compiler,
   }
 
   mkc_log_chararr (compile->log, "ar: cmd:", compile->targv);
-  if (compile->attr->display) {
-    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
-  }
+  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -909,6 +905,10 @@ compile_display_output (compile_t *compile,
   if (retsz == 0) {
     return;
   }
+  /* no output from checks */
+  if (compile->attr->display_compile_output == false) {
+    return;
+  }
 
   if (rc != 0 ||
       retsz < 5000 ||
@@ -917,7 +917,7 @@ compile_display_output (compile_t *compile,
   }
   mkc_log (compile->log, MKC_LOG_GENERAL, "---\n");
 
-  if (rc != 0 && compile->attr->printerrors) {
+  if (rc != 0 || retsz > 0) {
     fprintf (stderr, "%s", rbuff);
   }
 }

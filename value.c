@@ -517,7 +517,7 @@ value_list_copy (list_t *list, mkc_error_t *mkcerr)
   /* the values created in this list are copies, */
   /* so must be freed */
   /* preserve the original list type */
-  nlist = list_init_copy (list, value_free, mkcerr);
+  nlist = list_init_copy (list, value_free);
   if (mkc_error_chk_err (mkcerr)) {
     return NULL;
   }

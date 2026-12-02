@@ -60,6 +60,7 @@ static mkc_compflag_t compflags [MKC_COMP_FLAG_TYPE_MAX][MKC_COMP_FLAG_MAX] = {
       [MKC_COMP_FLAG_OUTPUT]            = { "-o",            2 },
       [MKC_COMP_FLAG_PIC]               = { "-fPIC",         5 },
       [MKC_COMP_FLAG_PREPROCESS]        = { "-E",            2 },
+      [MKC_COMP_FLAG_WARN_ERROR]        = { "-Werror",       7 },
       [MKC_COMP_FLAG_WARN_PREFIX]       = { "-W",            2 },
       [MKC_COMP_FLAG_WARN_NEGATE]       = { "-Wno-",         5 },
       [MKC_COMP_FLAG_WARN_NO_DEPRECATE] = { "-Wno-deprecated", 15 },

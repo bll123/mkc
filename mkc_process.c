@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Brad Lanam Pleasant Hill CA
  */
+/* msys2 on windows has a 'process.h' */
 
 #ifndef MKC_BOOTSTRAP
 # include "mkc_config.h"
@@ -233,7 +234,7 @@ static int process_user_regex_comp (void *turxa, void *turxb);
 
 static char * process_configure_substitute (process_t *process, char *data);
 static void process_alternate_free (void *talt);
-static void process_valuelist_to_list (process_t *process, value_t *value, list_t *nlist, bool inlist);
+static void process_valuelist_to_list (process_t *process, value_t *value, list_t *nlist);
 static void process_save_cache_profile (process_t *process, FILE *fh, sv_iter_t *sviter, const char *profname, int *tcount, value_write_t flag, int dbgflag, value_ctxt_t saveflag);
 static void process_check_mkc_timestamp (process_t *process);
 static void process_clean_check (process_t *process);
@@ -312,7 +313,7 @@ process_init (scopedvar_t *sv,
     process->attr.str [i] = NULL;
   }
   process->attr.define_if_zero = MKC_AUTO_SKIP_ZERO;
-  process->attr.display = false;
+  process->attr.display_compile_output = false;
   process->attr.localheader = false;
   process->attr.negate = false;
   process->attr.printerrors = false;
@@ -920,7 +921,8 @@ process_stmt_foreach (process_t *process, mkc_foreach_t *pforeach)
 }
 
 void
-process_stmt_foreach_finish (process_t *process, mkc_foreach_t *pforeach)
+process_stmt_foreach_finish (process_t *process MKC_ATTR_UNUSED,
+    mkc_foreach_t *pforeach)
 {
   free (pforeach);
 }
@@ -1381,7 +1383,7 @@ process_stmt_autobuild (process_t *process)
     }
   }
 
-  process->attr.display = true;
+  process->attr.display_compile_output = true;
   process->attr.printerrors = true;
 
   target_build (process->target, blist);
@@ -1412,8 +1414,8 @@ process_stmt_build (process_t *process, value_t *vallist)
   mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
 
   blist = list_init (MKC_LIST_UNSORTED, value_free, NULL, sizeof (value_t), process->mkcerr);
-  process_valuelist_to_list (process, vallist, blist, false);
-  process->attr.display = true;
+  process_valuelist_to_list (process, vallist, blist);
+  process->attr.display_compile_output = true;
   process->attr.printerrors = true;
 
   target_build (process->target, blist);
@@ -1565,6 +1567,35 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
   tmppath_release (process->tmppath, target);
   tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, from);
+}
+
+void
+process_stmt_copy_match (process_t *process, value_t *vala, value_t *valb)
+{
+#if 0
+  value_t     * value;
+  value_t     tvalue;
+  char        * from;
+  char        * target;
+  char        * ntarget;
+  listidx_t   iteridx;
+  listidx_t   lsz;
+  bool        isdir = false;
+
+  target = tmppath_get (process->tmppath);
+  value = sv_value_get_list_value (process->sv, vala);
+  sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
+
+  if (path_is_absolute (target)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, target);
+    return;
+  }
+  if (fileop_is_directory (target)) {
+    isdir = true;
+  }
+#endif
 }
 
 void
@@ -1855,9 +1886,9 @@ process_stmt_function_call (process_t *process,
 }
 
 void
-process_stmt_function_call_finish (process_t *process)
+process_stmt_function_call_finish (process_t *process MKC_ATTR_UNUSED)
 {
-  ;
+  return;
 }
 
 void
@@ -2133,37 +2164,6 @@ process_stmt_mark (process_t *process,
 }
 
 void
-process_stmt_match (process_t *process,
-    value_t *vala, value_t *valb)
-{
-  char    nm [MKC_VNAME_MAX];
-  char    val [MKC_VNAME_MAX];
-
-  if (process == NULL) {
-    return;
-  }
-
-  sv_value_get_str (process->sv, vala, nm, sizeof (nm));
-  sv_value_get_str (process->sv, valb, val, sizeof (val));
-  if (*nm == '\0') {
-    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
-    process_attr_clear (process);
-    return;
-  }
-
-  if (strcmp (val, "disable") == 0) {
-    sv_set_output (process->sv, nm, MKC_VOUT_DISABLE);
-  } else if (strcmp (val, "enable") == 0) {
-    sv_set_output (process->sv, nm, MKC_VOUT_ENABLE);
-  } else {
-    mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_MARK, 0, NULL);
-  }
-
-  process_attr_clear (process);
-  return;
-}
-
-void
 process_stmt_mkdir (process_t *process, value_t *val)
 {
   char    * path = NULL;
@@ -2369,7 +2369,7 @@ process_stmt_remove (process_t *process, value_t *val)
     haserr = true;
   }
 
-  if (! haserr && ! fileop_file_exists (path)) {
+  if (! haserr && ! fileop_exists (path)) {
     mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
     haserr = true;
   }
@@ -2563,6 +2563,7 @@ process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
   bool        isdir = false;
   char        * p;
 
+// ### this is currently broken and needs to be re-worked.
   target = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
 
@@ -2784,7 +2785,7 @@ process_attr_comp_flags (process_t *process, value_t *value)
   }
 
   clist = process->attr.curralt->compflags;
-  process_valuelist_to_list (process, value, clist, false);
+  process_valuelist_to_list (process, value, clist);
 }
 
 void
@@ -2837,7 +2838,7 @@ process_attr_link_flags (process_t *process, value_t *value)
   }
 
   llist = process->attr.curralt->linkflags;
-  process_valuelist_to_list (process, value, llist, false);
+  process_valuelist_to_list (process, value, llist);
 }
 
 void
@@ -2856,7 +2857,7 @@ process_attr_libraries (process_t *process, value_t *value)
   }
 
   llist = process->attr.curralt->libs;
-  process_valuelist_to_list (process, value, llist, false);
+  process_valuelist_to_list (process, value, llist);
 }
 
 void
@@ -3071,7 +3072,7 @@ process_check (process_t *process, value_t *valconst,
     }
     case MKC_T_CHK_PACKAGE: {
       successtype = true;
-      rc = check_package (process->check, process->attr.currcompiler, txt);
+      rc = check_package (process->check, txt);
       break;
     }
     case MKC_T_CHK_SIZE: {
@@ -4355,7 +4356,7 @@ process_attr_clear (process_t *process)
   process->attr.define_if_zero = MKC_AUTO_SKIP_ZERO;
   process->attr.currcompiler = process->dfltcompiler;
   process->attr.localheader = false;
-  process->attr.display = false;
+  process->attr.display_compile_output = false;
   process->attr.printerrors = false;
   process->attr.negate = false;
 }
@@ -4475,7 +4476,7 @@ process_alternate_free (void *tchkcontext)
 
 static void
 process_valuelist_to_list (process_t *process, value_t *value,
-    list_t *nlist, bool inlist)
+    list_t *nlist)
 {
   listidx_t   iteridx;
   listidx_t   lidx;
@@ -4505,7 +4506,7 @@ process_valuelist_to_list (process_t *process, value_t *value,
     }
 
     if (lretvalue.vtype == MKC_VT_LIST) {
-      process_valuelist_to_list (process, &lretvalue, nlist, true);
+      process_valuelist_to_list (process, &lretvalue, nlist);
       value_free (&lretvalue);
       continue;
     } else if (lretvalue.vtype == MKC_VT_STRING ||
@@ -5199,7 +5200,7 @@ process_dbg_print_int_var (process_t *process)
 }
 
 static void
-process_dbg_print_info (process_t *process)
+process_dbg_print_info (process_t *process MKC_ATTR_UNUSED)
 {
   fprintf (stdout, "== info\n");
   fprintf (stdout, "  int %zd\n", sizeof (int));

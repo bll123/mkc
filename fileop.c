@@ -422,13 +422,16 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
   return rc;
 }
 
+// ### fix this to return proper errors
+
 /* link if possible, otherwise copy */
 /* requires a proper path for the link */
 /* windows has had symlinks for ages, but they require either */
 /* admin permission, or have the machine in developer mode */
 /* shell links would be fine probably, but creating them is a hassle */
 int
-fileop_link_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
+fileop_link_copy (const char *fname, const char *nfn,
+    mkc_error_t *mkcerr MKC_ATTR_UNUSED)
 {
   int       rc = -1;
 
@@ -441,7 +444,8 @@ fileop_link_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
 }
 
 void
-fileop_display_path (char *path, size_t sz)
+fileop_display_path (char *path MKC_ATTR_UNUSED,
+    size_t sz MKC_ATTR_UNUSED)
 {
   /* a no-op on unix systems */
 #if MKC_SYS_WINDOWS || MKC_BOOTSTRAP_WIN
@@ -458,7 +462,8 @@ fileop_display_path (char *path, size_t sz)
 }
 
 void
-fileop_normalize_path (char *path, size_t sz)
+fileop_normalize_path (char *path MKC_ATTR_UNUSED,
+    size_t sz MKC_ATTR_UNUSED)
 {
 #if MKC_SYS_WINDOWS || MKC_BOOTSTRAP_WIN
   for (size_t i = 0; i < sz; ++i) {

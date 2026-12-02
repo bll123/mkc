@@ -144,6 +144,7 @@
 %token T_STMT_COMMAND         ".command"
 %token T_STMT_CONFIGURE       ".configuration_file"
 %token T_STMT_COPY            ".copy"
+%token T_STMT_COPY_MATCH      ".copy_match"
 %token T_STMT_CREATE_FILE     ".create_file"
 %token T_STMT_DEBUG           ".mkcdebug"
 %token T_STMT_EXECUTABLE      ".executable"
@@ -151,7 +152,6 @@
 %token T_STMT_LIBRARY         ".library"
 %token T_STMT_LOADCACHE       ".load_cache"
 %token T_STMT_MARK_VAR        ".mark"
-%token T_STMT_MATCH           ".match"
 %token T_STMT_MKDIR           ".mkdir"
 %token T_STMT_OBJECT          ".object"
 %token T_STMT_PROJECT         ".project"
@@ -194,6 +194,7 @@
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
 %token T_ATTR_LIBRARY_VERSION ".library_version"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
+%token T_ATTR_MATCH           ".match"
 %token T_ATTR_METHOD          ".method"
 %token T_ATTR_NAME            ".name"
 %token T_ATTR_NEGATE          ".negate"
@@ -248,8 +249,9 @@
 // statements
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_command
-%type <astnode> stmt_configure stmt_copy stmt_create_file stmt_executable
-%type <astnode> stmt_library stmt_match stmt_mark_var stmt_mkdir stmt_object
+%type <astnode> stmt_configure stmt_copy stmt_copy_match
+%type <astnode> stmt_create_file stmt_executable
+%type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
 %type <astnode> stmt_set stmt_symlink stmt_task
 // other statements
@@ -264,7 +266,7 @@
 %type <astnode> attr_define_zero attr_failure attr_header
 %type <astnode> attr_input attr_libraries
 %type <astnode> attr_librunpath attr_libversion attr_linkflags
-%type <astnode> attr_method attr_name attr_negate attr_objects
+%type <astnode> attr_match attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
 %type <astnode> attr_success attr_vcontext attr_version attr_voutput
 
@@ -362,6 +364,10 @@ stmt[v]:
     {
       $v = $a;
     }
+  | stmt_copy_match[a]
+    {
+      $v = $a;
+    }
   | stmt_create_file[a]
     {
       $v = $a;
@@ -383,10 +389,6 @@ stmt[v]:
       $v = $a;
     }
   | stmt_mark_var[a]
-    {
-      $v = $a;
-    }
-  | stmt_match[a]
     {
       $v = $a;
     }
@@ -492,6 +494,10 @@ attr[v]:
       $v = $a;
     }
   | attr_linkflags[a]
+    {
+      $v = $a;
+    }
+  | attr_match[a]
     {
       $v = $a;
     }
@@ -818,6 +824,14 @@ stmt_copy[v]:
     }
   ;
 
+stmt_copy_match[v]:
+    T_STMT_COPY_MATCH varname[a] pathname[b] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_COPY_MATCH,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 stmt_create_file[v]:
     T_STMT_CREATE_FILE pathlist[l] stmtblock[b]
     {
@@ -870,21 +884,6 @@ stmt_mark_var[v]:
     T_STMT_MARK_VAR varname[a] varname[b] T_SEMICOLON
     {
       $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_MARK_VAR,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
-stmt_match[v]:
-    T_STMT_MATCH varname[a] varvalue[b] T_SEMICOLON
-    {
-      /* when used with a variable name, .match is a stand-alone statement */
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_MATCH,
-          yylloc.first_line, yylloc.first_column);
-    }
-  | T_STMT_MATCH varvalue[a] T_SEMICOLON
-    {
-      /* when used without a variable name, .match is an attribute */
-      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_MATCH,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1215,6 +1214,14 @@ attr_linkflags[v]:
     T_ATTR_LINK_FLAGS valuelist[l] T_SEMICOLON
     {
       $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LINK_FLAGS,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_match[v]:
+    T_ATTR_MATCH varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_MATCH,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1776,9 +1783,13 @@ integer[v]:
 %%
 
 void
-mkcyyerror (MKCYYLTYPE* mkcyyllocp, mkcyyscan_t unused,
-    parse_t *parse, astmain_t *ast, mkc_error_t *mkcerr,
-    parsefn_t *parsefn, const char * msg)
+mkcyyerror (MKCYYLTYPE* mkcyyllocp,
+    mkcyyscan_t unused YY_ATTRIBUTE_UNUSED,
+    parse_t *parse YY_ATTRIBUTE_UNUSED,
+    astmain_t *ast YY_ATTRIBUTE_UNUSED,
+    mkc_error_t *mkcerr YY_ATTRIBUTE_UNUSED,
+    parsefn_t *parsefn,
+    const char * msg)
 {
   char    tmp [40];
 
@@ -1816,7 +1827,8 @@ parse_debug (parse_t *parse, bool debug)
 
 bool
 parse_load_cache (parse_t *parse, parsefn_t *parsefn, const char *cachefn,
-    bool cleancache, bool cache_processed, mkc_error_t *mkcerr)
+    bool cleancache, bool cache_processed,
+    mkc_error_t *mkcerr YY_ATTRIBUTE_UNUSED)
 {
   FILE    *fh = NULL;
 
@@ -1848,7 +1860,8 @@ parse_load_cache (parse_t *parse, parsefn_t *parsefn, const char *cachefn,
 /* internal routines */
 
 static void
-parse_process_cache (MKCYYLTYPE* mkcyyllocp, parse_t *parse,
+parse_process_cache (MKCYYLTYPE* mkcyyllocp YY_ATTRIBUTE_UNUSED,
+    parse_t *parse,
     astmain_t *astmain, astnode_t *name,
     parsefn_t *parsefn, mkc_error_t *mkcerr)
 {

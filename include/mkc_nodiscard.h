@@ -18,4 +18,9 @@
 # define MKC_NODISCARD
 #endif
 
+/* this may need work */
+#ifndef MKC_ATTR_UNUSED
+# define MKC_ATTR_UNUSED __attribute__ ((__unused__))
+#endif
+
 #endif /* INC_MKC_NODISCARD_H */

@@ -32,7 +32,7 @@ typedef void (*list_free_t) (void *data);
 typedef int (*list_compare_t) (void *ditema, void *ditemb);
 
 MKC_NODISCARD list_t * list_init (list_type_t type, list_free_t freefunc, list_compare_t compare, size_t itemsz, mkc_error_t *mkcerr);
-MKC_NODISCARD list_t * list_init_copy (list_t *list, list_free_t freefunc, mkc_error_t *mkcerr);
+MKC_NODISCARD list_t * list_init_copy (list_t *list, list_free_t freefunc);
 void list_free (void *list);
 listidx_t list_size (list_t *list);
 

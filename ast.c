@@ -751,7 +751,8 @@ void
 ast_process_include (astmain_t *astmain,
     astnode_t *path, astnode_t *fn,
     char *tbuff, size_t sz,
-    int32_t lineno, int colno)
+    int32_t lineno MKC_ATTR_UNUSED,
+    int colno MKC_ATTR_UNUSED)
 {
   value_t     * valpath = NULL;
   value_t     * valfn = NULL;
@@ -1306,6 +1307,16 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_COPY_MATCH: {
+      value_t   *vala;
+      value_t   *valb;
+
+      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      process_stmt_copy_match (astmain->process, vala, valb);
+      break;
+    }
+
     case MKC_T_STMT_CREATE_FILE: {
       value_t   * value;
 
@@ -1542,16 +1553,6 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
       process_stmt_mark (astmain->process, vala, valb);
-      break;
-    }
-
-    case MKC_T_STMT_MATCH: {
-      value_t *vala;
-      value_t *valb;
-
-      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
-      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
-      process_stmt_match (astmain->process, vala, valb);
       break;
     }
 

@@ -45,7 +45,7 @@ typedef struct mkc_attribute_t {
   mkc_compiler_id_t compid;
   int               define_if_zero;
   int               headertype;
-  bool              display;
+  bool              display_compile_output;
   bool              localheader;
   bool              negate;
   bool              printerrors;

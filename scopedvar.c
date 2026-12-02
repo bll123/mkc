@@ -89,11 +89,11 @@ static char const * const svtypenames [] = {
 
 static void sv_set_comp_profile (scopedvar_t *sv, const char *name, mkc_compiler_t compiler);
 static void sv_free_variables (sv_proflist_t *variables, bool hierarchyflag);
-static sv_profile_t * sv_create (scopedvar_t *sv, sv_type_t svtype, const char *name, bool template);
+static sv_profile_t * sv_create (scopedvar_t *sv, sv_type_t svtype, const char *name);
 static sv_profile_t * sv_create_profile (scopedvar_t *scope, sv_type_t svtype, const char *name);
 
 static void sv_get_variable_str (scopedvar_t *scope, value_t *value, char *buff, size_t sz);
-static void sv_sub_escapes (char *buff, size_t blen);
+static void sv_sub_escapes (char *buff);
 static int32_t sv_get_variable_integer (scopedvar_t *scope, value_t *value);
 static value_t * sv_get_variable_value (scopedvar_t *scope, const char *str);
 
@@ -183,7 +183,7 @@ sv_push (scopedvar_t *sv, sv_type_t svtype, const char *name)
     return;
   }
 
-  svprof = sv_create (sv, svtype, name, false);
+  svprof = sv_create (sv, svtype, name);
   if (svprof != NULL) {
     mkc_message (MKC_V_TMI, "push profile %d %s (%s)\n", svprof->local_id, svprof->name, svtypenames [svtype]);
     sv_push_hierarchy (sv, svprof);
@@ -1484,7 +1484,7 @@ sv_substitute (scopedvar_t *sv, const char *data,
     buff = malloc (blen);
     *buff = '\0';
     if (subescapeflag == SV_SUB_ESCAPE) {
-      sv_sub_escapes (buff, blen);
+      sv_sub_escapes (buff);
     }
     return buff;
   }
@@ -1605,7 +1605,7 @@ sv_substitute (scopedvar_t *sv, const char *data,
 
 //fprintf (stderr, "%*sbuff-fin: '%s'\n", depth * 2, "", buff);
   if (subescapeflag == SV_SUB_ESCAPE) {
-    sv_sub_escapes (buff, blen);
+    sv_sub_escapes (buff);
   }
   return buff;
 }
@@ -1668,8 +1668,7 @@ sv_free_variables (sv_proflist_t *profiles, bool hierarchyflag)
 }
 
 static sv_profile_t *
-sv_create (scopedvar_t *sv, sv_type_t svtype,
-    const char *name, bool template)
+sv_create (scopedvar_t *sv, sv_type_t svtype, const char *name)
 {
   sv_profile_t    * svprof;
 
@@ -1772,7 +1771,7 @@ sv_get_variable_str (scopedvar_t *sv, value_t *value,
 }
 
 static void
-sv_sub_escapes (char *buff, size_t blen)
+sv_sub_escapes (char *buff)
 {
   char  *sp = buff;
   char  *dp = buff;
@@ -1881,7 +1880,7 @@ sv_profile_check_create (scopedvar_t *sv, const char *name)
   }
 
   if (! found) {
-    sv_create (sv, SV_T_CURR_PROF, name, false);
+    sv_create (sv, SV_T_CURR_PROF, name);
   }
 }
 
@@ -1902,7 +1901,7 @@ sv_compiler_check_create (scopedvar_t *sv,
     }
   }
 
-  sv_create (sv, SV_T_CURR_PROF_COMPILER, name, false);
+  sv_create (sv, SV_T_CURR_PROF_COMPILER, name);
 }
 
 static void
@@ -1922,14 +1921,14 @@ sv_init_vars (scopedvar_t *sv, mkc_option_t *mkcoptions)
   /* create the standard set of scopes */
   /* when searching for a variable, the scopes will be traversed */
   /* in reverse order */
-  svprof = sv_create (sv, SV_T_INTERNAL, MKC_C_PROF_NAME_INTERNAL, false);
+  svprof = sv_create (sv, SV_T_INTERNAL, MKC_C_PROF_NAME_INTERNAL);
   sv_push_hierarchy (sv, svprof);
 
   sv->currcompiler = MKC_COMPILER_GENERAL;
 
   /* the default profile will hold most variables */
 
-  svprof = sv_create (sv, SV_T_DFLT_PROF, MKC_C_PROF_NAME_DEFAULT, false);
+  svprof = sv_create (sv, SV_T_DFLT_PROF, MKC_C_PROF_NAME_DEFAULT);
   sv->dfltprof_idx = sv->hierarchy.sz;
   sv_push_hierarchy (sv, svprof);
   sv->currprof_idx = sv->hierarchy.sz;
@@ -1946,7 +1945,7 @@ sv_init_vars (scopedvar_t *sv, mkc_option_t *mkcoptions)
   sv->currcompiler = MKC_COMPILER_C;
 
   if (strcmp (sv->current_profile, MKC_C_PROF_NAME_DEFAULT) != 0) {
-    sv_create (sv, SV_T_CURR_PROF, sv->current_profile, false);
+    sv_create (sv, SV_T_CURR_PROF, sv->current_profile);
   }
 
   sv_set_current_profile (sv, sv->current_profile);

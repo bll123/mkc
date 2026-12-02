@@ -91,6 +91,7 @@ mkc_regex_free (mkc_regex_t *rx)
   free (rx);
 }
 
+#if 0
 MKC_NODISCARD
 char *
 mkc_regex_escape (const char *str)
@@ -98,6 +99,7 @@ mkc_regex_escape (const char *str)
   /* not implemented */
   return NULL;
 }
+#endif
 
 bool
 mkc_regex_match (mkc_regex_t *rx, const char *str)

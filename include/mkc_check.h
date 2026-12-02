@@ -48,7 +48,7 @@ int check_define (check_t *check, mkc_compiler_t compiler, const char *def);
 int check_function (check_t *check, mkc_compiler_t compiler, const char *funcname);
 int check_header (check_t *check, mkc_compiler_t compiler, const char *header, chararr_t * compflags);
 int check_link_flag (check_t *check, mkc_compiler_t compiler, const char *flag);
-int check_package (check_t *check, mkc_compiler_t compiler, const char *pkg);
+int check_package (check_t *check, const char *pkg);
 int check_size (check_t *check, mkc_compiler_t compiler, const char *type);
 int check_struct_member (check_t *check, mkc_compiler_t compiler, const char *structname, const char *membername);
 int check_type (check_t *check, mkc_compiler_t compiler, const char *type);

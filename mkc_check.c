@@ -51,7 +51,7 @@ typedef struct check_t {
 } check_t;
 
 static mkc_err_code_t check_env_var_set (check_t *check, const char *nm);
-static int check_package_exec (check_t *check, const char *pkgconfpath, const char *flag, const char *pkg, chararr_t * targv, char *rbuff, size_t rsz, const char *name);
+static int check_package_exec (check_t *check, const char *flag, const char *pkg, chararr_t * targv, char *rbuff, size_t rsz, const char *name);
 
 MKC_NODISCARD
 check_t *
@@ -423,8 +423,6 @@ check_compiler_flag (check_t *check,
 {
   int               rc;
   char              tbuff [MKC_VNAME_MAX];
-  char              * rbuff;
-  size_t            rsz;
   const char        * negprefix;
   const char        * warnprefix;
   size_t            neglen;
@@ -432,14 +430,6 @@ check_compiler_flag (check_t *check,
   negprefix = compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_WARN_NEGATE);
   neglen = compiler_get_flag_len (check->attr->compid, MKC_COMP_FLAG_WARN_NEGATE);
   warnprefix = compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_WARN_PREFIX);
-
-  rsz = MKC_SMALL_BUFF_SZ;
-  rbuff = malloc (rsz);
-  if (rbuff == NULL) {
-    mkc_error_set (check->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    return MKC_ERR_FAILURE;
-  }
-  *rbuff = '\0';
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: compiler-flag: %s\n", flag);
   stpecpy (tbuff, tbuff + sizeof (tbuff), flag);
@@ -455,18 +445,14 @@ check_compiler_flag (check_t *check,
   compile_set_flags (check->compile, NULL, NULL, NULL);
   compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   compile_append_flag (check->compile, COMP_COMPFLAGS, tbuff);
+  /* need to promote unknown warnings to errors */
+  compile_append_flag (check->compile, COMP_COMPFLAGS,
+      compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_WARN_ERROR));
   compile_append_flag (check->compile, COMP_COMPFLAGS, NULL);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
-      compiler, "c-main", rbuff, rsz);
+      compiler, "c-main", NULL, 0);
   compile_reset (check->compile);
-  if (rc == 0) {
-    /* clang does not return an error code on a unknown warning */
-    if (strstr (rbuff, "warning") != NULL) {
-      rc = 1;
-    }
-  }
 
-  free (rbuff);
   return rc;
 }
 
@@ -507,8 +493,7 @@ check_define (check_t *check,
 }
 
 int
-check_package (check_t *check,
-    mkc_compiler_t compiler, const char *pkg)
+check_package (check_t *check, const char *pkg)
 {
   int             rc = MKC_ERR_FAILURE;
   char            * pkgconfpath;
@@ -596,7 +581,7 @@ check_package (check_t *check,
   btargc = chararr_size (targv);
 
   /* libpkgconf's api is far to complex to bother using. */
-  rc = check_package_exec (check, pkgconfpath, "--exists", pkg,
+  rc = check_package_exec (check, "--exists", pkg,
       targv, rbuff, MKC_SMALL_BUFF_SZ, NULL);
   if (rc != MKC_OK) {
     free (rbuff);
@@ -610,14 +595,14 @@ check_package (check_t *check,
   snprintf (tmpname, sizeof (tmpname), "%s_COMPFLAGS", tmpnm);
   str_clean (tmpname, 0);
 
-  rc = check_package_exec (check, pkgconfpath, "--cflags", pkg,
+  rc = check_package_exec (check, "--cflags", pkg,
       targv, rbuff, MKC_SMALL_BUFF_SZ, tmpname);
 
   chararr_reset (targv, btargc);
   snprintf (tmpname, sizeof (tmpname), "%s_LIBS", tmpnm);
   str_clean (tmpname, 0);
 
-  rc = check_package_exec (check, pkgconfpath, "--libs", pkg,
+  rc = check_package_exec (check, "--libs", pkg,
       targv, rbuff, MKC_SMALL_BUFF_SZ, tmpname);
 
   chararr_free (targv);
@@ -632,31 +617,19 @@ check_link_flag (check_t *check,
     mkc_compiler_t compiler, const char *flag)
 {
   int               rc;
-  char              * rbuff;
-  size_t            rsz = MKC_SMALL_BUFF_SZ;
 
-
-  rsz = MKC_SMALL_BUFF_SZ;
-  rbuff = malloc (rsz);
-  if (rbuff == NULL) {
-    mkc_error_set (check->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    return MKC_ERR_FAILURE;
-  }
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: link-flag: %s\n", flag);
   compile_append_flag (check->compile, COMP_LINKFLAGS, flag);
+  /* need to promote unknown warnings to errors */
+  compile_append_flag (check->compile, COMP_LINKFLAGS,
+      compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_WARN_ERROR));
   compile_append_flag (check->compile, COMP_LINKFLAGS, NULL);
   compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, COMPILE_STAT_CHECK,
-      compiler, "c-main", rbuff, rsz);
+      compiler, "c-main", NULL, 0);
   compile_reset (check->compile);
-  if (rc == 0) {
-    /* clang does not return an error code on a unknown warning */
-    if (strstr (rbuff, "warning") != NULL) {
-      rc = 1;
-    }
-  }
-  free (rbuff);
+
   return rc;
 }
 
@@ -794,7 +767,7 @@ check_env_var_set (check_t *check, const char *nm)
 }
 
 static int
-check_package_exec (check_t *check, const char *pkgconfpath,
+check_package_exec (check_t *check,
     const char *flag, const char *pkg, chararr_t * targv,
     char *rbuff, size_t rsz, const char *name)
 {

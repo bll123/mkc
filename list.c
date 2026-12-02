@@ -83,7 +83,7 @@ list_init (list_type_t type, list_free_t freefunc,
 
 MKC_NODISCARD
 list_t *
-list_init_copy (list_t *list, list_free_t freefunc, mkc_error_t *mkcerr)
+list_init_copy (list_t *list, list_free_t freefunc)
 {
   list_t  *nlist;
 

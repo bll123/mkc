@@ -46,7 +46,7 @@ static void copyargs (argcopy_t *argcopy, int argc, char *argv [], mkc_error_t *
 static void cleanargs (argcopy_t *argcopy);
 static mkc_err_code_t mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy, mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *error);
 void mkc_main_set_home (void);
-void mkc_main_set_prefix (mkc_error_t *mkcerr);
+void mkc_main_set_prefix (void);
 void mkc_main_set_exec_path (argcopy_t *argcopy);
 static void mkc_main_print_version (mkc_option_t *mkcoptions);
 static void main_process_arguments (mkc_option_t *mkcoptions, int argc, char * const * targv);
@@ -114,7 +114,7 @@ main (int argc, char *argv [])
 
   mkc_main_set_exec_path (&argcopy);
   mkc_main_set_home ();
-  mkc_main_set_prefix (mkcerr);
+  mkc_main_set_prefix ();
 
   tmppath = tmppath_init (mkcerr, 3, "main");
 
@@ -331,7 +331,7 @@ mkc_main_set_home (void)
 }
 
 void
-mkc_main_set_prefix (mkc_error_t *mkcerr)
+mkc_main_set_prefix (void)
 {
   char    tbuff [MKC_PATH_MAX];
 

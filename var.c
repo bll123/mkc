@@ -37,7 +37,7 @@ typedef struct varlist_t     {
   bool          fromcache;
 } varlist_t;
 
-static var_t *var_create (varlist_t *varlist, const char *vname, value_type_t type);
+static var_t *var_create (varlist_t *varlist, const char *vname);
 static mkc_varidx_t var_find (varlist_t *varlist, const char *name);
 static void var_free (void *data);
 static int var_compare (void *tvara, void *tvarb);
@@ -104,7 +104,7 @@ var_set (varlist_t *varlist, const char *vname, value_t *value)
 
   vidx = var_find (varlist, vname);
   if (vidx == MKC_VAR_NOTFOUND) {
-    var = var_create (varlist, vname, value->vtype);
+    var = var_create (varlist, vname);
     if (mkc_error_chk_err (varlist->mkcerr)) {
       return MKC_ERR_FAILURE;
     }
@@ -341,8 +341,7 @@ var_is_list (varlist_t *varlist, const char *vname)
 /* internal routines */
 
 static var_t *
-var_create (varlist_t *varlist,
-    const char *name, value_type_t vtype)
+var_create (varlist_t *varlist, const char *name)
 {
   var_t     *var;
   var_t     tvar;

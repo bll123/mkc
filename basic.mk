@@ -48,7 +48,7 @@ MKCOBJECTS = \
 	mkc_check.o \
 	target.o \
 	parsefn.o \
-	process.o \
+	mkc_process.o \
 	mkc_lex.o \
 	ast.o \
 	parse.o \
@@ -93,7 +93,7 @@ os_win_process.o: os_win_process.c
 parsefn.o: parsefn.c
 parse.o: parse.c mkc_grammar.h mkc_lex.h
 pathutil.o: pathutil.c
-process.o: process.c
+mkc_process.o: mkc_process.c
 scopedvar.o: scopedvar.c
 strutil.o: strutil.c
 target.o: target.c
@@ -219,17 +219,17 @@ pathutil.o:   include/mkc_error.h
 pathutil.o: include/mkc_nodiscard.h include/fileop.h 
 pathutil.o: include/pathutil.h include/value.h include/dict.h include/list.h
 pathutil.o: include/mkc_log.h include/chararr.h include/strutil.h
-process.o:  include/alternate.h include/list.h
-process.o: include/mkc_error.h include/mkc_nodiscard.h include/asttoken.h
-process.o: include/attribute.h include/mkc_compiler.h include/chararr.h
-process.o: include/compile.h include/mkc_log.h include/mkc_option.h
-process.o: include/mkc_def.h  include/scopedvar.h
-process.o: include/dict.h include/var.h include/value.h include/const.h
-process.o: include/context.h include/dictdict.h include/dirmatch.h
-process.o: include/mkc_regex.h include/envutil.h include/fileop.h
-process.o: include/mkc_check.h include/mkc_util.h include/pathutil.h
-process.o: include/mkc_process.h include/strutil.h include/target.h
-process.o: include/toposort.h include/tmppath.h include/tmutil.h
+mkc_process.o:  include/alternate.h include/list.h
+mkc_process.o: include/mkc_error.h include/mkc_nodiscard.h include/asttoken.h
+mkc_process.o: include/attribute.h include/mkc_compiler.h include/chararr.h
+mkc_process.o: include/compile.h include/mkc_log.h include/mkc_option.h
+mkc_process.o: include/mkc_def.h  include/scopedvar.h
+mkc_process.o: include/dict.h include/var.h include/value.h include/const.h
+mkc_process.o: include/context.h include/dictdict.h include/dirmatch.h
+mkc_process.o: include/mkc_regex.h include/envutil.h include/fileop.h
+mkc_process.o: include/mkc_check.h include/mkc_util.h include/pathutil.h
+mkc_process.o: include/mkc_process.h include/strutil.h include/target.h
+mkc_process.o: include/toposort.h include/tmppath.h include/tmutil.h
 scopedvar.o:   include/const.h
 scopedvar.o: include/dictdict.h include/dict.h include/mkc_error.h
 scopedvar.o: include/mkc_nodiscard.h include/list.h include/mkc_log.h
