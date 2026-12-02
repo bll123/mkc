@@ -1,0 +1,38 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set p "${MKC_PATH_MKCFILES}/mkctest-tmp";
+.set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
+.mkdir ${p};
+
+# copy to another file
+.copy process.c ${tf};
+.if (file_exists (${tf})) {
+  .print 'ok a';
+} .else {
+  .print 'fail a';
+}
+
+# copy to a directory
+.copy process.c ${p};
+.if (file_exists ("${p}/process.c")) {
+  .print 'ok b';
+} .else {
+  .print 'fail b';
+}
+
+# copy multiple to a directory
+.copy process.c ast.c ${p};
+.if (file_exists ("${p}/process.c")) {
+  .print 'ok c';
+} .else {
+  .print 'fail c';
+}
+.if (file_exists ("${p}/ast.c")) {
+  .print 'ok d';
+} .else {
+  .print 'fail d';
+}
+
+.rmdir ${p};

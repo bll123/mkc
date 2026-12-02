@@ -5,7 +5,6 @@
 #ifndef INC_MKC_PROCESS_H
 #define INC_MKC_PROCESS_H
 
-
 #include <stdint.h>
 
 #include "asttoken.h"
@@ -53,6 +52,7 @@ void process_stmt_autobuild (process_t *process);
 void process_stmt_build (process_t *process, value_t *vallist);
 void process_stmt_command (process_t *process, value_t *val);
 void process_stmt_configure (process_t *process);
+void process_stmt_copy (process_t *process, value_t *vala, value_t *valb);
 void process_stmt_create_file (process_t *process, value_t *value);
 int process_stmt_debug (process_t *process, value_t *value, value_t *subvalue);
 void process_stmt_executable (process_t *process, value_t *valnm);
@@ -69,8 +69,10 @@ void process_stmt_object (process_t *process, value_t *valnm);
 void process_stmt_profile (process_t *process, value_t *valnm);
 void process_stmt_profile_post (process_t *process);
 void process_stmt_project (process_t *process, value_t *valnm);
+void process_stmt_remove (process_t *process, value_t *val);
 void process_stmt_rmdir (process_t *process, value_t *val);
 int process_stmt_set (process_t *process, value_t *valnm, value_t *value, bool tempflag);
+void process_stmt_symlink (process_t *process, value_t *vala, value_t *valb);
 
 void process_attr_alternate (process_t *process);
 void process_attribute (process_t *process, value_t *name, astnode_token_t asttype);

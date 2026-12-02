@@ -89,7 +89,7 @@ void value_range_init (value_t *value, int32_t beg, int32_t end, int32_t incr);
 void value_range_iter_start (value_t *value, listidx_t *iteridx);
 int value_range_iter_next (value_t *value, value_t *rval, listidx_t *iteridx);
 
-void value_iter_start (value_t *value, listidx_t *iteridx);
+listidx_t value_iter_start (value_t *value, listidx_t *iteridx);
 int value_iter_next (value_t *value, value_t *rval, listidx_t *iteridx);
 
 void value_copy (value_t * valuecopy, const value_t * value, mkc_error_t * mkcerr);

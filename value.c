@@ -327,21 +327,29 @@ value_range_iter_next (value_t *value, value_t *rval,
   return *iteridx;
 }
 
-void
+listidx_t
 value_iter_start (value_t *value, listidx_t *iteridx)
 {
+  listidx_t   rc = MKC_ERR_FAILURE;
+
   *iteridx = MKC_ITER_FINISH;
 
   if (value == NULL) {
-    return;
+    return rc;
   }
 
   if (value->vtype == MKC_VT_LIST) {
     list_iter_start (value->list, iteridx);
+    rc = list_size (value->list);
   }
   if (value->vtype == MKC_VT_RANGE) {
     value_range_iter_start (value, iteridx);
+// ### fix
+    /* unknown */
+    rc = 1;
   }
+
+  return rc;
 }
 
 int

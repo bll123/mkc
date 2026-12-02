@@ -173,7 +173,9 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".mkdir"                      { return T_STMT_MKDIR; }
 ".object"                     { return T_STMT_OBJECT; }
 ".project"                    { return T_STMT_PROJECT; }
+".remove"                     { return T_STMT_REMOVE; }
 ".rmdir"                      { return T_STMT_RMDIR; }
+".symlink"                    { return T_STMT_SYMLINK; }
 
 ".check_arg_count"          { return T_CHK_ARG_COUNT; }
 ".check_compile_flag"       { return T_CHK_COMP_FLAG; }

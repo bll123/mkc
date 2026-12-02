@@ -358,21 +358,65 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
     free (wtnfn);
   }
 #else
-  char    *data;
-  FILE    *fh;
-  size_t  len;
-  size_t  trc = 0;
+  char    *fdata;
+  FILE    *ifh;
+  FILE    *ofh;
+  ssize_t tfsz;
+  size_t  fsz;
+  size_t  dsz;
+  size_t  rsz;
+  size_t  wsz;
+  size_t  totsz = 0;
 
-  data = fileop_read_file (fname, &len, mkcerr);
-  if (data != NULL && mkc_error_chk_ok (mkcerr)) {
-    fh = fileop_open (nfn, "w");
-    if (fh != NULL) {
-      trc = fwrite (data, len, 1, fh);
-      fclose (fh);
-    }
-    free (data);
+  tfsz = fileop_size (fname);
+  if (tfsz < 0) {
+    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, fname);
+    return rc;
   }
-  rc = trc == 1 ? 0 : -1;
+  fsz = tfsz;
+  dsz = MKC_LARGE_BUFF_SZ;
+  if (fsz < dsz) {
+    dsz = fsz;
+  }
+  ifh = fileop_open (fname, "rb");
+  if (ifh == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, fname);
+    return rc;
+  }
+  ofh = fileop_open (nfn, "wb");
+  if (ofh == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, fname);
+    fclose (ifh);
+    return rc;
+  }
+
+  fdata = malloc (dsz);
+  if (fdata == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, fname);
+    return rc;
+  }
+
+  clearerr (ifh);
+  clearerr (ofh);
+
+  while (totsz < fsz && (rsz = fread (fdata, 1, dsz, ifh)) > 0) {
+    if (ferror (ifh) != 0) {
+      mkc_error_set (mkcerr, MKC_ERR_FILE_READ_ERROR, errno, fname);
+      break;
+    }
+    wsz = fwrite (fdata, 1, rsz, ofh);
+    if (ferror (ofh) != 0) {
+      mkc_error_set (mkcerr, MKC_ERR_FILE_WRITE_ERROR, errno, fname);
+      break;
+    }
+    totsz += wsz;
+  }
+  if (totsz == fsz) {
+    rc = 0;
+  }
+  free (fdata);
+  fclose (ifh);
+  fclose (ofh);
 #endif
 
   return rc;
@@ -453,8 +497,8 @@ fileop_is_directory (const char *fname)
 #if _function__wstat64 || \
     (! defined (__CYGWIN__) && MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
   {
-    struct __stat64  statbuf;
-    wchar_t       *tfname = NULL;
+    struct __stat64 statbuf;
+    wchar_t         * tfname = NULL;
 
     tfname = str_towide (fname);
     rc = _wstat64 (tfname, &statbuf);

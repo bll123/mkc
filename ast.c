@@ -1296,6 +1296,16 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_COPY: {
+      value_t   *vala;
+      value_t   *valb;
+
+      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      process_stmt_copy (astmain->process, vala, valb);
+      break;
+    }
+
     case MKC_T_STMT_CREATE_FILE: {
       value_t   * value;
 
@@ -1650,6 +1660,14 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_REMOVE: {
+      value_t *val;
+
+      val = ast_get_value (astmain, astnode->stmt_val.vala);
+      process_stmt_remove (astmain->process, val);
+      break;
+    }
+
     case MKC_T_STMT_RMDIR: {
       value_t *val;
 
@@ -1686,6 +1704,16 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
           *stmtcontrol = MKC_LOOP_BREAK;
         }
       }
+      break;
+    }
+
+    case MKC_T_STMT_SYMLINK: {
+      value_t *vala;
+      value_t *valb;
+
+      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      process_stmt_symlink (astmain->process, vala, valb);
       break;
     }
 

@@ -1,0 +1,8 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
+
+# copy multiple to another file
+.copy process.c ast.c ${tf};

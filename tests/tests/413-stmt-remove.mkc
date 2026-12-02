@@ -1,0 +1,19 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
+
+# copy to another file
+.copy process.c ${tf};
+.if (file_exists (${tf})) {
+  .print 'ok a';
+} .else {
+  .print 'fail a';
+}
+.remove ${tf};
+.if (file_exists (${tf})) {
+  .print 'fail a';
+} .else {
+  .print 'ok a';
+}

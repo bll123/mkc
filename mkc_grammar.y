@@ -155,7 +155,9 @@
 %token T_STMT_MKDIR           ".mkdir"
 %token T_STMT_OBJECT          ".object"
 %token T_STMT_PROJECT         ".project"
+%token T_STMT_REMOVE          ".remove"
 %token T_STMT_RMDIR           ".rmdir"
+%token T_STMT_SYMLINK         ".symlink"
 
 // commands
 %token T_STMT_FUNCTION        ".function"
@@ -248,8 +250,8 @@
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_create_file stmt_executable
 %type <astnode> stmt_library stmt_match stmt_mark_var stmt_mkdir stmt_object
-%type <astnode> stmt_print stmt_profile stmt_project stmt_rmdir
-%type <astnode> stmt_set stmt_task
+%type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
+%type <astnode> stmt_set stmt_symlink stmt_task
 // other statements
 %type <astnode> directive stmt_loadcache
 // checks
@@ -408,11 +410,19 @@ stmt[v]:
     {
       $v = $a;
     }
+  | stmt_remove[a]
+    {
+      $v = $a;
+    }
   | stmt_rmdir[a]
     {
       $v = $a;
     }
   | stmt_set[a]
+    {
+      $v = $a;
+    }
+  | stmt_symlink[a]
     {
       $v = $a;
     }
@@ -801,11 +811,10 @@ stmt_configure[v]:
   ;
 
 stmt_copy[v]:
-    T_STMT_COPY varname[a] pathlist[b] varvalue[c] T_SEMICOLON
+    T_STMT_COPY pathlist[a] pathname[b] T_SEMICOLON
     {
-//      $v = ast_mk_stmt_val_val (ast, $a, $b, $c, MKC_T_STMT_COPY,
-//          yylloc.first_line, yylloc.first_column);
-      $v = NULL;
+      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_COPY,
+          yylloc.first_line, yylloc.first_column);
     }
   ;
 
@@ -921,6 +930,14 @@ stmt_project[v]:
     }
   ;
 
+stmt_remove[v]:
+    T_STMT_REMOVE pathname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_REMOVE,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 stmt_rmdir[v]:
     T_STMT_RMDIR pathname[a] T_SEMICOLON
     {
@@ -938,6 +955,14 @@ stmt_set[v]:
   | T_STMT_SET T_LOCAL varname[a] varvalue[b] stmtblock_or_semi[c]
     {
       $v = ast_mk_set (ast, $a, $b, $c, true,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_symlink[v]:
+    T_STMT_SYMLINK pathname[a] pathname[b] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_SYMLINK,
           yylloc.first_line, yylloc.first_column);
     }
   ;
