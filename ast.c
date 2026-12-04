@@ -11,6 +11,7 @@
 #include <stdarg.h>
 
 #include "ast.h"
+#include "ast-int.h"
 #include "dict.h"
 #include "context.h"
 #include "fileop.h"
@@ -34,147 +35,6 @@ enum {
   MKC_LOOP_CONTINUE,
   MKC_PROC_INCLUDE,
   MKC_PROC_CACHE,
-};
-
-/* generics */
-
-typedef struct ast_stmtblock_t {
-  astnode_t       *stmtblock;
-} ast_stmtblock_t;
-
-typedef struct ast_val_stmtblock_t {
-  astnode_t       *val;
-  astnode_t       *stmtblock;
-} ast_val_stmtblock_t;
-
-typedef struct ast_val_val_t {
-  astnode_t       *vala;
-  astnode_t       *valb;
-} ast_val_val_t;
-
-typedef struct ast_val_t {
-  astnode_t       *vala;
-} ast_val_t;
-
-/* values and ops */
-
-typedef struct ast_val_val_t ast_op_t;
-
-typedef struct ast_value_t {
-  value_t       value;
-} ast_value_t;
-
-typedef struct ast_unary_op_t {
-  astnode_t       *vala;
-} ast_unary_op_t;
-
-typedef struct ast_list_t {
-  list_t          *list;
-} ast_list_t;
-
-typedef struct ast_nodelist_t {
-  astnode_t       *list;
-} ast_nodelist_t;
-
-typedef struct ast_stmtlist_t {
-  list_t          *stmtlist;
-} ast_stmtlist_t;
-
-/* statements */
-
-typedef struct ast_stmtblock_t ast_stmt_stmtblock_t;
-
-typedef struct ast_conf_t {
-  astnode_t     * stmtblock;
-  bool          definezero;
-} ast_conf_t;
-
-typedef struct ast_foreach_t {
-  astnode_t     * nm;
-  astnode_t     * valuelist;
-  astnode_t     * stmtblock;
-} ast_foreach_t;
-
-typedef struct ast_function_t {
-  astnode_t     * nm;
-  astnode_t     * argnames;
-  astnode_t     * stmtblock;
-} ast_function_t;
-
-typedef struct ast_if_t {
-  astnode_t     * expr;
-  astnode_t     * stmtblock;
-  astnode_t     * elseif;
-  astnode_t     * elseblock;
-} ast_if_t;
-
-typedef struct ast_set_t {
-  astnode_t     * nm;
-  astnode_t     * vala;
-  astnode_t     * stmtblock;
-  bool          local;
-} ast_set_t;
-
-/* checks */
-
-typedef struct ast_check_flag_t {
-  astnode_t     * vala;
-  astnode_t     * stmtblock;
-  int           addchk;
-} ast_check_flag_t;
-
-typedef struct ast_chk_member_t {
-  astnode_t     * vala;
-  astnode_t     * valb;
-  astnode_t     * stmtblock;
-} ast_chk_member_t;
-
-/* attributes */
-
-typedef struct ast_attribute_t {
-  astnode_t     * node;
-} ast_attribute_t;
-
-typedef struct ast_val_val_t ast_attr_val_val_t;
-
-typedef struct ast_attr_success_fail_t {
-  astnode_t     * stmtblock;
-} ast_attr_success_fail_t;
-
-typedef struct astnode_t {
-  union {
-    ast_attribute_t         attribute;
-    ast_nodelist_t          attr_list;
-    ast_stmtblock_t         attr_stmtblock;
-    ast_attr_val_val_t      attr_val_val;
-    ast_check_flag_t        chk_flag;
-    ast_chk_member_t        chk_member;
-    ast_stmt_stmtblock_t    stmt_stmtblock;
-    ast_val_stmtblock_t     stmt_val_stmtblock;
-    ast_val_val_t           stmt_val_val;
-    ast_val_t               stmt_val;
-    ast_foreach_t           stmt_foreach;
-    ast_function_t          stmt_function;
-    ast_if_t                stmt_if;
-    ast_set_t               stmt_set;
-    ast_list_t              list;
-    ast_nodelist_t          main;
-    ast_op_t                op;
-    ast_stmtlist_t          stmtlist;
-    ast_unary_op_t          unary_op;
-    ast_value_t             value;
-  };
-  int32_t               nodenum;
-  int32_t               lineno;
-  int                   colno;
-  int                   asttype;
-  bool                  delayed;
-} astnode_t;
-
-enum {
-  /* at this time, the delay stack can only hold */
-  /* one 'success' and one 'failure' */
-  MKC_DELAY_STACK_SZ = 2,
 };
 
 typedef struct astmain_t {
@@ -619,31 +479,21 @@ ast_mk_stmt_val_stmtblock (astmain_t *astmain,
 
 MKC_NODISCARD
 astnode_t *
-ast_mk_stmt_val_val (astmain_t *astmain,
+ast_mk_stmt_val2 (astmain_t *astmain,
     astnode_t *vala, astnode_t *valb, astnode_token_t asttype,
     int32_t lineno, int colno)
 {
   astnode_t   *astnode;
 
-  mkc_log_loc (astmain->log, MKC_LOG_AST, lineno, colno, -1,
-      "ast-mk: %s\n", typenames [asttype]);
-
-  astnode = astnode_init (astmain, asttype, lineno, colno);
-  if (astnode == NULL) {
-    return NULL;
-  }
-
-  astnode->stmt_val_val.vala = vala;
-  astnode->stmt_val_val.valb = valb;
-
+  astnode = ast_mk_stmt_val3 (astmain, vala, valb, NULL, asttype, lineno, colno);
   return astnode;
 }
 
 MKC_NODISCARD
 astnode_t *
-ast_mk_stmt_val (astmain_t *astmain,
-    astnode_t *vala, astnode_token_t asttype,
-    int32_t lineno, int colno)
+ast_mk_stmt_val3 (astmain_t *astmain,
+    astnode_t *vala, astnode_t *valb, astnode_t *valc,
+    astnode_token_t asttype, int32_t lineno, int colno)
 {
   astnode_t   *astnode;
 
@@ -656,7 +506,21 @@ ast_mk_stmt_val (astmain_t *astmain,
   }
 
   astnode->stmt_val.vala = vala;
+  astnode->stmt_val.valb = valb;
+  astnode->stmt_val.valc = valc;
 
+  return astnode;
+}
+
+MKC_NODISCARD
+astnode_t *
+ast_mk_stmt_val (astmain_t *astmain,
+    astnode_t *vala, astnode_token_t asttype,
+    int32_t lineno, int colno)
+{
+  astnode_t   *astnode;
+
+  astnode = ast_mk_stmt_val3 (astmain, vala, NULL, NULL, asttype, lineno, colno);
   return astnode;
 }
 
@@ -981,7 +845,7 @@ ast_mk_attr_stmtblock (astmain_t *astmain,
 
 MKC_NODISCARD
 astnode_t *
-ast_mk_attr_val_val (astmain_t *astmain,
+ast_mk_attr_val2 (astmain_t *astmain,
     astnode_t *valstr, astnode_t *value, astnode_token_t asttype,
     int32_t lineno, int colno)
 {
@@ -995,8 +859,8 @@ ast_mk_attr_val_val (astmain_t *astmain,
     return NULL;
   }
 
-  astnode->attr_val_val.vala = valstr;
-  astnode->attr_val_val.valb = value;
+  astnode->attr_val2.vala = valstr;
+  astnode->attr_val2.valb = value;
   return astnode;
 }
 
@@ -1301,8 +1165,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t   *vala;
       value_t   *valb;
 
-      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
-      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      vala = ast_get_value (astmain, astnode->stmt_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val.valb);
       process_stmt_copy (astmain->process, vala, valb);
       break;
     }
@@ -1310,10 +1174,12 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     case MKC_T_STMT_COPY_MATCH: {
       value_t   *vala;
       value_t   *valb;
+      value_t   *valc;
 
-      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
-      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
-      process_stmt_copy_match (astmain->process, vala, valb);
+      vala = ast_get_value (astmain, astnode->stmt_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val.valb);
+      valc = ast_get_value (astmain, astnode->stmt_val.valc);
+      process_stmt_copy_match (astmain->process, vala, valb, valc);
       break;
     }
 
@@ -1335,12 +1201,12 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t   *vala;
       value_t   *valb = NULL;
 
-      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
+      vala = ast_get_value (astmain, astnode->stmt_val.vala);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
       /* valb can be null */
-      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      valb = ast_get_value (astmain, astnode->stmt_val.valb);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -1388,13 +1254,13 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       int         exitcode;
       const char  * msg = NULL;
 
-      value = ast_get_value (astmain, astnode->stmt_val_val.vala);
+      value = ast_get_value (astmain, astnode->stmt_val.vala);
       exitcode = 0;
       if (value->vtype == MKC_VT_INTEGER) {
         exitcode = value->ival;
       }
-      if (astnode->stmt_val_val.valb != NULL) {
-        value = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      if (astnode->stmt_val.valb != NULL) {
+        value = ast_get_value (astmain, astnode->stmt_val.valb);
         msg = value->sval;
       }
       mkc_error_set (astmain->mkcerr, MKC_ERR_USER_EXIT, exitcode, msg);
@@ -1463,7 +1329,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t     *valfuncargs;
       value_t     *valarglist;
 
-      tfunc.stmt_function.nm = astnode->stmt_val_val.vala;
+      tfunc.stmt_function.nm = astnode->stmt_val.vala;
       tfunc.asttype = MKC_T_STMT_FUNCTION;
       func = &tfunc;
 
@@ -1482,7 +1348,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       func = *funcp;
 
       valarglist = ast_get_value (astmain, func->stmt_function.argnames);
-      valfuncargs = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      valfuncargs = ast_get_value (astmain, astnode->stmt_val.valb);
       process_stmt_function_call (astmain->process, valarglist, valfuncargs);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
@@ -1550,8 +1416,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t *vala;
       value_t *valb;
 
-      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
-      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      vala = ast_get_value (astmain, astnode->stmt_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val.valb);
       process_stmt_mark (astmain->process, vala, valb);
       break;
     }
@@ -1561,6 +1427,16 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
 
       val = ast_get_value (astmain, astnode->stmt_val.vala);
       process_stmt_mkdir (astmain->process, val);
+      break;
+    }
+
+    case MKC_T_STMT_MOVE: {
+      value_t   *vala;
+      value_t   *valb;
+
+      vala = ast_get_value (astmain, astnode->stmt_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val.valb);
+      process_stmt_move (astmain->process, vala, valb);
       break;
     }
 
@@ -1712,8 +1588,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t *vala;
       value_t *valb;
 
-      vala = ast_get_value (astmain, astnode->stmt_val_val.vala);
-      valb = ast_get_value (astmain, astnode->stmt_val_val.valb);
+      vala = ast_get_value (astmain, astnode->stmt_val.vala);
+      valb = ast_get_value (astmain, astnode->stmt_val.valb);
       process_stmt_symlink (astmain->process, vala, valb);
       break;
     }
@@ -1775,8 +1651,8 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
     }
 
     case MKC_T_ATTR_COMMAND:
-    case MKC_T_ATTR_HEADER:
     case MKC_T_ATTR_COMP_FLAGS:
+    case MKC_T_ATTR_HEADER:
     case MKC_T_ATTR_LINK_FLAGS:
     case MKC_T_ATTR_LIBRARIES:
     case MKC_T_ATTR_OBJECTS:
@@ -1899,11 +1775,11 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t   *str;
       value_t   *val;
 
-      str = ast_get_value (astmain, astnode->attr_val_val.vala);
+      str = ast_get_value (astmain, astnode->attr_val2.vala);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      val = ast_get_value (astmain, astnode->attr_val_val.valb);
+      val = ast_get_value (astmain, astnode->attr_val2.valb);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -1915,11 +1791,11 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       value_t   * type;
       value_t   * path;
 
-      type = ast_get_value (astmain, astnode->attr_val_val.vala);
+      type = ast_get_value (astmain, astnode->attr_val2.vala);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      path = ast_get_value (astmain, astnode->attr_val_val.valb);
+      path = ast_get_value (astmain, astnode->attr_val2.valb);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }

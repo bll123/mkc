@@ -909,15 +909,17 @@ target_build (target_t *target, list_t *blist)
       listidx_t cidx;
 
       cmdval = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem, MKC_C_BVAR_COMMANDS);
-      /* cmdval is a list of commands */
-      cmdlist = cmdval->list;
+      if (cmdval != NULL) {
+        /* cmdval is a list of commands */
+        cmdlist = cmdval->list;
 
-      list_iter_start (cmdlist, &citeridx);
-      while ((cidx = list_iter_next (cmdlist, &citeridx)) != MKC_ITER_FINISH) {
-        cmdval = list_get_by_idx (cmdlist, cidx);
-        target_run_command (target, cmdval);
+        list_iter_start (cmdlist, &citeridx);
+        while ((cidx = list_iter_next (cmdlist, &citeridx)) != MKC_ITER_FINISH) {
+          cmdval = list_get_by_idx (cmdlist, cidx);
+          target_run_command (target, cmdval);
+        }
+        target_update_timestamp (target, builditem);
       }
-      target_update_timestamp (target, builditem);
     }
 
     /* the compile interface is used for a static library also */
@@ -980,6 +982,9 @@ target_run_command (target_t *target, value_t *cmdlist)
   char        * outfile = NULL;
   const char  ** targv;
   char        * cmd;
+  char        * rbuff;
+  size_t      rsz = MKC_HUGE_BUFF_SZ;
+  size_t      retsz;
 
   if (cmdlist == NULL) {
     return rc;
@@ -1021,11 +1026,35 @@ target_run_command (target_t *target, value_t *cmdlist)
     tmppath_release (target->tmppath, cmd);
     return rc;
   }
-  targv = chararr_get_arr (cmds);
-  rc = os_process_start (targv,
-      OS_PROC_WAIT | OS_PROC_NOSTDERR | OS_PROC_NOWINDOW,
-      outfile);
 
+  rbuff = malloc (rsz);
+  if (rbuff == NULL) {
+    mkc_error_set (target->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+    tmppath_release (target->tmppath, cmd);
+    return rc;
+  }
+
+  sv_set_str (target->sv, SV_T_INTERNAL, MKC_C_CMD_OUTPUT, NULL, "", MKC_VCTXT_NO_SAVE);
+  targv = chararr_get_arr (cmds);
+  rc = os_process_pipe (targv,
+      OS_PROC_WAIT | OS_PROC_NOSTDERR | OS_PROC_NOWINDOW,
+      rbuff, rsz, &retsz);
+  if (rc == 0) {
+    if (hasredirect == 2) {
+      FILE    * fh;
+
+      fh = fileop_open (outfile, "wb");
+      if (fh != NULL) {
+        fwrite (rbuff, retsz, 1, fh);
+        fclose (fh);
+      }
+    } else {
+      str_trim (rbuff, retsz);
+      sv_set_str (target->sv, SV_T_INTERNAL, MKC_C_CMD_OUTPUT, NULL, rbuff, MKC_VCTXT_NO_SAVE);
+    }
+  }
+
+  free (rbuff);
   datafree (outfile);
   chararr_free (cmds);
   tmppath_release (target->tmppath, cmd);

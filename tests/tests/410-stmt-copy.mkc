@@ -1,0 +1,58 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.set p "${MKC_PATH_MKCFILES}/mkctest-tmp";
+.set subp "${MKC_PATH_MKCFILES}/mkctest-tmp/include";
+.set newp "${MKC_PATH_MKCFILES}/mkctest-tmp/new";
+.set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
+
+.rmdir ${p};
+.mkdir ${subp};
+
+# copy to another file
+.copy dirop.c ${tf};
+.if (file_exists (${tf})) {
+  .print 'ok a';
+} .else {
+  .print 'fail a';
+}
+
+# copy to a directory
+.copy dirop.c ${p};
+.if (file_exists ("${p}/dirop.c")) {
+  .print 'ok b';
+} .else {
+  .print 'fail b';
+}
+
+# copy to a directory
+.copy dirop.c ${subp};
+.if (file_exists ("${subp}/dirop.c")) {
+  .print 'ok c';
+} .else {
+  .print 'fail c';
+}
+
+# copy multiple to a directory
+.copy dirop.c ast.c ${p};
+.if (file_exists ("${p}/dirop.c")) {
+  .print 'ok d';
+} .else {
+  .print 'fail d';
+}
+.if (file_exists ("${p}/ast.c")) {
+  .print 'ok e';
+} .else {
+  .print 'fail e';
+}
+
+# copy to a directory
+.copy ${subp} ${newp};
+.if (file_exists ("${newp}/dirop.c")) {
+  .print 'ok f';
+} .else {
+  .print 'fail f';
+}
+
+.rmdir ${p};

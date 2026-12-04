@@ -291,7 +291,7 @@ fileop_file_move (const char *fname, const char *nfn)
     (! defined (__CYGWIN__) && MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
   /*
    * Windows won't rename to an existing file, but does
-   * not return an error.
+   * not return an error.  Try deleting the existing file first.
    */
   fileop_file_delete (nfn);
   {

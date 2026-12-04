@@ -171,6 +171,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".mark"                       { return T_STMT_MARK_VAR; }
 ".mkcdebug"                   { return T_STMT_DEBUG; }
 ".mkdir"                      { return T_STMT_MKDIR; }
+".move"                       { return T_STMT_MOVE; }
 ".object"                     { return T_STMT_OBJECT; }
 ".project"                    { return T_STMT_PROJECT; }
 ".remove"                     { return T_STMT_REMOVE; }

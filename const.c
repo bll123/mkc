@@ -21,6 +21,7 @@ char const * const MKC_C_VAR_BUILD_PATHS = "MKC_BUILD_PATHS";
 char const * const MKC_C_VAR_INCLUDE_DATA = "MKC_INCLUDE_DATA";
 char const * const MKC_C_VAR_PROGRAM_PATHS = "MKC_PROGRAM_PATHS";
 
+char const * const MKC_C_CMD_OUTPUT = "MKC_COMMAND_OUTPUT";
 char const * const MKC_C_PROFILE_NAME = "MKC_PROFILE_NAME";
 char const * const MKC_C_COMPFLAGS = "MKC_COMPFLAGS";
 char const * const MKC_C_LINKFLAGS = "MKC_LINKFLAGS";

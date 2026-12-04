@@ -1,0 +1,23 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .copy_match
+
+    .copy_match <source-directory> <regex> [<regex> ...] <target-directory>;
+
+__.copy\_match__ copies files matching _regex_ in _source-directory_
+to the _target-directory_.
+
+Note that __.copy\_match__ uses regular expressions, not unix or
+windows style "glob" matching.  e.g. __*.c__ is not valid.
+
+##### Examples
+
+    .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
+    .rmdir ${pdir};
+    .mkdir ${pdir};
+    # copies all .c and .h files from the current directory to ${pdir}.
+    .copy_match '.' '\.c$' '\.h$' ${pdir};
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

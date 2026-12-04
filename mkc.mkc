@@ -71,6 +71,7 @@
   .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
   .header windows.h;
 }
+
 # the check for localtime_s on windows doesn't work
 .if (${MKC_SYS_WINDOWS}) {
   .set _function_localtime_s 1;
@@ -80,6 +81,7 @@
 #  .compiler_flags '-DWIN32_LEAN_AND_MEAN=1';
 #  .header windows.h;
 #}
+
 .check_function _wgetcwd {
   .header wchar.h;
 }
@@ -133,6 +135,7 @@
 }
 .mark _have_regex enable;
 
+# make the MKC_SYS_WINDOWS variable available to the program.
 .mark MKC_SYS_WINDOWS enable;
 
 # configure
@@ -179,6 +182,7 @@
 }
 
 .include sanitize_flags.mkc;
+# sanitize flags are only used when the 'sanitize' profile is active
 sanitize_flags 'sanitize';
 .include fortify_flags.mkc;
 
@@ -188,7 +192,7 @@ sanitize_flags 'sanitize';
 
 # include file checks
 
-.profile do_checks {
+.task include_checks {
   .check_include_compile {
     .match '\.h$';
   }
@@ -231,4 +235,49 @@ sanitize_flags 'sanitize';
 
 .auto_build;
 
-# install
+# packaging
+
+.task package {
+  .print '-- create source package';
+
+  .set .local rtag '';
+  .if (${RELEASELEVEL} ne 'production') {
+    .set rtag "-${RELEASELEVEL}";
+  }
+  .set .local suffix "${VERSION}${rtag}";
+  .set .local pkgdest "mkc-${suffix}";
+  .set .local verfile 'VERSION.txt';
+  .set .local verfiletmp "${verfile}.n";
+  .set .local tarnm "mkc-src-${suffix}.tar.gz";
+
+  # update the VERSION.txt file with the new build number and build date.
+  .set .local nbuild ${BUILD} + 1;
+  .command date '+%Y-%m-%d';
+  .set .local dt ${MKC_COMMAND_OUTPUT};
+  .command sed -e "s,BUILD=.*,BUILD=${nbuild},"
+      -e "s,BUILDDATE=.*,BUILDDATE=${dt},"
+      ${verfile} > ${verfiletmp};
+  .move ${verfiletmp} ${verfile};
+
+  .rmdir ${pkgdest};
+  .mkdir ${pkgdest};
+  .copy 'share' 'tests' 'utils' 'include' 'Makefile' 'mkc.mkc' ${pkgdest};
+  .copy_match '.' '\.h$' '\.c$' '\.l$' '\.y$' ${pkgdest};
+  .copy_match '.' '\.mk$' '\.md$' '\.txt$' ${pkgdest};
+  .remove "${pkgdest}/mkc_config.h";
+
+  .command tar -c -z -f ${tarnm} ${pkgdest};
+  .rmdir ${pkgdest};
+}
+
+# installation
+
+.task preinstall {
+  .rmdir ${MKC_PATH_STAGE_SHARE};
+  .copy 'share' ${MKC_PATH_MKC_F_STAGE};
+}
+
+.task install {
+  .task preinstall;
+  # TBD
+}

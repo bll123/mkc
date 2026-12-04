@@ -1,0 +1,20 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .copy
+
+    .copy <path> <target-file>;
+    .copy <path> [<path> ...] <target-directory>;
+
+__.copy__ copies files or directories to _target-directory_.
+If _path_ is a directory, the entire directory is copied.
+
+##### Examples
+
+    .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
+    .rmdir ${pdir};
+    .mkdir ${pdir};
+    .copy 'include' 'Makefile' ${pdir};
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

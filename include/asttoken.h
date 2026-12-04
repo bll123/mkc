@@ -11,6 +11,7 @@ extern "C" {
 /* .match and .command exist as both attributes and statements */
 typedef enum {
   MKC_T_ATTR_ALTERNATE,
+  MKC_T_ATTR_COMMAND,
   MKC_T_ATTR_COMP_FLAGS,
   MKC_T_ATTR_COMPILER,
   MKC_T_ATTR_VCONTEXT,
@@ -32,7 +33,6 @@ typedef enum {
   MKC_T_ATTR_PATH,
   MKC_T_ATTR_REDIRECT,
   MKC_T_ATTR_REPLACE,
-  MKC_T_ATTR_COMMAND,
   MKC_T_ATTR_SOURCE,
   MKC_T_ATTR_SUCCESS,
   MKC_T_ATTR_VERSION,
@@ -109,6 +109,7 @@ typedef enum {
   MKC_T_STMT_LOADCACHE,
   MKC_T_STMT_MARK_VAR,
   MKC_T_STMT_MKDIR,
+  MKC_T_STMT_MOVE,
   MKC_T_STMT_OBJECT,
   MKC_T_STMT_PRINT,
   MKC_T_STMT_PROFILE,

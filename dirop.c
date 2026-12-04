@@ -34,8 +34,8 @@
 #include "strutil.h"
 
 typedef struct mkc_dirhandle_t {
-  DIR       *dh;
-  char      *dirname;
+  DIR       * dh;
+  char      * dirname;
 #if _type_HANDLE
   HANDLE    dhandle;
 #endif
@@ -193,8 +193,10 @@ dirop_make (const char *dirname, mkc_error_t *mkcerr)
 int
 dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
 {
-  mkc_dirhandle_t *dh;
-  char            *fname;
+  mkc_dirhandle_t * dh;
+  char            * fname;
+  char            * temp = NULL;
+  int             rc = MKC_OK;
 
   if (! fileop_exists (dirname)) {
     /* not an error */
@@ -212,46 +214,40 @@ dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
     return MKC_ERR_FAILURE;
   }
 
-  while ((fname = dirop_iterate (dh, mkcerr)) != NULL) {
-    char    * temp = NULL;
+  temp = malloc (MKC_PATH_MAX);
+  if (temp == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+    return MKC_ERR_FAILURE;
+  }
 
+  while ((fname = dirop_iterate (dh, mkcerr)) != NULL) {
     if (strcmp (fname, ".") == 0 ||
         strcmp (fname, "..") == 0) {
       free (fname);
       continue;
     }
 
-    temp = malloc (MKC_PATH_MAX);
-    if (temp == NULL) {
-      mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-      free (fname);
-      return MKC_ERR_FAILURE;
-    }
-
-    snprintf (temp, MKC_PATH_MAX, "%s/%s", dirname, fname);
     if (fname != NULL) {
+      snprintf (temp, MKC_PATH_MAX, "%s/%s", dirname, fname);
+
       if (fileop_is_directory (temp)) {
-        if (! dirop_delete (temp, flags, mkcerr)) {
-          free (fname);
-          free (temp);
-          dirop_close (dh);
-          return MKC_ERR_FAILURE;
+        if (dirop_delete (temp, flags, mkcerr) != MKC_OK) {
+          rc = MKC_ERR_FAILURE;
+          break;
         }
       } else {
         if ((flags & DIROP_ONLY_IF_EMPTY) == DIROP_ONLY_IF_EMPTY) {
-          free (fname);
-          free (temp);
-          dirop_close (dh);
-          return MKC_ERR_FAILURE;
+          rc = MKC_ERR_FAILURE;
+          break;
         }
         fileop_file_delete (temp);
       }
     }
     free (fname);
-    free (temp);
   }
 
   dirop_close (dh);
+  free (temp);
 
   /* in case the dir is actually a link... */
   fileop_file_delete (dirname);
@@ -272,7 +268,7 @@ dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
   rmdir (dirname);
 #endif
 
-  return MKC_OK;
+  return rc;
 }
 
 MKC_NODISCARD
@@ -386,6 +382,91 @@ dirop_list_recursive (const char *dirname, int flags, mkc_error_t *mkcerr)
   return filelist;
 }
 
+int
+dirop_copy (const char *fromdir, const char *todir, mkc_error_t *mkcerr)
+{
+  mkc_dirhandle_t * idh;
+  mkc_dirhandle_t * odh;
+  char            * fname;
+  char            * ftemp = NULL;
+  char            * ttemp = NULL;
+  int             rc = MKC_OK;
+
+  if (! fileop_exists (fromdir)) {
+    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, fromdir);
+    return MKC_ERR_FAILURE;
+  }
+
+  if (! fileop_is_directory (fromdir)) {
+    mkc_error_set (mkcerr, MKC_ERR_DIR_NOT_A_DIR, 0, fromdir);
+    return MKC_ERR_FAILURE;
+  }
+
+  if (! fileop_is_directory (todir)) {
+    mkc_error_set (mkcerr, MKC_ERR_DIR_NOT_A_DIR, 0, todir);
+    return MKC_ERR_FAILURE;
+  }
+
+  idh = dirop_open (fromdir, mkcerr);
+  if (idh == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_DIR_UNABLE_TO_OPEN, errno, fromdir);
+    return MKC_ERR_FAILURE;
+  }
+
+  odh = dirop_open (todir, mkcerr);
+  if (idh == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_DIR_UNABLE_TO_OPEN, errno, todir);
+    return MKC_ERR_FAILURE;
+  }
+
+  ftemp = malloc (MKC_PATH_MAX);
+  if (ftemp == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+    return MKC_ERR_FAILURE;
+  }
+
+  ttemp = malloc (MKC_PATH_MAX);
+  if (ttemp == NULL) {
+    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+    return MKC_ERR_FAILURE;
+  }
+
+  while ((fname = dirop_iterate (idh, mkcerr)) != NULL) {
+    if (strcmp (fname, ".") == 0 ||
+        strcmp (fname, "..") == 0) {
+      free (fname);
+      continue;
+    }
+
+    if (mkc_error_chk_err (mkcerr)) {
+      break;
+    }
+
+    if (fname != NULL) {
+      snprintf (ftemp, MKC_PATH_MAX, "%s/%s", fromdir, fname);
+      snprintf (ttemp, MKC_PATH_MAX, "%s/%s", todir, fname);
+
+      if (fileop_is_directory (ftemp)) {
+        dirop_make (ttemp, mkcerr);
+        if (dirop_copy (ftemp, ttemp, mkcerr) != MKC_OK) {
+          rc = MKC_ERR_FAILURE;
+          break;
+        }
+      } else {
+        fileop_file_copy (ftemp, ttemp, mkcerr);
+      }
+    }
+    free (fname);
+  }
+
+  dirop_close (idh);
+  dirop_close (odh);
+  free (ftemp);
+  free (ttemp);
+
+  return rc;
+}
+
 /* internal routines */
 
 static int
@@ -440,8 +521,14 @@ dirop_makedir (const char *dirname, mkc_error_t *mkcerr)
     (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
   rc = mkdir (dirname, S_IRWXU);
 #endif
-  if (rc != 0) {
+  if (rc != 0 && errno != EEXIST) {
     mkc_error_set (mkcerr, MKC_ERR_DIR_NOT_CREATED, errno, dirname);
+    rc = MKC_ERR_FAILURE;
+  } else {
+    rc = MKC_OK;
   }
+
   return rc;
 }
+
+

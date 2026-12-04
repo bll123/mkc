@@ -43,7 +43,8 @@ void ast_process_include (astmain_t *astmain, astnode_t *path, astnode_t *fn, ch
 /* generics */
 MKC_NODISCARD astnode_t * ast_mk_stmt_stmtblock (astmain_t *astmain, astnode_t *stmtblock, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_stmt_val_stmtblock (astmain_t *astmain, astnode_t *val, astnode_t *stmtblock, astnode_token_t asttype, int32_t lineno, int colno);
-MKC_NODISCARD astnode_t * ast_mk_stmt_val_val (astmain_t *astmain, astnode_t *vala, astnode_t *valb, astnode_token_t asttype, int32_t lineno, int colno);
+MKC_NODISCARD astnode_t * ast_mk_stmt_val2 (astmain_t *astmain, astnode_t *vala, astnode_t *valb, astnode_token_t asttype, int32_t lineno, int colno);
+MKC_NODISCARD astnode_t * ast_mk_stmt_val3 (astmain_t *astmain, astnode_t *vala, astnode_t *valb, astnode_t *valc, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_stmt_val (astmain_t *astmain, astnode_t *vala, astnode_token_t asttype, int32_t lineno, int colno);
 
 MKC_NODISCARD astnode_t * ast_mk_stmt_executable (astmain_t *astmain, astnode_t *name, astnode_t *stmtblock, int32_t lineno, int colno);
@@ -60,7 +61,7 @@ MKC_NODISCARD astnode_t * ast_mk_chk_struct_member (astmain_t *astmain, astnode_
 MKC_NODISCARD astnode_t * ast_mk_attribute (astmain_t *astmain, astnode_t *name, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_attr_nodelist (astmain_t *astmain, astnode_t *list, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_attr_stmtblock (astmain_t *astmain, astnode_t *stmtblock, astnode_token_t asttype, int32_t lineno, int colno);
-MKC_NODISCARD astnode_t * ast_mk_attr_val_val (astmain_t *astmain, astnode_t *valstr, astnode_t *value, astnode_token_t asttype, int32_t lineno, int colno);
+MKC_NODISCARD astnode_t * ast_mk_attr_val2 (astmain_t *astmain, astnode_t *valstr, astnode_t *value, astnode_token_t asttype, int32_t lineno, int colno);
 
 MKC_NODISCARD astmain_t * ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
 int32_t ast_start (astmain_t *);

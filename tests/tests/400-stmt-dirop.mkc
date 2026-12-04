@@ -3,24 +3,31 @@
 .project mkctest;
 
 .set p "${MKC_PATH_MKCFILES}/mkctest-tmp";
-.mkdir ${p};
+.set subp "${MKC_PATH_MKCFILES}/mkctest-tmp/include";
+.mkdir ${subp};
 .if (is_directory (${p})) {
   .print '  ok a';
 } .else {
   .print '  fail a';
 }
 
-# an existing dir is not an error
-.mkdir ${p};
-.if (is_directory (${p})) {
+.if (is_directory (${subp})) {
   .print '  ok b';
 } .else {
   .print '  fail b';
 }
 
+# an existing dir is not an error
+.mkdir ${p};
+.if (is_directory (${p})) {
+  .print '  ok c';
+} .else {
+  .print '  fail c';
+}
+
 .rmdir ${p};
 .if (is_directory (${p})) {
-  .print '  fail c';
+  .print '  fail d';
 } .else {
-  .print '  ok c';
+  .print '  ok d';
 }

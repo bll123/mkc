@@ -153,6 +153,7 @@
 %token T_STMT_LOADCACHE       ".load_cache"
 %token T_STMT_MARK_VAR        ".mark"
 %token T_STMT_MKDIR           ".mkdir"
+%token T_STMT_MOVE            ".move"
 %token T_STMT_OBJECT          ".object"
 %token T_STMT_PROJECT         ".project"
 %token T_STMT_REMOVE          ".remove"
@@ -251,7 +252,7 @@
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_copy_match
 %type <astnode> stmt_create_file stmt_executable
-%type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_object
+%type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_move stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
 %type <astnode> stmt_set stmt_symlink stmt_task
 // other statements
@@ -393,6 +394,10 @@ stmt[v]:
       $v = $a;
     }
   | stmt_mkdir[a]
+    {
+      $v = $a;
+    }
+  | stmt_move[a]
     {
       $v = $a;
     }
@@ -718,12 +723,12 @@ elseclause[v]:
 stmt_exit[v]:
     T_STMT_EXIT integer[a] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, NULL, MKC_T_STMT_EXIT,
+      $v = ast_mk_stmt_val2 (ast, $a, NULL, MKC_T_STMT_EXIT,
           yylloc.first_line, yylloc.first_column);
     }
   | T_STMT_EXIT integer[a] varname[b] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_EXIT,
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_EXIT,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -819,15 +824,15 @@ stmt_configure[v]:
 stmt_copy[v]:
     T_STMT_COPY pathlist[a] pathname[b] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_COPY,
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_COPY,
           yylloc.first_line, yylloc.first_column);
     }
   ;
 
 stmt_copy_match[v]:
-    T_STMT_COPY_MATCH varname[a] pathname[b] T_SEMICOLON
+    T_STMT_COPY_MATCH pathname[a] varnamelist[b] pathname[c] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_COPY_MATCH,
+      $v = ast_mk_stmt_val3 (ast, $a, $b, $c, MKC_T_STMT_COPY_MATCH,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -851,12 +856,12 @@ stmt_executable[v]:
 stmt_function_call[v]:
     varname[a] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, NULL, MKC_T_STMT_FUNCTION_CALL,
+      $v = ast_mk_stmt_val2 (ast, $a, NULL, MKC_T_STMT_FUNCTION_CALL,
           yylloc.first_line, yylloc.first_column);
     }
   | varname[a] valuelist[l] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $l, MKC_T_STMT_FUNCTION_CALL,
+      $v = ast_mk_stmt_val2 (ast, $a, $l, MKC_T_STMT_FUNCTION_CALL,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -883,7 +888,7 @@ stmt_library[v]:
 stmt_mark_var[v]:
     T_STMT_MARK_VAR varname[a] varname[b] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_MARK_VAR,
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_MARK_VAR,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -892,6 +897,14 @@ stmt_mkdir[v]:
     T_STMT_MKDIR pathname[a] T_SEMICOLON
     {
       $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_MKDIR,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_move[v]:
+    T_STMT_MOVE pathname[a] pathname[b] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_MOVE,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -961,7 +974,7 @@ stmt_set[v]:
 stmt_symlink[v]:
     T_STMT_SYMLINK pathname[a] pathname[b] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_SYMLINK,
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_SYMLINK,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -992,12 +1005,12 @@ stmt_loadcache[v]:
 directive[v]:
     T_STMT_DEBUG varname[a] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, NULL, MKC_T_STMT_DEBUG,
+      $v = ast_mk_stmt_val2 (ast, $a, NULL, MKC_T_STMT_DEBUG,
           yylloc.first_line, yylloc.first_column);
     }
   | T_STMT_DEBUG varname[a] varname[b] T_SEMICOLON
     {
-      $v = ast_mk_stmt_val_val (ast, $a, $b, MKC_T_STMT_DEBUG,
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_DEBUG,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1191,12 +1204,12 @@ attr_libraries[v]:
 attr_librunpath[v]:
     T_ATTR_LIBRARY_RUNPATH varany[a] T_SEMICOLON
     {
-      $v = ast_mk_attr_val_val (ast, $a, NULL, MKC_T_ATTR_LIBRARY_RUNPATH,
+      $v = ast_mk_attr_val2 (ast, $a, NULL, MKC_T_ATTR_LIBRARY_RUNPATH,
           yylloc.first_line, yylloc.first_column);
     }
   | T_ATTR_LIBRARY_RUNPATH varany[a] pathname[b] T_SEMICOLON
     {
-      $v = ast_mk_attr_val_val (ast, $a, $b, MKC_T_ATTR_LIBRARY_RUNPATH,
+      $v = ast_mk_attr_val2 (ast, $a, $b, MKC_T_ATTR_LIBRARY_RUNPATH,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1281,7 +1294,7 @@ attr_path[v]:
 attr_replace[v]:
     T_ATTR_REPLACE varvalue[a] varvalue[b] T_SEMICOLON
     {
-      $v = ast_mk_attr_val_val (ast, $a, $b, MKC_T_ATTR_REPLACE,
+      $v = ast_mk_attr_val2 (ast, $a, $b, MKC_T_ATTR_REPLACE,
           yylloc.first_line, yylloc.first_column);
     }
   ;

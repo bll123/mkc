@@ -24,6 +24,7 @@ extern char const * const MKC_C_VAR_BUILD_PATHS;
 extern char const * const MKC_C_VAR_INCLUDE_DATA;
 extern char const * const MKC_C_VAR_PROGRAM_PATHS;
 
+extern char const * const MKC_C_CMD_OUTPUT;
 extern char const * const MKC_C_PROFILE_NAME;
 extern char const * const MKC_C_COMPFLAGS;
 extern char const * const MKC_C_LINKFLAGS;

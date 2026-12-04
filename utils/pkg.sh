@@ -60,7 +60,7 @@ DEVELOPMENT=
 _HERE_
 mv ${fn}.n ${fn}
 
-cp -pr share tests utils ${SRCDEST}
+cp -pr share tests utils include ${SRCDEST}
 cp -p *.c *.y *.l *.h *.md *.mk *.mkc *.txt Makefile ${SRCDEST}
 
 rm -f ${SRCDEST}/mkc_config.h

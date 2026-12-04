@@ -30,6 +30,8 @@ values, and therefore do not have a leading period (.).
       * [.check_include_compile](StmtCheckIncCompile)
       * [.check_include_dependencies](StmtCheckIncDeps)
       * [.check_include_guards](StmtCheckIncGuards)
+      * [.copy](StmtCopy)
+      * [.copy_match](StmtCopyMatch)
       * [.create_file](StmtCreateFile)
       * [Directives](StmtDirective)
         .mkcdebug

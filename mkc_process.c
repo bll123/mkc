@@ -1509,8 +1509,10 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
   value_t     * value;
   value_t     tvalue;
   char        * from;
+  char        * nfrom;
   char        * target;
   char        * ntarget;
+  char        * ttarget;
   listidx_t   iteridx;
   listidx_t   lsz;
   bool        isdir = false;
@@ -1520,7 +1522,7 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
   sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
 
   if (path_is_absolute (target)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
     process_attr_clear (process);
     tmppath_release (process->tmppath, target);
     return;
@@ -1539,6 +1541,8 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
 
   ntarget = tmppath_get (process->tmppath);
   from = tmppath_get (process->tmppath);
+  nfrom = tmppath_get (process->tmppath);
+  ttarget = tmppath_get (process->tmppath);
 
   while (value_iter_next (value, &tvalue, &iteridx) != MKC_ITER_FINISH) {
     char        * p;
@@ -1546,12 +1550,6 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
     p = stpecpy (ntarget, ntarget + MKC_PATH_MAX, target);
 
     sv_value_get_str (process->sv, &tvalue, from, MKC_PATH_MAX);
-// ### this may change
-// ### there can be cases where system files are copied prior to installation
-    if (path_is_absolute (from)) {
-      mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
-      break;
-    }
 
     if (isdir) {
       const char  * fn;
@@ -1560,42 +1558,125 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
       fn = path_filename (from);
       p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
     }
-    fileop_file_copy (from, ntarget, process->mkcerr);
+    if (fileop_is_directory (from)) {
+      dirop_make (ntarget, process->mkcerr);
+      dirop_copy (from, ntarget, process->mkcerr);
+    } else {
+      fileop_file_copy (from, ntarget, process->mkcerr);
+    }
   }
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, target);
   tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, from);
+  tmppath_release (process->tmppath, nfrom);
+  tmppath_release (process->tmppath, ttarget);
 }
 
 void
-process_stmt_copy_match (process_t *process, value_t *vala, value_t *valb)
+process_stmt_copy_match (process_t *process,
+    value_t *valdir, value_t *valmatch, value_t *valtgt)
 {
-#if 0
-  value_t     * value;
-  value_t     tvalue;
-  char        * from;
+  char        * fromdir;
   char        * target;
+  value_t     tvalue;
+  list_t      * flist;
+  listidx_t   miteridx;
+  char        * match;
   char        * ntarget;
-  listidx_t   iteridx;
-  listidx_t   lsz;
-  bool        isdir = false;
+  char        * nfrom;
+  bool        haserr = false;
+
 
   target = tmppath_get (process->tmppath);
-  value = sv_value_get_list_value (process->sv, vala);
-  sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
+  sv_value_get_str (process->sv, valtgt, target, MKC_PATH_MAX);
 
   if (path_is_absolute (target)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
+    haserr = true;
+  }
+
+  fromdir = tmppath_get (process->tmppath);
+  stpecpy (fromdir, fromdir + MKC_PATH_MAX, ".");
+
+  sv_value_get_str (process->sv, valdir, fromdir, MKC_PATH_MAX);
+  if (! haserr && path_is_absolute (fromdir)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, fromdir);
+    haserr = true;
+  }
+  if (! haserr && ! fileop_is_directory (fromdir)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_DIR_NOT_A_DIR, 0, fromdir);
+    haserr = true;
+  }
+
+  if (haserr) {
     process_attr_clear (process);
     tmppath_release (process->tmppath, target);
+    tmppath_release (process->tmppath, fromdir);
     return;
   }
-  if (fileop_is_directory (target)) {
-    isdir = true;
+
+  match = tmppath_get (process->tmppath);
+  nfrom = tmppath_get (process->tmppath);
+  ntarget = tmppath_get (process->tmppath);
+
+  value_iter_start (valmatch, &miteridx);
+  while (value_iter_next (valmatch, &tvalue, &miteridx) != MKC_ITER_FINISH) {
+    listidx_t         fiteridx;
+    listidx_t         fidx;
+    mkc_user_regex_t  * urx;
+
+    sv_value_get_str (process->sv, &tvalue, match, MKC_PATH_MAX);
+    urx = process_user_regex_init (process, match);
+    if (urx == NULL) {
+      haserr = true;
+      break;
+    }
+
+    if (! haserr) {
+      flist = dir_match (fromdir, urx->rx, process->mkcerr);
+      if (mkc_error_chk_err (process->mkcerr)) {
+        haserr = true;
+        break;
+      }
+    }
+
+    if (! haserr) {
+      list_iter_start (flist, &fiteridx);
+      while ((fidx = list_iter_next (flist, &fiteridx)) != MKC_ITER_FINISH) {
+        char  ** temp;
+        char  * fname;
+        char  * p;
+
+        if (mkc_error_chk_err (process->mkcerr)) {
+          break;
+        }
+
+        temp = list_get_by_idx (flist, fidx);
+        fname = *temp;
+        p = nfrom;
+        p = stpecpy (p, nfrom + MKC_PATH_MAX, fromdir);
+        p = stpecpy (p, nfrom + MKC_PATH_MAX, "/");
+        p = stpecpy (p, nfrom + MKC_PATH_MAX, fname);
+
+        p = stpecpy (ntarget, ntarget + MKC_PATH_MAX, target);
+        p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
+        p = stpecpy (p, ntarget + MKC_PATH_MAX, fname);
+
+        fileop_file_copy (nfrom, ntarget, process->mkcerr);
+      }
+      list_free (flist);
+    }
   }
-#endif
+
+  process_attr_clear (process);
+
+  tmppath_release (process->tmppath, ntarget);
+  tmppath_release (process->tmppath, nfrom);
+  tmppath_release (process->tmppath, match);
+  tmppath_release (process->tmppath, fromdir);
+  tmppath_release (process->tmppath, target);
 }
 
 void
@@ -1629,7 +1710,7 @@ process_stmt_create_file (process_t *process, value_t *value)
 
     file = list_get_by_idx (flist, fidx);
     sv_value_get_str (process->sv, file, filepath, MKC_PATH_MAX);
-    target_create_target (process->target, filepath, TGT_T_USER_FILE, NULL);
+    target_create_target (process->target, filepath, TGT_T_SOURCE, NULL);
 
     if (! changed &&
         sv_is_defined (process->sv, SV_T_BUILD_DATA,
@@ -2180,13 +2261,13 @@ process_stmt_mkdir (process_t *process, value_t *val)
   }
 
   if (path_is_absolute (path)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, path);
   }
 
   if (strcmp (path, ".") == 0 ||
       strcmp (path, "..") == 0 ||
       strstr (path, "../") != NULL) {
-    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, path);
   }
 
   if (mkc_error_chk_err (process->mkcerr)) {
@@ -2200,6 +2281,58 @@ process_stmt_mkdir (process_t *process, value_t *val)
   process_attr_clear (process);
   tmppath_release (process->tmppath, path);
   return;
+}
+
+void
+process_stmt_move (process_t *process, value_t *vala, value_t *valb)
+{
+  char        * from;
+  char        * target;
+  char        * ntarget;
+  char        * p;
+  bool        isdir = false;
+
+  target = tmppath_get (process->tmppath);
+  sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
+
+  if (path_is_absolute (target)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, target);
+    return;
+  }
+  if (fileop_is_directory (target)) {
+    isdir = true;
+  }
+
+  from = tmppath_get (process->tmppath);
+
+  sv_value_get_str (process->sv, vala, from, MKC_PATH_MAX);
+
+  if (path_is_absolute (from)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, from);
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, target);
+    tmppath_release (process->tmppath, from);
+    return;
+  }
+
+  ntarget = tmppath_get (process->tmppath);
+  p = stpecpy (ntarget, ntarget + MKC_PATH_MAX, target);
+
+  if (isdir) {
+    const char  * fn;
+
+    p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
+    fn = path_filename (from);
+    p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
+  }
+  fileop_file_move (from, ntarget);
+
+  process_attr_clear (process);
+  tmppath_release (process->tmppath, target);
+  tmppath_release (process->tmppath, ntarget);
+  tmppath_release (process->tmppath, from);
 }
 
 void
@@ -2370,19 +2503,19 @@ process_stmt_remove (process_t *process, value_t *val)
   }
 
   if (! haserr && ! fileop_exists (path)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, path);
     haserr = true;
   }
 
   if (! haserr && path_is_absolute (path)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, path);
     haserr = true;
   }
 
   if (! haserr && (strcmp (path, ".") == 0 ||
       strcmp (path, "..") == 0 ||
       strstr (path, "/..") != NULL)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, path);
     haserr = true;
   }
 
@@ -2418,14 +2551,14 @@ process_stmt_rmdir (process_t *process, value_t *val)
   }
 
   if (! haserr && path_is_absolute (path)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, path);
     haserr = true;
   }
 
   if (! haserr && (strcmp (path, ".") == 0 ||
       strcmp (path, "..") == 0 ||
       strstr (path, "/..") != NULL)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, path);
     haserr = true;
   }
 
@@ -3662,6 +3795,7 @@ process_check_task_list (process_t *process, value_t *valtask)
   while ((task = tasks [count++]) != NULL) {
     if (strcmp (task, target_task) == 0) {
       tmppath_release (process->tmppath, target_task);
+      mkc_message (MKC_V_BASIC, "-- task: %s\n", target_task);
       return true;
     }
   }
