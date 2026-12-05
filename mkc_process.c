@@ -108,7 +108,7 @@ typedef struct process_t {
   mkc_system_type_t systype;
   mkc_system_id_t   sysid;
   mkc_compiler_id_t compid;
-  mkc_lib_loc_t     libloc;
+  mkc_lib_name_t    libname;
   mkc_header_t      headertype;
   int               cache_status;
   bool              cleaned;
@@ -333,7 +333,7 @@ process_init (scopedvar_t *sv,
   process->systype = MKC_ISYS_UNKNOWN;
   process->sysid = MKC_ISYS_ID_NOTSET;
   process->compid = MKC_ICOMP_ID_UNKNOWN;
-  process->libloc = MKC_LIB_SHR_NOTSET;
+  process->libname = MKC_LIB_NAME_NOTSET;
   process->headertype = MKC_IHEADER_MODERN;
   process->attr.headertype = process->headertype;
   process->variadicmacro = MKC_VARIADIC_MACRO_SUPPORTED;
@@ -3368,7 +3368,7 @@ process_check_flag (process_t *process,
         case MKC_T_CHK_LINK_FLAG: {
           const char    *nm = MKC_C_LINKFLAGS;
 
-          if (mkc_flag_is_libloc (process->compid, flag) ||
+          if (mkc_flag_is_libpath (process->compid, flag) ||
               strncmp (flag,
               compiler_get_flag (process->compid, MKC_COMP_FLAG_LIB),
               compiler_get_flag_len (process->compid, MKC_COMP_FLAG_LIB)) == 0) {
@@ -4051,22 +4051,20 @@ process_initial_checks (process_t *process)
 
   if (process->systype == MKC_ISYS_LINUX) {
     rc = check_library_location (process->check, process->dfltcompiler);
-    if (rc >= 0) {
-      process->libloc = rc;
-    }
-    if (process->libloc == MKC_LIB_SHR_LIB64) {
+    process->libname = rc;
+    if (process->libname == MKC_LIB_NAME_LIB64) {
       tmp = "lib64";
     }
   }
   if (process->iswindows) {
     /* windows shared libraries are in the path */
-    process->libloc = MKC_LIB_SHR_BIN;
+    process->libname = MKC_LIB_NAME_BIN;
     tmp = "bin";
   }
   sv_set_str (process->sv, SV_T_INTERNAL,
       MKC_C_LIBSHAREDNAME, NULL, tmp, MKC_VCTXT_SYSTEM);
   path_set_dir_relative (MKC_IDIR_LIB_SHARED, tmp);
-  mkc_log (process->log, MKC_LOG_GENERAL, "lib-loc: %d %s\n", process->libloc, tmp);
+  mkc_log (process->log, MKC_LOG_GENERAL, "lib-name: %d %s\n", process->libname, tmp);
 
   /* check if compiler supports the -MM flag */
 

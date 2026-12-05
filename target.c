@@ -59,7 +59,7 @@ typedef enum {
 
 static const char * const dependency_delim = " \n\r\\";
 
-static bool target_chk_last_libloc (mkc_compiler_id_t compid, char *lastlibloc, size_t sz, const char *str);
+static bool target_chk_last_libpath (mkc_compiler_id_t compid, char *lastlibpath, size_t sz, const char *str);
 static void target_topo_add_items_deps (target_t *target, toposort_t *topo, list_t *itemlist, sv_type_t svtype);
 static void target_create_stage_bin (target_t *target);
 static void target_create_stage_lib (target_t *target);
@@ -1064,18 +1064,18 @@ target_run_command (target_t *target, value_t *cmdlist)
 /* internal routines */
 
 static bool
-target_chk_last_libloc (mkc_compiler_id_t compid,
-    char *lastlibloc, size_t sz, const char *str)
+target_chk_last_libpath (mkc_compiler_id_t compid,
+    char *lastlibpath, size_t sz, const char *str)
 {
-  if (! mkc_flag_is_libloc (compid, str)) {
+  if (! mkc_flag_is_libpath (compid, str)) {
     return false;
   }
 
-  if (strcmp (lastlibloc, str) == 0) {
+  if (strcmp (lastlibpath, str) == 0) {
     return true;
   }
 
-  stpecpy (lastlibloc, lastlibloc + sz, str);
+  stpecpy (lastlibpath, lastlibpath + sz, str);
   return false;
 }
 
@@ -1211,15 +1211,15 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
   listidx_t   fidx;
   bool        append_next = false;
   char        * str;
-  char        * lastlibloc;
+  char        * lastlibpath;
   const char  * incflag;
   size_t      incflaglen;
 
   incflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_INCLUDE);
   incflaglen = compiler_get_flag_len (target->attr->compid, MKC_COMP_FLAG_INCLUDE);
 
-  lastlibloc = tmppath_get (target->tmppath);
-  *lastlibloc = '\0';
+  lastlibpath = tmppath_get (target->tmppath);
+  *lastlibpath = '\0';
   str = tmppath_get (target->tmppath);
   *str = '\0';
 
@@ -1236,8 +1236,8 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
     if (! *str) {
       continue;
     }
-    if (target_chk_last_libloc (target->attr->compid,
-        lastlibloc, MKC_PATH_MAX, str)) {
+    if (target_chk_last_libpath (target->attr->compid,
+        lastlibpath, MKC_PATH_MAX, str)) {
       /* de-duplication check */
       continue;
     }
@@ -1272,7 +1272,7 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
     compile_append_flag (target->compile, ftype, NULL);
   }
 
-  tmppath_release (target->tmppath, lastlibloc);
+  tmppath_release (target->tmppath, lastlibpath);
   tmppath_release (target->tmppath, str);
 }
 

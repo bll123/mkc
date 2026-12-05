@@ -100,6 +100,7 @@ The compiler identification.
   MKC_PATH_STAGE_INCLUDE|relative|mkc_files/project/stage/${prefix}/include
   MKC_PATH_STAGE_LIB|relative|mkc_files/project/stage/${prefix}/lib (or lib64)
   MKC_PATH_STAGE_LIB_SHARED|relative|mkc_files/project/stage/${prefix}/lib (or lib64 or bin)
+  MKC_PATH_STAGE_PKGCONFIG|relative|mkc_files/project/stage/${prefix}/lib/pkgconfig (or lib64)
   MKC_PATH_STAGE_SHARE|relative|mkc_files/project/stage/${prefix}/share
 
 If the user has specified the 'mkc-dir' on the command line, the paths

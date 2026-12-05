@@ -15,7 +15,7 @@
 #include "pathutil.h"
 
 bool
-mkc_flag_is_libloc (mkc_compiler_id_t compid, const char *str)
+mkc_flag_is_libpath (mkc_compiler_id_t compid, const char *str)
 {
   size_t    len;
 

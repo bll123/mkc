@@ -41,6 +41,7 @@ typedef enum {
   MKC_PATH_STAGE_INCLUDE,       /* mkc_files/<p>/stage/<pfx>/include */
   MKC_PATH_STAGE_LIB,           /* mkc_files/<p>/stage/<pfx>/lib (or lib64) */
   MKC_PATH_STAGE_LIB_SHARED,    /* mkc_files/<p>/stage/<pfx>/lib (or lib64 or bin) */
+  MKC_PATH_STAGE_PKGCONFIG,     /* mkc_files/<p>/stage/<pfx>/lib/pkgconfig (or lib64) */
   MKC_PATH_STAGE_SHARE,         /* mkc_files/<p>/stage/<pfx>/share */
   MKC_PATH_BUILD_MAX,
 } mkc_path_t;

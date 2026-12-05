@@ -240,10 +240,10 @@ check_variadic_macro (check_t *check, mkc_compiler_t compiler)
 int
 check_library_location (check_t *check, mkc_compiler_t compiler)
 {
-  int         rc = MKC_ERR_FAILURE;
-  int         libloc = MKC_ERR_FAILURE;
-  char        *inc = NULL;
-  char        rbuff [MKC_VNAME_MAX];
+  int             rc = MKC_ERR_FAILURE;
+  mkc_lib_name_t  libname = MKC_LIB_NAME_NOTSET;
+  char            * inc = NULL;
+  char            rbuff [MKC_VNAME_MAX];
 
   inc = tmppath_get (check->tmppath);
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: lib-location\n");
@@ -255,16 +255,16 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
   compile_set_flags (check->compile, check->flags, NULL, NULL);
   compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
-      compiler, "int-libloc", rbuff, sizeof (rbuff));
+      compiler, "int-libname", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
-    libloc = atoi (rbuff);
+    libname = atoi (rbuff);
   } else {
-    mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-libloc");
+    mkc_error_set (check->mkcerr, MKC_ERR_FATAL_ERROR, 0, "int-libname");
   }
   compile_reset (check->compile);
   chararr_reset (check->flags, 0);
   tmppath_release (check->tmppath, inc);
-  return libloc;
+  return libname;
 }
 
 int

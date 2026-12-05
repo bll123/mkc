@@ -16,6 +16,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_ATTR_INPUT] = "attr_input",
   [MKC_T_ATTR_LIBRARIES] = "attr_libraries",
   [MKC_T_ATTR_LIBRARY_RUNPATH] = "attr_library_runpath",
+  [MKC_T_ATTR_LIBRARY_STYLE] = "attr_library_style",
   [MKC_T_ATTR_LIBRARY_VERSION] = "attr_library_version",
   [MKC_T_ATTR_LINK_FLAGS] = "attr_link_flags",
   [MKC_T_ATTR_MATCH] = "attr_match",

@@ -27,9 +27,9 @@ enum {
 };
 
 #define TEMP_PATH_MAX PATH_MAX
-/* windows defines path_max as 260. maxpathlen as 260. */
-/* macos defines path_max as 1024. this seems short */
-#if PATH_MAX <= 1024
+/* Windows defines path_max as 260. maxpathlen as 260. */
+/* MacOS defines path_max as 1024. */
+#if PATH_MAX < 1024
 # undef TEMP_PATH_MAX
 # define TEMP_PATH_MAX 4096
 #endif
@@ -75,12 +75,13 @@ typedef enum {
   MKC_ISYS_ID_MAX,
 } mkc_system_id_t;
 
+/* only represents the name of the shared library, not the path */
 typedef enum {
-  MKC_LIB_SHR_BIN,
-  MKC_LIB_SHR_LIB,
-  MKC_LIB_SHR_LIB64,
-  MKC_LIB_SHR_NOTSET,
-} mkc_lib_loc_t;
+  MKC_LIB_NAME_BIN,
+  MKC_LIB_NAME_LIB,
+  MKC_LIB_NAME_LIB64,
+  MKC_LIB_NAME_NOTSET,
+} mkc_lib_name_t;
 
 typedef enum {
   MKC_IHEADER_LEGACY = false,

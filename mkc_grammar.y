@@ -193,6 +193,7 @@
 %token T_ATTR_INPUT           ".input"
 %token T_ATTR_LIBRARIES       ".libraries"
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
+%token T_ATTR_LIBRARY_STYLE   ".library_style"
 %token T_ATTR_LIBRARY_VERSION ".library_version"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
 %token T_ATTR_MATCH           ".match"
@@ -266,7 +267,7 @@
 %type <astnode> attr_compilerflags
 %type <astnode> attr_define_zero attr_failure attr_header
 %type <astnode> attr_input attr_libraries
-%type <astnode> attr_librunpath attr_libversion attr_linkflags
+%type <astnode> attr_librunpath attr_libstyle attr_libversion attr_linkflags
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
 %type <astnode> attr_success attr_vcontext attr_version attr_voutput
@@ -491,6 +492,10 @@ attr[v]:
       $v = $a;
     }
   | attr_librunpath[a]
+    {
+      $v = $a;
+    }
+  | attr_libstyle[a]
     {
       $v = $a;
     }
@@ -1210,6 +1215,14 @@ attr_librunpath[v]:
   | T_ATTR_LIBRARY_RUNPATH varany[a] pathname[b] T_SEMICOLON
     {
       $v = ast_mk_attr_val2 (ast, $a, $b, MKC_T_ATTR_LIBRARY_RUNPATH,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_libstyle[v]:
+    T_ATTR_LIBRARY_STYLE varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_LIBRARY_STYLE,
           yylloc.first_line, yylloc.first_column);
     }
   ;

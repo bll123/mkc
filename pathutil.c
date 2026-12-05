@@ -119,6 +119,9 @@ static mkcpathdata_t mkcpathdata [MKC_PATH_BUILD_MAX] = {
   [MKC_PATH_STAGE_LIB] = {
       "MKC_PATH_STAGE_LIB", MKC_VCTXT_RESET,
   },
+  [MKC_PATH_STAGE_PKGCONFIG] = {
+      "MKC_PATH_STAGE_PKGCONFIG", MKC_VCTXT_RESET,
+  },
   [MKC_PATH_STAGE_SHARE] = {
       "MKC_PATH_STAGE_SHARE", MKC_VCTXT_RESET,
   },
@@ -130,7 +133,7 @@ static void path_getcwd (char *buff, size_t sz);
 static void path_init (mkc_error_t *mkcerr);
 static char * path_config (char *buff, size_t sz);
 static char * path_build_stage (char *buff, size_t sz);
-static char * path_build_stage_dir (char *buff, size_t sz, const char *dir);
+static char * path_build_stage_dir (char *buff, size_t sz, const char *dir, const char *subdir);
 
 void
 path_build (mkc_path_t pathtype, char *buff, size_t sz,
@@ -245,27 +248,31 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       break;
     }
     case MKC_PATH_STAGE: {
-      p = path_build_stage_dir (buff, sz, "");
+      p = path_build_stage_dir (buff, sz, "", NULL);
       break;
     }
     case MKC_PATH_STAGE_BIN: {
-      p = path_build_stage_dir (buff, sz, "bin");
+      p = path_build_stage_dir (buff, sz, "bin", NULL);
       break;
     }
     case MKC_PATH_STAGE_INCLUDE: {
-      p = path_build_stage_dir (buff, sz, "include");
+      p = path_build_stage_dir (buff, sz, "include", NULL);
       break;
     }
     case MKC_PATH_STAGE_LIB: {
-      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB]);
+      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB], NULL);
       break;
     }
     case MKC_PATH_STAGE_LIB_SHARED: {
-      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB_SHARED]);
+      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB_SHARED], NULL);
+      break;
+    }
+    case MKC_PATH_STAGE_PKGCONFIG: {
+      p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB], "/pkgconfig");
       break;
     }
     case MKC_PATH_STAGE_SHARE: {
-      p = path_build_stage_dir (buff, sz, "share");
+      p = path_build_stage_dir (buff, sz, "share", NULL);
       break;
     }
     case MKC_PATH_BUILD_MAX: {
@@ -562,14 +569,19 @@ path_build_stage (char *buff, size_t sz)
 }
 
 static char *
-path_build_stage_dir (char *buff, size_t sz, const char *dir)
+path_build_stage_dir (char *buff, size_t sz, const char *dir, const char *subdir)
 {
   char    *p;
+
+  if (subdir == NULL) {
+    subdir = "";
+  }
 
   p = path_build_stage (buff, sz);
   p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PREFIX_STRIP]);
   p = stpecpy (p, buff + sz, "/");
   p = stpecpy (p, buff + sz, dir);
+  p = stpecpy (p, buff + sz, subdir);
 
   return p;
 }
