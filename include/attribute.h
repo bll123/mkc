@@ -49,6 +49,7 @@ typedef struct mkc_attribute_t {
   bool              localheader;
   bool              negate;
   bool              printerrors;
+  bool              stage_target;
 } mkc_attribute_t;
 
 #if defined (__cplusplus) || defined (c_plusplus)

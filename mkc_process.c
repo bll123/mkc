@@ -223,7 +223,7 @@ static void process_set_path_vars (process_t *process);
 static void process_set_defaults (process_t *process);
 static void process_configure_create_name (process_t *process, char *autooutnm, size_t autooutsz, char *outname, size_t outsz);
 static void process_configure_manual (process_t *process, const char *outname);
-static void process_configure_auto (process_t *process, const char *autooutnm, const char *outname, int defzero);
+static void process_configure_auto (process_t *process, const char *autooutnm, const char *outname, int deffalse);
 static value_t * process_chk_cache (process_t *process, const char *disp, const char *nm);
 static void process_get_path (process_t *process);
 static void process_find_executables (process_t *process);
@@ -313,6 +313,7 @@ process_init (scopedvar_t *sv,
     process->attr.str [i] = NULL;
   }
   process->attr.define_if_false = MKC_AUTO_SKIP_FALSE;
+  process->attr.stage_target = true;
   process->attr.display_compile_output = false;
   process->attr.localheader = false;
   process->attr.negate = false;
@@ -1438,7 +1439,7 @@ process_stmt_command (process_t *process, value_t *val)
 void
 process_stmt_configure (process_t *process)
 {
-  int       defzero = MKC_AUTO_SKIP_FALSE;
+  int       deffalse = MKC_AUTO_SKIP_FALSE;
   char      * outname = NULL;
   int       status = TARGET_CURRENT;
   char      autooutnm [MKC_VNAME_MAX];
@@ -1467,7 +1468,7 @@ process_stmt_configure (process_t *process)
 
   process_configure_create_name (process,
       autooutnm, sizeof (autooutnm), outname, MKC_PATH_MAX);
-  defzero = process->attr.define_if_false;
+  deffalse = process->attr.define_if_false;
 
   /* target is out-of-date if the cache is invalid or the build is reset */
   if (process->mkcoptions->cache_loaded == false ||
@@ -1491,7 +1492,7 @@ process_stmt_configure (process_t *process)
   }
 
   if (strcmp (process->attr.str [MKC_ATTR_METHOD], "auto") == 0) {
-    process_configure_auto (process, autooutnm, outname, defzero);
+    process_configure_auto (process, autooutnm, outname, deffalse);
   } else if (strcmp (process->attr.str [MKC_ATTR_METHOD], "manual") == 0) {
     process_configure_manual (process, outname);
   } else {
@@ -2785,6 +2786,10 @@ process_attribute (process_t *process, value_t *valname,
       ctxt = MKC_CONTEXT_CONFIGURE;
       break;
     }
+    case MKC_T_ATTR_DO_NOT_STAGE: {
+      ctxt = MKC_CONTEXT_TARGET;
+      break;
+    }
     case MKC_T_ATTR_NAME: {
       ctxt = MKC_CONTEXT_CHECK | MKC_CONTEXT_COMP_FLAG |
           MKC_CONTEXT_ALTERNATE | MKC_CONTEXT_TARGET;
@@ -2827,6 +2832,11 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_DEFINE_FALSE: {
       p = NULL;
       process->attr.define_if_false = MKC_AUTO_DEFINE_FALSE;
+      break;
+    }
+    case MKC_T_ATTR_DO_NOT_STAGE: {
+      p = NULL;
+      process->attr.stage_target = false;
       break;
     }
     case MKC_T_ATTR_NAME: {
@@ -4231,7 +4241,7 @@ process_configure_manual (process_t *process, const char *outname)
 
 static void
 process_configure_auto (process_t *process,
-    const char *autooutnm, const char *outname, int defzero)
+    const char *autooutnm, const char *outname, int deffalse)
 {
   FILE            * fh;
   char            * tbuff;
@@ -4291,14 +4301,14 @@ process_configure_auto (process_t *process,
         int32_t     ival;
 
         ival = value->ival;
-        if (defzero == MKC_AUTO_DEFINE_FALSE || ival != 0) {
+        if (deffalse == MKC_AUTO_DEFINE_FALSE || ival != 0) {
           fprintf (fh, "#define %s %" PRId32 "\n", nm, ival);
         }
       } else if (value->vtype == MKC_VT_TIMESTAMP) {
         int64_t    tmval;
 
         tmval = value->tmval;
-        if (defzero == MKC_AUTO_DEFINE_FALSE || tmval != 0) {
+        if (deffalse == MKC_AUTO_DEFINE_FALSE || tmval != 0) {
           fprintf (fh, "#define %s %" PRId64 "\n", nm, tmval);
         }
       } else {
@@ -4490,12 +4500,13 @@ process_attr_clear (process_t *process)
     process->attr.str [i] = NULL;
   }
 
-  process->attr.define_if_false = MKC_AUTO_SKIP_FALSE;
   process->attr.currcompiler = process->dfltcompiler;
-  process->attr.localheader = false;
+  process->attr.define_if_false = MKC_AUTO_SKIP_FALSE;
   process->attr.display_compile_output = false;
-  process->attr.printerrors = false;
+  process->attr.localheader = false;
   process->attr.negate = false;
+  process->attr.printerrors = false;
+  process->attr.stage_target = true;
 }
 
 static mkc_user_regex_t *

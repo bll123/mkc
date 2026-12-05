@@ -187,7 +187,8 @@
 %token T_ATTR_ALTERNATE       ".alternate"
 %token T_ATTR_COMP_FLAGS      ".compiler_flags"
 %token T_ATTR_COMPILER        ".compiler"
-%token T_ATTR_DEFINE_FALSE     ".define_zero"
+%token T_ATTR_DEFINE_FALSE    ".define_false"
+%token T_ATTR_DO_NOT_STAGE    ".do_not_stage"
 %token T_ATTR_FAILURE         ".on_failure"
 %token T_ATTR_HEADER          ".header"
 %token T_ATTR_INPUT           ".input"
@@ -265,7 +266,7 @@
 // attributes
 %type <astnode> attr attr_alternate attr_compiler
 %type <astnode> attr_compilerflags
-%type <astnode> attr_define_zero attr_failure attr_header
+%type <astnode> attr_define_false attr_do_not_stage attr_failure attr_header
 %type <astnode> attr_input attr_libraries
 %type <astnode> attr_librunpath attr_libstyle attr_libversion attr_linkflags
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
@@ -471,7 +472,11 @@ attr[v]:
     {
       $v = $a;
     }
-  | attr_define_zero[a]
+  | attr_define_false[a]
+    {
+      $v = $a;
+    }
+  | attr_do_not_stage[a]
     {
       $v = $a;
     }
@@ -1163,11 +1168,19 @@ attr_compiler[v]:
     }
   ;
 
-/* define-zero flag for configure */
-attr_define_zero[v]:
+/* define-if-false flag for configure */
+attr_define_false[v]:
     T_ATTR_DEFINE_FALSE T_SEMICOLON
     {
       $v = ast_mk_attribute (ast, NULL, MKC_T_ATTR_DEFINE_FALSE,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_do_not_stage[v]:
+    T_ATTR_DO_NOT_STAGE T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, NULL, MKC_T_ATTR_DO_NOT_STAGE,
           yylloc.first_line, yylloc.first_column);
     }
   ;

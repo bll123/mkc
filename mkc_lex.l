@@ -197,7 +197,8 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".alternate"                { return T_ATTR_ALTERNATE; }
 ".compiler"                 { return T_ATTR_COMPILER; }
 ".compiler_flags"           { return T_ATTR_COMP_FLAGS; }
-".define_if_false"           { return T_ATTR_DEFINE_FALSE; }
+".define_if_false"          { return T_ATTR_DEFINE_FALSE; }
+".do_not_stage"             { return T_ATTR_DO_NOT_STAGE; }
 ".on_failure"               { return T_ATTR_FAILURE; }
 ".header"                   { return T_ATTR_HEADER; }
 ".input"                    { return T_ATTR_INPUT; }
