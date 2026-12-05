@@ -582,7 +582,9 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
   chararr_append (compile->targv, NULL);
 
   mkc_log_chararr (compile->log, "comp-only: cmd:", compile->targv);
-  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  if (compile->attr->display_compile_output == true) {
+    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  }
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -685,7 +687,9 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   }
 
   mkc_log_chararr (compile->log, "link: cmd:", compile->targv);
-  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  if (compile->attr->display_compile_output == true) {
+    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  }
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -747,7 +751,9 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
   }
 
   mkc_log_chararr (compile->log, "run: cmd:", compile->targv);
-  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  if (compile->attr->display_compile_output == true) {
+    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  }
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
@@ -818,7 +824,9 @@ compile_ar (compile_t *compile,
   }
 
   mkc_log_chararr (compile->log, "ar: cmd:", compile->targv);
-  mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  if (compile->attr->display_compile_output == true) {
+    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  }
 
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);

@@ -142,7 +142,7 @@
 
 .configuration_file {
   .method auto;
-  .define_if_zero;
+  .define_if_false;
 }
 
 .if (.mkcbootstrap) {
@@ -156,13 +156,11 @@
 .add_compile_flag '-g';
 .add_link_flag '-g';
 
-.profile default {
+# if no profile is set, the profile-name will be 'default'
+.if (${MKC_PROFILE_NAME} eq 'default') {
   .add_compile_flag '-O2';
 }
 .profile debug {
-  .add_compile_flag '-O0';
-}
-.profile sanitize {
   .add_compile_flag '-O0';
 }
 
@@ -272,12 +270,14 @@ sanitize_flags 'sanitize';
 
 # installation
 
-.task preinstall {
-  .rmdir ${MKC_PATH_STAGE_SHARE};
-  .copy 'share' ${MKC_PATH_MKC_F_STAGE};
-}
-
 .task install {
-  .task preinstall;
+  .task stage;
   # TBD
 }
+
+.task stage {
+  # finish setting up the staging directory
+  .rmdir ${MKC_PATH_STAGE_SHARE};
+  .copy 'share' ${MKC_PATH_STAGE};
+}
+

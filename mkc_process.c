@@ -52,8 +52,8 @@
 #include "var.h"      // for debugging
 
 enum {
-  MKC_AUTO_DEFINE_ZERO,
-  MKC_AUTO_SKIP_ZERO,
+  MKC_AUTO_DEFINE_FALSE,
+  MKC_AUTO_SKIP_FALSE,
   MKC_CACHE_INVALID,           // cache status
   MKC_CACHE_OK,
   MKC_CACHE_RESET_BUILD,
@@ -312,7 +312,7 @@ process_init (scopedvar_t *sv,
   for (int i = 0; i < MKC_ATTR_MAX; ++i) {
     process->attr.str [i] = NULL;
   }
-  process->attr.define_if_zero = MKC_AUTO_SKIP_ZERO;
+  process->attr.define_if_false = MKC_AUTO_SKIP_FALSE;
   process->attr.display_compile_output = false;
   process->attr.localheader = false;
   process->attr.negate = false;
@@ -1438,7 +1438,7 @@ process_stmt_command (process_t *process, value_t *val)
 void
 process_stmt_configure (process_t *process)
 {
-  int       defzero = MKC_AUTO_SKIP_ZERO;
+  int       defzero = MKC_AUTO_SKIP_FALSE;
   char      * outname = NULL;
   int       status = TARGET_CURRENT;
   char      autooutnm [MKC_VNAME_MAX];
@@ -1467,7 +1467,7 @@ process_stmt_configure (process_t *process)
 
   process_configure_create_name (process,
       autooutnm, sizeof (autooutnm), outname, MKC_PATH_MAX);
-  defzero = process->attr.define_if_zero;
+  defzero = process->attr.define_if_false;
 
   /* target is out-of-date if the cache is invalid or the build is reset */
   if (process->mkcoptions->cache_loaded == false ||
@@ -2781,7 +2781,7 @@ process_attribute (process_t *process, value_t *valname,
       ctxt = attrcontext [attrtype];
       break;
     }
-    case MKC_T_ATTR_DEFINE_ZERO: {
+    case MKC_T_ATTR_DEFINE_FALSE: {
       ctxt = MKC_CONTEXT_CONFIGURE;
       break;
     }
@@ -2824,9 +2824,9 @@ process_attribute (process_t *process, value_t *valname,
       p = &process->attr.str [attrtype];
       break;
     }
-    case MKC_T_ATTR_DEFINE_ZERO: {
+    case MKC_T_ATTR_DEFINE_FALSE: {
       p = NULL;
-      process->attr.define_if_zero = MKC_AUTO_DEFINE_ZERO;
+      process->attr.define_if_false = MKC_AUTO_DEFINE_FALSE;
       break;
     }
     case MKC_T_ATTR_NAME: {
@@ -3778,8 +3778,8 @@ bool
 process_check_task_list (process_t *process, value_t *valtask)
 {
   const char    ** tasks;
-  const char    * task;
   int           count;
+  int32_t       tasklistsz;
   char          * target_task;
 
   target_task = tmppath_get (process->tmppath);
@@ -3790,14 +3790,19 @@ process_check_task_list (process_t *process, value_t *valtask)
     tmppath_release (process->tmppath, target_task);
     return false;
   }
+  tasklistsz = chararr_size (process->mkcoptions->tasklist);
 
   count = 0;
-  while ((task = tasks [count++]) != NULL) {
+  while (count < tasklistsz) {
+    const char    * task;
+
+    task = tasks [count];
     if (strcmp (task, target_task) == 0) {
       tmppath_release (process->tmppath, target_task);
       mkc_message (MKC_V_BASIC, "-- task: %s\n", target_task);
       return true;
     }
+    count += 1;
   }
 
   tmppath_release (process->tmppath, target_task);
@@ -4288,14 +4293,14 @@ process_configure_auto (process_t *process,
         int32_t     ival;
 
         ival = value->ival;
-        if (defzero == MKC_AUTO_DEFINE_ZERO || ival != 0) {
+        if (defzero == MKC_AUTO_DEFINE_FALSE || ival != 0) {
           fprintf (fh, "#define %s %" PRId32 "\n", nm, ival);
         }
       } else if (value->vtype == MKC_VT_TIMESTAMP) {
         int64_t    tmval;
 
         tmval = value->tmval;
-        if (defzero == MKC_AUTO_DEFINE_ZERO || tmval != 0) {
+        if (defzero == MKC_AUTO_DEFINE_FALSE || tmval != 0) {
           fprintf (fh, "#define %s %" PRId64 "\n", nm, tmval);
         }
       } else {
@@ -4487,7 +4492,7 @@ process_attr_clear (process_t *process)
     process->attr.str [i] = NULL;
   }
 
-  process->attr.define_if_zero = MKC_AUTO_SKIP_ZERO;
+  process->attr.define_if_false = MKC_AUTO_SKIP_FALSE;
   process->attr.currcompiler = process->dfltcompiler;
   process->attr.localheader = false;
   process->attr.display_compile_output = false;

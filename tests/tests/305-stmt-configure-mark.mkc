@@ -22,6 +22,6 @@
 
 .configuration_file {
   .method auto;
-  .define_if_zero;
+  .define_if_false;
   .output 'tests/tmp/305-stmt-configure-mark.h';
 }

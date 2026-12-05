@@ -187,7 +187,7 @@
 %token T_ATTR_ALTERNATE       ".alternate"
 %token T_ATTR_COMP_FLAGS      ".compiler_flags"
 %token T_ATTR_COMPILER        ".compiler"
-%token T_ATTR_DEFINE_ZERO     ".define_zero"
+%token T_ATTR_DEFINE_FALSE     ".define_zero"
 %token T_ATTR_FAILURE         ".on_failure"
 %token T_ATTR_HEADER          ".header"
 %token T_ATTR_INPUT           ".input"
@@ -1160,9 +1160,9 @@ attr_compiler[v]:
 
 /* define-zero flag for configure */
 attr_define_zero[v]:
-    T_ATTR_DEFINE_ZERO T_SEMICOLON
+    T_ATTR_DEFINE_FALSE T_SEMICOLON
     {
-      $v = ast_mk_attribute (ast, NULL, MKC_T_ATTR_DEFINE_ZERO,
+      $v = ast_mk_attribute (ast, NULL, MKC_T_ATTR_DEFINE_FALSE,
           yylloc.first_line, yylloc.first_column);
     }
   ;

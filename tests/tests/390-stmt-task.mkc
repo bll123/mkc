@@ -7,17 +7,27 @@
 .task some {
   .task a;
   .task c;
+  .task more;
+}
+
+.task more {
+  .task other;
 }
 
 .task a {
-  .print 'a';
+  .print 'task: a';
 }
 .task b {
-  .print 'b';
+  .print 'task: b';
 }
 .task c {
-  .print 'c';
+  .print 'task: c';
 }
 .task d {
-  .print 'd';
+  .print 'task: d';
+}
+
+.task other {
+  # task d will not run, as it appears before this task.
+  .task d;
 }

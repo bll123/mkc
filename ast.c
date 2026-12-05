@@ -1705,7 +1705,7 @@ ast_process (astmain_t *astmain, astnode_t *astnode,
       break;
     }
 
-    case MKC_T_ATTR_DEFINE_ZERO:
+    case MKC_T_ATTR_DEFINE_FALSE:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_MATCH:

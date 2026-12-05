@@ -37,7 +37,7 @@ variable substitution will be performed.
 * [.input](AttrInput) (required for manual method)
 * [.output](AttrOutput) (required for manual method)
 * [.replace](AttrReplace) (manual only)
-* .define_zero
+* .define_if_false
 
 ##### See Also
 
@@ -45,7 +45,7 @@ variable substitution will be performed.
 
 ##### Examples
 
-###### Example 1: Auto, with define_zero
+###### Example 1: Auto, with define_if_false
 
     .project mktest;
 
@@ -54,9 +54,9 @@ variable substitution will be performed.
 
     .configuration_file {
       .method auto;
-      # the define_zero attribute will output defines if the
+      # the define_if_false attribute will output defines if the
       # check failed.
-      .define_zero;
+      .define_if_false;
     }
 
 mkctest_config.h:
@@ -69,7 +69,7 @@ mkctest_config.h:
 
     #endif /* INC_MKCTEST_CONFIG_H */
 
-###### Example 2: Auto, without define_zero
+###### Example 2: Auto, without define_if_false
 
     .project mkctest;
 

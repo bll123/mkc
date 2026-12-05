@@ -104,6 +104,9 @@ static mkcpathdata_t mkcpathdata [MKC_PATH_BUILD_MAX] = {
   [MKC_PATH_SHARE] = {
       "MKC_PATH_SHARE", MKC_VCTXT_RESET,
   },
+  [MKC_PATH_STAGE] = {
+      "MKC_PATH_STAGE", MKC_VCTXT_RESET,
+  },
   [MKC_PATH_STAGE_BIN] = {
       "MKC_PATH_STAGE_BIN", MKC_VCTXT_RESET,
   },
@@ -239,6 +242,10 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
     case MKC_PATH_SHARE: {
       /* the system share directory */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE]);
+      break;
+    }
+    case MKC_PATH_STAGE: {
+      p = path_build_stage_dir (buff, sz, "");
       break;
     }
     case MKC_PATH_STAGE_BIN: {

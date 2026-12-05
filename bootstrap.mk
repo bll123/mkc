@@ -143,17 +143,17 @@ bootstrap-init: $(BOOTSTRAP_TMPDIR) $(BOOTSTRAP_MKC_DIRS) $(SHARE_INC_FILES)
 	@:
 
 share/include/mkc_def.h: include/mkc_def.h
-	cp -f $< $@ 
+	cp -f $< $@
 
 share/include/mkc_compiler.h: include/mkc_compiler.h
 	cp -f $< $@
 
 # pass1
-# the initial pass
-# there is no mkc_config.h file
-# MKC_BOOTSTRAP must be defined
+# The initial pass.
+# There is no mkc_config.h file.
+# MKC_BOOTSTRAP must be defined.
+# On Windows, MKC_BOOTSTRAP_WIN must be defined
 # _have_regex and _package_pcre are also defined
-# .PHONY: bootstrap-pass1
 bootstrap-pass1: $(SOURCE_FILES) bootstrap-init
 	@echo "$(MAKEFILE): bootstrap mkc (pass1: initial)"
 	$(MAKE) -C $(DIR_PASS1) -f $(DIR_UP2)$(BASICMAKEFILE) \
@@ -166,9 +166,12 @@ bootstrap-pass1: $(SOURCE_FILES) bootstrap-init
 	@# bootstrap flag set.
 
 # pass2
-# generate the mkc_config.h file using the 'mkc' built in 'pass1'
+# Generate the mkc_config.h file using the 'mkc' built in 'pass1'
 # MKC_BOOTSTRAP was defined in the 'pass1' version, and the mkc.mkc
-# configuration will exit after 'mkc_config.h' is generated.
+# configuration will exit after 'mkc_config.h' is generated due
+# to the .mkcbootstrap test in mkc.mkc.
+# Then pass2 'mkc' is built with the generated 'mkc_config.h'.
+# MKC_BOOTSTRAP_PASS2=1 is defined to indicate this was not build with 'mkc'.
 bootstrap-pass2: bootstrap-pass1
 	@echo "$(MAKEFILE): bootstrap mkc (pass2: create mkc_config.h)"
 	@$(MAKE) -f $(MAKEFILE) \
@@ -186,6 +189,7 @@ bootstrap-pass2: bootstrap-pass1
 bootstrap-config: mkc_config.h
 	@:
 
+# Now 'mkc' can be run to build itself, using the pass2 'mkc'.
 $(MKC_TARGET): bootstrap-pass2
 	@$(MAKE) -f $(MAKEFILE) \
 	    MKC_EXEC=$(MKC_PASS2) \

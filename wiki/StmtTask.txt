@@ -9,10 +9,14 @@
 
 The first form adds _taskname_ to the task list.
 
+A task cannot be executed unless it appears
+after the point where the task was added to the task list.
+
 In the second form, if _taskname_ was specified on the command line,
 or added to the task list using the first form, then the statements in
 _statement-list_ will be executed. The tasks are specified on the
 command line using the __&#8209;&#8209;task__ command line argument.
+
 
 ##### Examples
 
@@ -24,7 +28,7 @@ command line using the __&#8209;&#8209;task__ command line argument.
       .task pre_checks;
       .task build_optimize;
       .task post_checks;
-      .task staging;
+      .task stage;
       .task package;
     }
 
@@ -32,9 +36,19 @@ command line using the __&#8209;&#8209;task__ command line argument.
       .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
       .rmdir ${pdir};
       .mkdir ${pdir};
-      .command cp -r test.mkc include ${pdir};
+      .copy 'test.mkc' 'include' ${pdir};
+      .copy_match '.' '\.c$' '\.h$' ${pdir};
       .command tar -c -f ${pdir}.tar.gz -z ${pdir};
       .rmdir ${pdir};
+    }
+
+    .task a {
+      .print 'aaa';
+    }
+
+    .task ng {
+      # task 'a' will not be run, as it does not appear after this task.
+      .task a;
     }
 
 [Wiki Home](Home)

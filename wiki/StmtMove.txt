@@ -1,0 +1,19 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .move
+
+    .move <source> <target>;
+
+__.move__ renames _source_ to _target_.
+If _target_ is a directory, the _source_ is moved to _target_.
+
+##### Examples
+
+    .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
+    .rmdir ${pdir};
+    .mkdir ${pdir};
+    .move 'VERSION-dist.txt' "${pdir}/VERSION.txt";
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

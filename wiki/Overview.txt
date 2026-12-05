@@ -23,13 +23,21 @@ References: [Profiles](Profiles.txt)
 
 __task__: A task is a set of actions to be performed.  Common tasks
 might be __releasebuild__, __install__, __test__.  A task will only be
-executed if specified on the command line.
-
-__target__: An executable or library or other target that will be
-built or processed.
+executed if specified on the command line or within the .mkc file.
 
 __attribute__: An attribute associated with a particular statement or
 target.  An attribute might be a name, a set of compiler flags, etc.
+
+##### Declaritive and Imperative Statements
+
+The _.create\_file_, _.object_, _.executable_ and _.library_
+statements are declarative, not imperative.  These statements declare
+dependencies and targets to be built using the _.build_ or
+_.auto\_build_ statements.
+
+Being declarative, the attributes within the statement block do not
+have access to local variables (as of 2026-12-5).  This may be
+re-worked in the future.
 
 ##### Running __mkc__
 

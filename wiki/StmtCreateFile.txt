@@ -10,6 +10,11 @@ __.create_file__ creates a file or files given a list of commands to run.
 The [.source](AttrSource) attribute is used to specify the
 dependency for the files to be created.
 
+__.create_file__ is not an imperative statement.  It is executed when
+a _.build_ or _.auto\_build_ statement is processed.  Thus any
+_.command_ attributes within the _.create\_file_ block will not have
+access to local variables.
+
 ##### Attributes
 
 * [.command](AttrCommand)

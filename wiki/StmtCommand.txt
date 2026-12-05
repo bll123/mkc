@@ -1,9 +1,11 @@
 [Wiki Home](Home)
 <br>[Syntax](Syntax)
 
-### .command (attribute)
+### .command (statement/attribute)
 
     .command <command-line>;
+
+The __.command__ statement may be used anywhere.
 
 The __.command__ attribute is used with a
 [.create_file](StmtCreateFile) statement.

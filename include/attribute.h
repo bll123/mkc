@@ -43,7 +43,7 @@ typedef struct mkc_attribute_t {
   list_t            * commandlist;
   mkc_compiler_t    currcompiler;
   mkc_compiler_id_t compid;
-  int               define_if_zero;
+  int               define_if_false;
   int               headertype;
   bool              display_compile_output;
   bool              localheader;
