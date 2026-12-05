@@ -8,6 +8,13 @@
 #include <stdbool.h>
 
 #include "ast.h"      // has the forward declarations
+#include "context.h"
+#include "list.h"
+#include "mkc_error.h"
+#include "mkc_log.h"
+#include "mkc_option.h"
+#include "mkc_process.h"
+#include "scopedvar.h"
 #include "value.h"
 
 #if defined (__cplusplus) || defined (c_plusplus)
@@ -150,6 +157,31 @@ enum {
   /* one 'success' and one 'failure' */
   MKC_DELAY_STACK_SZ = 2,
 };
+
+typedef struct astmain_t {
+  astnode_t         * mainnode;
+  scopedvar_t       * sv;
+  process_t         * process;
+  context_t         * context;
+  astnode_t         ** nodelist;
+  astnode_t         * delay_stack [MKC_DELAY_STACK_SZ];
+  mkc_error_t       * mkcerr;
+  mkc_log_t         * log;
+  mkc_option_t      * mkcoptions;
+  list_t            * funclist;
+  value_t           value;
+  int32_t           allocsz;
+  int32_t           sz;
+  int32_t           ccidx;
+  int32_t           nodecount;
+  int               rdepth;
+  int               depth;
+  int               maxrdepth;
+  int               delaystacksz;
+  int               infunc;
+  bool              stopprocess;
+  bool              successfail;
+} astmain_t;
 
 #if defined (__cplusplus) || defined (c_plusplus)
 }

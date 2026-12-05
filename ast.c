@@ -37,31 +37,6 @@ enum {
   MKC_PROC_CACHE,
 };
 
-typedef struct astmain_t {
-  astnode_t         * mainnode;
-  scopedvar_t       * sv;
-  process_t         * process;
-  context_t         * context;
-  astnode_t         ** nodelist;
-  astnode_t         * delay_stack [MKC_DELAY_STACK_SZ];
-  mkc_error_t       * mkcerr;
-  mkc_log_t         * log;
-  mkc_option_t      * mkcoptions;
-  list_t            * funclist;
-  value_t           value;
-  int32_t           allocsz;
-  int32_t           sz;
-  int32_t           ccidx;
-  int32_t           nodecount;
-  int               rdepth;
-  int               depth;
-  int               maxrdepth;
-  int               delaystacksz;
-  int               infunc;
-  bool              stopprocess;
-  bool              successfail;
-} astmain_t;
-
 static int32_t mkcnodenum = 0;
 
 static int32_t ast_process (astmain_t *, astnode_t *astnode, int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth);
