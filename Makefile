@@ -68,6 +68,7 @@ tclean:
 	@-rm -rf share/examples/*/mkc_files
 	@-rm -rf tests/data/*/mkc_files
 	@-rm -f w ww www *.orig asan.* core.*
+	@-rm -f share/examples/*/ww
 	@-rm -f mkc_grammar.output *.mk.bak
 	@-rm -f tests/tmp/*
 	@-rm -f *.mk.bak

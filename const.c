@@ -12,10 +12,15 @@ char const * const MKC_C_BVAR_COMMANDS = "cmd";
 char const * const MKC_C_BVAR_COMPFLAGS = "cf";
 char const * const MKC_C_BVAR_DEPENDENCY = "dep";
 char const * const MKC_C_BVAR_LIBS = "lib";
+char const * const MKC_C_BVAR_LIB_LINK_NAME = "lnknm";
+char const * const MKC_C_BVAR_LIB_PATH_BASE = "pbase";
+char const * const MKC_C_BVAR_LIB_PATH_MAJOR = "pmaj";
+char const * const MKC_C_BVAR_LIB_PATH_SRCH = "psrch";
 char const * const MKC_C_BVAR_LINKFLAGS = "lf";
 char const * const MKC_C_BVAR_SOURCE = "src";
 char const * const MKC_C_BVAR_TIMESTAMP = "ts";
 char const * const MKC_C_BVAR_TYPE = "typ";
+
 char const * const MKC_C_VAR_BUILD_DATA = "MKC_BUILD_DATA";
 char const * const MKC_C_VAR_BUILD_PATHS = "MKC_BUILD_PATHS";
 char const * const MKC_C_VAR_INCLUDE_DATA = "MKC_INCLUDE_DATA";

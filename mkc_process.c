@@ -318,6 +318,9 @@ process_init (scopedvar_t *sv,
   process->attr.localheader = false;
   process->attr.negate = false;
   process->attr.printerrors = false;
+  process->attr.library_version_style = MKC_LIB_VERS_FULL;
+  process->attr.library_name_style = MKC_LIB_SFX_LEADING;
+  process->attr.library_internal_version = MKC_LIB_INT_VERS_SONAME;
 
   process->mkc_ts = 0;
   process->cleaned = false;
@@ -1977,7 +1980,9 @@ void
 process_stmt_library (process_t *process, value_t *valnm)
 {
   char            nm [MKC_VNAME_MAX];       // as supplied by user
-  char            libnm [MKC_VNAME_MAX];    // with extension
+  char            libnm [MKC_VNAME_MAX];    // with extension, version
+  char            libmajorvers [MKC_VNAME_MAX];
+  char            libmajornm [MKC_VNAME_MAX];    // with extension, major vers
   listidx_t       siteridx;
   listidx_t       sidx;
   char            * libpath = NULL;
@@ -1986,13 +1991,14 @@ process_stmt_library (process_t *process, value_t *valnm)
   char            * srcpath = NULL;
   char            * tbuff = NULL;
   const char      * libext = NULL;
+  const char      * libvers = NULL;
   bool            changed;
   mkc_alternate_t * curralt;
-//  const char      * linksoname;
   bool            isshared = false;
   tgt_type_t      libtgttype = TGT_T_USER_LIBRARY_SHARED;
   const char      * picflag;
   bool            incache = false;
+  char            * p;
 
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
@@ -2016,8 +2022,46 @@ process_stmt_library (process_t *process, value_t *valnm)
   process_check_mkc_timestamp (process);
   process_clean_check (process);
 
+  libvers = process->attr.str [MKC_ATTR_LIB_VERSION];
+  if (libvers == NULL) {
+    libvers = "";
+  }
   sv_value_get_str (process->sv, valnm, nm, sizeof (nm));
-  snprintf (libnm, sizeof (libnm), "%s%s", nm, libext);
+
+  *libmajorvers = '\0';
+  *libmajornm = '\0';
+  if (*libvers) {
+    stpecpy (libmajorvers, libmajorvers + sizeof (libmajorvers), libvers);
+    p = strstr (libmajorvers, ".");
+    if (p != NULL) {
+      *p = '\0';
+    }
+  }
+
+  if (process->attr.library_name_style == MKC_LIB_SFX_LEADING) {
+    /* avoid gcc format-truncation warnings */
+    if (snprintf (libnm, sizeof (libnm), "%s%s.%s", nm, libext, libvers) < 0) {
+      abort ();
+    }
+    if (*libvers) {
+      if (snprintf (libmajornm, sizeof (libmajornm), "%s%s.%s",
+          nm, libext, libmajorvers) < 0) {
+        abort ();
+      }
+    }
+  }
+  if (process->attr.library_name_style == MKC_LIB_SFX_TRAILING) {
+    /* avoid gcc format-truncation warnings */
+    if (snprintf (libnm, sizeof (libnm), "%s.%s%s", nm, libvers, libext) < 0) {
+      abort ();
+    }
+    if (*libvers) {
+      if (snprintf (libmajornm, sizeof (libmajornm), "%s.%s%s",
+          nm, libmajorvers, libext) < 0) {
+        abort ();
+      }
+    }
+  }
 
   libpath = tmppath_get (process->tmppath);
   *libpath = '\0';
@@ -2037,6 +2081,13 @@ process_stmt_library (process_t *process, value_t *valnm)
     incache = true;
   }
 
+  p = nm;
+  if (strncmp (p, MKC_C_LIB_PREFIX, MKC_C_LIB_PREFIX_LEN) == 0) {
+    p += 3;
+  }
+  sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_LINK_NAME,
+      p, MKC_VCTXT_BUILD);
+
   mkc_message (MKC_V_BASIC, "-- library: %s\n", nm);
   mkc_log (process->log, MKC_LOG_CHECK, "-- library: %s\n", nm);
 
@@ -2054,18 +2105,64 @@ process_stmt_library (process_t *process, value_t *valnm)
 
   target_create_target (process->target, libpath, libtgttype, NULL);
 
-#if 0
-// ### only if a library version has been specified...
-    linksoname =
-        compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SONAME);
-    snprintf (tbuff, MKC_PATH_MAX, "%s%s", linksoname, libnm);
-    sv_append_str_list (process->sv, SV_T_BUILD_DATA,
-        libpath, MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
-//    sv_append_str_list (process->sv, SV_T_LOCAL, MKC_C_LINKFLAGS, NULL,
-//        tbuff, MKC_VCTXT_BUILD);
+  /* these must be done before appending any other flags */
+  sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LINKFLAGS,
+      curralt->linkflags, MKC_VCTXT_BUILD);
+  sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIBS,
+      curralt->libs, MKC_VCTXT_BUILD);
 
-// ### library version
-#endif
+  path_build (MKC_PATH_STAGE_LIB_SHARED, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+  sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_SRCH,
+      tbuff, MKC_VCTXT_BUILD);
+
+  if (*libvers) {
+    char        temp [MKC_VNAME_MAX];
+    const char  * linkflag;
+    char        * tpath;
+
+    tpath = tmppath_get (process->tmppath);
+    *tpath = '\0';
+    path_build (MKC_PATH_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
+        libmajornm, process->mkcerr);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_MAJOR,
+        tpath, MKC_VCTXT_BUILD);
+    snprintf (temp, sizeof (temp), "%s%s", nm, libext);
+    path_build (MKC_PATH_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
+        temp, process->mkcerr);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_BASE,
+        tpath, MKC_VCTXT_BUILD);
+    tmppath_release (process->tmppath, tpath);
+
+    if (process->attr.library_internal_version == MKC_LIB_INT_VERS_SONAME) {
+      linkflag =
+          compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SONAME);
+      /* avoid gcc format-truncation warnings */
+      if (snprintf (temp, sizeof (temp), "%s%s.%s", nm, libext, libmajorvers) < 0) {
+        abort ();
+      }
+      snprintf (tbuff, MKC_PATH_MAX, "%s%s", linkflag, temp);
+fprintf (stderr, "p: add: %s\n", tbuff);
+      sv_append_str_list (process->sv, SV_T_BUILD_DATA, libpath,
+          MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
+    }
+    if (process->attr.library_internal_version == MKC_LIB_INT_VERS_VERSION) {
+      linkflag = compiler_get_flag (process->attr.compid,
+          MKC_COMP_FLAG_LIB_VERSION);
+      snprintf (tbuff, MKC_PATH_MAX, "%s%s", linkflag, libvers);
+      sv_append_str_list (process->sv, SV_T_BUILD_DATA, libpath,
+          MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
+fprintf (stderr, "p: add: %s\n", tbuff);
+      linkflag = compiler_get_flag (process->attr.compid,
+          MKC_COMP_FLAG_LIB_VERSION_COMPAT);
+      if (snprintf (temp, sizeof (temp), "%s.0.0", libmajorvers) < 0) {
+        abort ();
+      }
+      snprintf (tbuff, MKC_PATH_MAX, "%s%s", linkflag, temp);
+      sv_append_str_list (process->sv, SV_T_BUILD_DATA, libpath,
+          MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
+fprintf (stderr, "p: add: %s\n", tbuff);
+    }
+  }
 
   list_iter_start (process->attr.sourcelist, &siteridx);
   while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
@@ -2112,11 +2209,6 @@ process_stmt_library (process_t *process, value_t *valnm)
     process_object_dependency (process, libpath);
   }
   process_library_dependency (process, libpath, incache);
-
-  sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LINKFLAGS,
-      curralt->linkflags, MKC_VCTXT_BUILD);
-  sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIBS,
-      curralt->libs, MKC_VCTXT_BUILD);
 
   process_set_runpath (process, libpath);
 
@@ -2807,6 +2899,7 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   if (! context_check (process->context, ctxt)) {
+fprintf (stderr, "p: attr: %s fail context chk\n", typenames [asttype]);
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -4097,6 +4190,24 @@ process_initial_checks (process_t *process)
   mkc_log (process->log, MKC_LOG_GENERAL, "%s: %d\n", MKC_C_IVARMACRO, process->variadicmacro);
   sv_set_integer (process->sv, SV_T_SEARCH,
       MKC_C_IVARMACRO, NULL, process->variadicmacro, MKC_VCTXT_INTERNAL);
+
+  /* library version style */
+
+  if (process->iswindows) {
+    process->attr.library_version_style = MKC_LIB_VERS_NONE;
+  }
+
+  /* library naming style */
+
+  if (process->ismacos) {
+    process->attr.library_name_style = MKC_LIB_SFX_TRAILING;
+  }
+
+  /* library internal version number */
+
+  if (process->ismacos) {
+    process->attr.library_internal_version = MKC_LIB_INT_VERS_VERSION;
+  }
 
   process_set_path_vars (process);
 

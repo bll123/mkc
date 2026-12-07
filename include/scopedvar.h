@@ -38,9 +38,9 @@ typedef enum {
   /* for a 'get', only checks the active profile */
   /* for a 'set', only sets in the active profile */
   SV_T_ACTIVE,
-  /* special types stored in the build-data dictionary */
+  /* special types */
+  /* various dictionaries to store build data */
   /* paths data is stored in the paths dictionary */
-  SV_T_SPECIAL,
   SV_T_BUILD_DATA,
   SV_T_INCLUDE_DATA,
   SV_T_PROGRAM_PATHS,

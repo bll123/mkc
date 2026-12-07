@@ -1309,41 +1309,35 @@ target_update_timestamp (target_t *target, const char *filepath)
 static void
 target_process_shared_lib_flags (target_t *target, char *libpath)
 {
-  char        * tmpflag;
-  char        * p;
-  char        * tp;
+  char        * linkname;
+  char        * srchpath;
+  char        * temp;
+  value_t     * tvalue;
 
-/* this might get moved back to process, but working at the moment */
+  srchpath = tmppath_get (target->tmppath);
+  linkname = tmppath_get (target->tmppath);
+  temp = tmppath_get (target->tmppath);
 
-  tmpflag = tmppath_get (target->tmppath);
-  p = (char *) path_filename (libpath);
-  if (p == NULL || p == libpath) {
-// ### something is wrong
-    return;
-  }
-  *(p - 1) = '\0';
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, libpath,
+      MKC_C_BVAR_LIB_LINK_NAME);
+  sv_value_get_str (target->sv, tvalue, linkname, MKC_PATH_MAX);
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, libpath,
+      MKC_C_BVAR_LIB_PATH_SRCH);
+  sv_value_get_str (target->sv, tvalue, srchpath, MKC_PATH_MAX);
 
-  if (strncmp (p, MKC_C_LIB_PREFIX, MKC_C_LIB_PREFIX_LEN) == 0) {
-    p += 3;
-  }
-  tp = (char *) path_extension (p);
-  if (tp != NULL) {
-    *tp = '\0';
-  }
-
-// ### have an issue, the flags are constant, the flags here are temporary...
   /* -L<path> */
-  snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
+  snprintf (temp, MKC_PATH_MAX, "%s%s",
       compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_LIB_SRCH_PATH),
-      libpath);
-  compile_append_flag (target->compile, COMP_LIBS, tmpflag);
+      srchpath);
+  compile_append_flag (target->compile, COMP_LIBS, temp);
   /* -l<library> */
-  snprintf (tmpflag, MKC_PATH_MAX, "%s%s",
+  snprintf (temp, MKC_PATH_MAX, "%s%s",
       compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_LIB),
-      p);
-  compile_append_flag (target->compile, COMP_LIBS, tmpflag);
+      linkname);
+  compile_append_flag (target->compile, COMP_LIBS, temp);
 
-  tmppath_release (target->tmppath, tmpflag);
+  tmppath_release (target->tmppath, srchpath);
+  tmppath_release (target->tmppath, linkname);
 }
 
 static void

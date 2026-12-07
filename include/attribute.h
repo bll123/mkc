@@ -44,27 +44,34 @@ typedef enum {
   MKC_LIB_SFX_TRAILING,
 } lib_name_style_t;
 
+typedef enum {
+  MKC_LIB_INT_VERS_SONAME,
+  MKC_LIB_INT_VERS_VERSION,
+  MKC_LIB_INT_VERS_WINRC,
+} lib_internal_vers_t;
+
 typedef struct mkc_attribute_t {
-  list_t            * alternates;
-  mkc_alternate_t   * curralt;
-  char              * currname;
-  char              * str [MKC_ATTR_MAX];
-  list_t            * pathlist;
-  list_t            * replacelist;
-  list_t            * sourcelist;
-  list_t            * objectlist;
-  list_t            * commandlist;
-  mkc_compiler_t    currcompiler;
-  mkc_compiler_id_t compid;
-  int               define_if_false;
-  int               headertype;
-  lib_name_style_t  library_name_style;
-  lib_vers_style_t  library_version_style;
-  bool              display_compile_output;
-  bool              localheader;
-  bool              negate;
-  bool              printerrors;
-  bool              stage_target;
+  list_t              * alternates;
+  mkc_alternate_t     * curralt;
+  char                * currname;
+  char                * str [MKC_ATTR_MAX];
+  list_t              * pathlist;
+  list_t              * replacelist;
+  list_t              * sourcelist;
+  list_t              * objectlist;
+  list_t              * commandlist;
+  mkc_compiler_t      currcompiler;
+  mkc_compiler_id_t   compid;
+  int                 define_if_false;
+  int                 headertype;
+  lib_name_style_t    library_name_style;
+  lib_vers_style_t    library_version_style;
+  lib_internal_vers_t library_internal_version;
+  bool                display_compile_output;
+  bool                localheader;
+  bool                negate;
+  bool                printerrors;
+  bool                stage_target;
 } mkc_attribute_t;
 
 #if defined (__cplusplus) || defined (c_plusplus)

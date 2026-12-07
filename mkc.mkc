@@ -238,6 +238,23 @@ sanitize_flags 'sanitize';
 .task package {
   .print '-- create source package';
 
+  .task include_checks;
+  .task update_version_file;
+  .task package_files;
+}
+
+.task update_version_file {
+  # update the VERSION.txt file with the new build number and build date.
+  .set .local nbuild ${BUILD} + 1;
+  .command date '+%Y-%m-%d';
+  .set .local dt ${MKC_COMMAND_OUTPUT};
+  .command sed -e "s,BUILD=.*,BUILD=${nbuild},"
+      -e "s,BUILDDATE=.*,BUILDDATE=${dt},"
+      ${verfile} > ${verfiletmp};
+  .move ${verfiletmp} ${verfile};
+}
+
+.task package_files {
   .set .local rtag '';
   .if (${RELEASELEVEL} ne 'production') {
     .set rtag "-${RELEASELEVEL}";
@@ -247,15 +264,6 @@ sanitize_flags 'sanitize';
   .set .local verfile 'VERSION.txt';
   .set .local verfiletmp "${verfile}.n";
   .set .local tarnm "mkc-src-${suffix}.tar.gz";
-
-  # update the VERSION.txt file with the new build number and build date.
-  .set .local nbuild ${BUILD} + 1;
-  .command date '+%Y-%m-%d';
-  .set .local dt ${MKC_COMMAND_OUTPUT};
-  .command sed -e "s,BUILD=.*,BUILD=${nbuild},"
-      -e "s,BUILDDATE=.*,BUILDDATE=${dt},"
-      ${verfile} > ${verfiletmp};
-  .move ${verfiletmp} ${verfile};
 
   .rmdir ${pkgdest};
   .mkdir ${pkgdest};
@@ -280,4 +288,3 @@ sanitize_flags 'sanitize';
   .rmdir ${MKC_PATH_STAGE_SHARE};
   .copy 'share' ${MKC_PATH_STAGE};
 }
-

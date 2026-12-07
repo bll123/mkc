@@ -84,7 +84,6 @@ static char const * const svtypenames [] = {
   [SV_T_PATHS] = "paths",
   [SV_T_PROGRAM_PATHS] = "programpaths",
   [SV_T_SEARCH] = "search",
-  [SV_T_SPECIAL] = "special",
 };
 
 static void sv_set_comp_profile (scopedvar_t *sv, const char *name, mkc_compiler_t compiler);
