@@ -22,6 +22,7 @@
 #endif
 
 #include "ast.h"
+#include "astprocess.h"
 #include "const.h"
 #include "mkc_def.h"
 #include "dirop.h"

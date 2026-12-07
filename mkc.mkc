@@ -218,7 +218,7 @@ sanitize_flags 'sanitize';
 }
 
 .executable mkc {
-  .source ast.c asttoken.c chararr.c compile.c const.c
+  .source ast.c astprocess.c asttoken.c chararr.c compile.c const.c
       context.c dict.c dictdict.c dirmatch.c dirop.c envutil.c
       fileop.c list.c mkc_check.c mkc_compiler.c
       mkc_error.c mkc_grammar.c mkc_lex.c

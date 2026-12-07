@@ -64,7 +64,6 @@ MKC_NODISCARD astnode_t * ast_mk_attr_stmtblock (astmain_t *astmain, astnode_t *
 MKC_NODISCARD astnode_t * ast_mk_attr_val2 (astmain_t *astmain, astnode_t *valstr, astnode_t *value, astnode_token_t asttype, int32_t lineno, int colno);
 
 MKC_NODISCARD astmain_t * ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
-int32_t ast_start (astmain_t *);
 void ast_free (astmain_t *astmain);
 astnode_t * ast_get_main (astmain_t *astmain);
 char * ast_get_cache_name (astmain_t *astmain, astnode_t *nm);

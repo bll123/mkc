@@ -152,35 +152,19 @@ typedef struct astnode_t {
   bool                  delayed;
 } astnode_t;
 
-enum {
-  /* at this time, the delay stack can only hold */
-  /* one 'success' and one 'failure' */
-  MKC_DELAY_STACK_SZ = 2,
-};
-
+/* shared between ast.c and astprocess.c */
 typedef struct astmain_t {
   astnode_t         * mainnode;
   scopedvar_t       * sv;
   process_t         * process;
   context_t         * context;
   astnode_t         ** nodelist;
-  astnode_t         * delay_stack [MKC_DELAY_STACK_SZ];
   mkc_error_t       * mkcerr;
   mkc_log_t         * log;
   mkc_option_t      * mkcoptions;
-  list_t            * funclist;
-  value_t           value;
   int32_t           allocsz;
   int32_t           sz;
   int32_t           ccidx;
-  int32_t           nodecount;
-  int               rdepth;
-  int               depth;
-  int               maxrdepth;
-  int               delaystacksz;
-  int               infunc;
-  bool              stopprocess;
-  bool              successfail;
 } astmain_t;
 
 #if defined (__cplusplus) || defined (c_plusplus)

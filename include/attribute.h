@@ -15,6 +15,7 @@
 extern "C" {
 #endif
 
+/* attribute strings */
 typedef enum {
   MKC_ATTR_INPUT,
   MKC_ATTR_LIB_RUNPATH,
@@ -30,6 +31,19 @@ typedef enum {
   MKC_ATTR_MAX,
 } mkc_attr_type_t;
 
+typedef enum {
+  MKC_LIB_VERS_NONE,
+  MKC_LIB_VERS_FULL,
+  MKC_LIB_VERS_NO_MAJOR,
+} lib_vers_style_t;
+
+typedef enum {
+  /* libz.so.1.3.1 */
+  MKC_LIB_SFX_LEADING,
+  /* libz.1.3.1.dylib */
+  MKC_LIB_SFX_TRAILING,
+} lib_name_style_t;
+
 typedef struct mkc_attribute_t {
   list_t            * alternates;
   mkc_alternate_t   * curralt;
@@ -39,12 +53,13 @@ typedef struct mkc_attribute_t {
   list_t            * replacelist;
   list_t            * sourcelist;
   list_t            * objectlist;
-//  list_t            * librarylist;
   list_t            * commandlist;
   mkc_compiler_t    currcompiler;
   mkc_compiler_id_t compid;
   int               define_if_false;
   int               headertype;
+  lib_name_style_t  library_name_style;
+  lib_vers_style_t  library_version_style;
   bool              display_compile_output;
   bool              localheader;
   bool              negate;

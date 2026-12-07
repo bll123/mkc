@@ -52,6 +52,7 @@ MKCOBJECTS = \
 	mkc_lex.o \
 	ast.o \
 	parse.o \
+	astprocess.o \
 	mkc_grammar.o \
 	mkc_main.o
 
@@ -68,6 +69,7 @@ $(MKC_LOCAL): $(MKCOBJECTS)
 	$(QUIET)$(CC) -c $(CFLAGS) $<
 
 ast.o: ast.c
+astprocess.o: astprocess.c
 asttoken.o: asttoken.c
 chararr.o: chararr.c
 compile.o: compile.c
@@ -116,6 +118,14 @@ ast.o: include/ast-int.h include/context.h include/mkc_process.h
 ast.o: include/fileop.h include/mkc_check.h include/attribute.h
 ast.o: include/alternate.h include/compile.h include/os_process.h
 ast.o: include/strutil.h
+astprocess.o:  include/ast-int.h include/ast.h
+astprocess.o: include/asttoken.h include/mkc_error.h include/mkc_nodiscard.h
+astprocess.o: include/mkc_log.h  include/chararr.h
+astprocess.o: include/mkc_option.h include/mkc_def.h 
+astprocess.o:  include/var.h include/list.h
+astprocess.o: include/value.h include/dict.h include/scopedvar.h
+astprocess.o: include/mkc_compiler.h include/context.h include/mkc_process.h
+astprocess.o: include/astprocess.h
 asttoken.o: include/asttoken.h
 chararr.o:   include/chararr.h
 chararr.o: include/mkc_error.h include/mkc_nodiscard.h include/strutil.h
@@ -188,10 +198,12 @@ mkc_main.o: include/mkc_nodiscard.h include/mkc_log.h
 mkc_main.o: include/chararr.h include/mkc_option.h include/mkc_def.h
 mkc_main.o:  include/var.h include/list.h
 mkc_main.o: include/value.h include/dict.h include/scopedvar.h
-mkc_main.o: include/mkc_compiler.h include/const.h include/dirop.h
-mkc_main.o: include/envutil.h include/fileop.h include/parse.h
-mkc_main.o: include/parsefn.h include/mkc_util.h include/pathutil.h
-mkc_main.o: include/strutil.h include/tmppath.h include/tmutil.h
+mkc_main.o: include/mkc_compiler.h include/astprocess.h include/ast-int.h
+mkc_main.o: include/context.h include/mkc_process.h include/const.h
+mkc_main.o: include/dirop.h include/envutil.h include/fileop.h
+mkc_main.o: include/parse.h include/parsefn.h include/mkc_util.h
+mkc_main.o: include/pathutil.h include/strutil.h include/tmppath.h
+mkc_main.o: include/tmutil.h
 mkc_process.o: include/alternate.h include/list.h include/mkc_error.h
 mkc_process.o: include/mkc_nodiscard.h include/asttoken.h include/attribute.h
 mkc_process.o: include/mkc_compiler.h include/chararr.h include/compile.h
