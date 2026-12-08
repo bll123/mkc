@@ -22,6 +22,9 @@ chk900() {
   carg=$1
 
   cdisp=""
+  if [ "${carg}" = "--clean" ]; then
+    cdisp="(cached/clean)"
+  fi
   if [ "${carg}" = "" ]; then
     cdisp="(cached)"
   fi
@@ -77,7 +80,8 @@ for e in ${EXAMPLE_DIR}/*; do
   fi
 
   chk900 "--clean-cache"
-  chk900
+  chk900 "--clean"
+  chk900 ""
   cd ${cwd}
 done
 

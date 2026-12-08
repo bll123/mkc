@@ -28,7 +28,7 @@ int fileop_file_move (const char *fname, const char *nfn);
 int64_t fileop_tell (FILE *fh);
 int fileop_seek (FILE *fh, int64_t offset, int whence);
 int fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr);
-int fileop_link_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr);
+int fileop_link_copy (const char *path, const char *name, mkc_error_t *mkcerr);
 void fileop_display_path (char *path, size_t sz);
 void fileop_normalize_path (char *path, size_t sz);
 

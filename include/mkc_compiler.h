@@ -62,12 +62,19 @@ typedef enum {
   MKC_COMP_FLAG_MAX,
 } mkc_compiler_flag_t;
 
+typedef enum {
+  MKC_CF_ARG_NONE,
+  MKC_CF_ARG_APPEND,
+  MKC_CF_ARG_SEPARATE,
+} mkc_compflag_arg_t;
+
 const char * compiler_get_name (mkc_compiler_t comp);
 const char * compiler_get_suffix (mkc_compiler_t comp);
 const char * compiler_get_env_name (mkc_compiler_t comp);
 mkc_compiler_t compiler_get_id (const char *compiler);
 
 const char * compiler_get_flag (mkc_compiler_id_t compid, mkc_compiler_flag_t flag);
+mkc_compflag_arg_t compiler_get_flag_argtype (mkc_compiler_id_t compid, mkc_compiler_flag_t flag);
 size_t compiler_get_flag_len (mkc_compiler_id_t compid, mkc_compiler_flag_t flag);
 
 #if defined (__cplusplus) || defined (c_plusplus)

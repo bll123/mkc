@@ -186,20 +186,8 @@ sanitize_flags 'sanitize';
 
 .add_compile_flag '-Iinclude';
 .add_compile_flag '-I.';
-.add_compile_flag ${pcre_COMPFLAGS};
-
-# include file checks
-
-.task include_checks {
-  .check_include_compile {
-    .match '\.h$';
-  }
-  .check_include_dependencies {
-    .match '\.h$';
-  }
-  .check_include_guards {
-    .match '\.h$';
-  }
+.if (${_package_pcre}) {
+  .add_compile_flag ${pcre_COMPFLAGS};
 }
 
 # build
@@ -241,6 +229,18 @@ sanitize_flags 'sanitize';
   .task include_checks;
   .task update_version_file;
   .task package_files;
+}
+
+.task include_checks {
+  .check_include_compile {
+    .match '\.h$';
+  }
+  .check_include_dependencies {
+    .match '\.h$';
+  }
+  .check_include_guards {
+    .match '\.h$';
+  }
 }
 
 .task update_version_file {

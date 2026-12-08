@@ -430,15 +430,15 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
 /* admin permission, or have the machine in developer mode */
 /* shell links would be fine probably, but creating them is a hassle */
 int
-fileop_link_copy (const char *fname, const char *nfn,
+fileop_link_copy (const char *path, const char *name,
     mkc_error_t *mkcerr MKC_ATTR_UNUSED)
 {
   int       rc = -1;
 
 #if _function_symlink
-  rc = fileop_link_create (fname, nfn);
+  rc = fileop_link_create (path, name);
 #else
-  rc = fileop_file_copy (fname, nfn, mkcerr);
+  rc = fileop_file_copy (path, name, mkcerr);
 #endif
   return rc;
 }
@@ -481,11 +481,11 @@ fileop_normalize_path (char *path MKC_ATTR_UNUSED,
 #if _function_symlink
 
 int
-fileop_link_create (const char *target, const char *linkpath)
+fileop_link_create (const char *path, const char *name)
 {
   int rc;
 
-  rc = symlink (target, linkpath);
+  rc = symlink (name, path);
   return rc;
 }
 

@@ -39,35 +39,63 @@ static char const * const compenv [MKC_COMPILER_MAX] = {
 };
 
 typedef struct mkc_compflag_t {
-  const char  * name;
-  size_t      len;
+  const char            * name;
+  size_t                len;
+  mkc_compflag_arg_t    argtype;
 } mkc_compflag_t;
 
 static mkc_compflag_t compflags [MKC_COMP_FLAG_TYPE_MAX][MKC_COMP_FLAG_MAX] = {
   [MKC_COMP_FLAG_TYPE_DEFAULT] = {
-      [MKC_COMP_FLAG_COMPILE]             = { "-c",            2 },
-      [MKC_COMP_FLAG_DEPS]                = { "-M",            2 },
-      [MKC_COMP_FLAG_DEPS_USER]           = { "-MM",           3 },
-      [MKC_COMP_FLAG_INCLUDE]             = { "-I",            2 },
-      [MKC_COMP_FLAG_LIB]                 = { "-l",            2 },
-      [MKC_COMP_FLAG_LIB_DYNAMIC]         = { "-rdynamic",     9 },
-      [MKC_COMP_FLAG_LIB_SRCH_PATH]       = { "-L",            2 },
-      [MKC_COMP_FLAG_LIB_RUNPATH]         = { "-Wl,-rpath,",  11 },
-      [MKC_COMP_FLAG_LIB_SHARED]          = { "-shared",       7 },
-      [MKC_COMP_FLAG_LIB_SONAME]          = { "-Wl,-soname,", 12 },
-      [MKC_COMP_FLAG_LIB_STATIC]          = { "",              0 },
-      [MKC_COMP_FLAG_LIB_VERSION]         = { "-current_version", 16 },
-      [MKC_COMP_FLAG_LIB_VERSION_COMPAT]  = { "-compatibility_version", 22 },
-      [MKC_COMP_FLAG_LINKPREFIX]          = { "-Wl,",          4 },
-      [MKC_COMP_FLAG_OUTPUT]              = { "-o",            2 },
-      [MKC_COMP_FLAG_PIC]                 = { "-fPIC",         5 },
-      [MKC_COMP_FLAG_PREPROCESS]          = { "-E",            2 },
-      [MKC_COMP_FLAG_WARN_ERROR]          = { "-Werror",       7 },
-      [MKC_COMP_FLAG_WARN_PREFIX]         = { "-W",            2 },
-      [MKC_COMP_FLAG_WARN_NEGATE]         = { "-Wno-",         5 },
-      [MKC_COMP_FLAG_WARN_NO_DEPRECATE]   = { "-Wno-deprecated", 15 },
+      [MKC_COMP_FLAG_COMPILE]             =
+          { "-c", 0, MKC_CF_ARG_SEPARATE },
+      [MKC_COMP_FLAG_DEPS]                =
+          { "-M", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_DEPS_USER]           =
+          { "-MM", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_INCLUDE]             =
+          { "-I", 0, MKC_CF_ARG_APPEND },
+      [MKC_COMP_FLAG_LIB]                 =
+          { "-l", 0, MKC_CF_ARG_APPEND },
+      [MKC_COMP_FLAG_LIB_DYNAMIC]         =
+          { "-rdynamic", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_LIB_SRCH_PATH]       =
+          { "-L", 0, MKC_CF_ARG_APPEND },
+      [MKC_COMP_FLAG_LIB_RUNPATH]         =
+          { "-Wl,-rpath,", 0, MKC_CF_ARG_APPEND },
+      [MKC_COMP_FLAG_LIB_SHARED]          =
+          { "-shared", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_LIB_SONAME]          =
+          { "-Wl,-soname,", 0, MKC_CF_ARG_APPEND },
+      [MKC_COMP_FLAG_LIB_STATIC]          =
+          { "", 0, MKC_CF_ARG_NONE },
+      /* surprisingly, these work fine as '-current_version1.0.0' */
+      /* in the future, may need an indicator to add a second argument */
+      [MKC_COMP_FLAG_LIB_VERSION]         =
+          { "-current_version", 0, MKC_CF_ARG_SEPARATE },
+      [MKC_COMP_FLAG_LIB_VERSION_COMPAT]  =
+          { "-compatibility_version", 0, MKC_CF_ARG_SEPARATE },
+      [MKC_COMP_FLAG_LINKPREFIX]          =
+          { "-Wl,", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_OUTPUT]              =
+          { "-o", 0, MKC_CF_ARG_SEPARATE },
+      [MKC_COMP_FLAG_PIC]                 =
+          { "-fPIC", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_PREPROCESS]          =
+          { "-E", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_WARN_ERROR]          =
+          { "-Werror", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_WARN_PREFIX]         =
+          { "-W", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_WARN_NEGATE]         =
+          { "-Wno-", 0, MKC_CF_ARG_NONE },
+      [MKC_COMP_FLAG_WARN_NO_DEPRECATE]   =
+          { "-Wno-deprecated", 0, MKC_CF_ARG_NONE },
       },
 };
+
+static bool mkccompilerinitialized = false;
+
+static void compiler_initialize (void);
 
 const char *
 compiler_get_name (mkc_compiler_t comp)
@@ -142,6 +170,7 @@ compiler_get_flag (mkc_compiler_id_t compid, mkc_compiler_flag_t flag)
   mkc_compiler_flag_type_t  flagtype = MKC_COMP_FLAG_TYPE_DEFAULT;
   const char                * flagstr;
 
+  compiler_initialize ();
   switch (compid) {
     default: {
       flagtype = MKC_COMP_FLAG_TYPE_DEFAULT;
@@ -159,6 +188,7 @@ compiler_get_flag_len (mkc_compiler_id_t compid, mkc_compiler_flag_t flag)
   mkc_compiler_flag_type_t  flagtype = MKC_COMP_FLAG_TYPE_DEFAULT;
   size_t                    len;
 
+  compiler_initialize ();
   switch (compid) {
     default: {
       flagtype = MKC_COMP_FLAG_TYPE_DEFAULT;
@@ -170,3 +200,40 @@ compiler_get_flag_len (mkc_compiler_id_t compid, mkc_compiler_flag_t flag)
   return len;
 }
 
+mkc_compflag_arg_t
+compiler_get_flag_argtype (mkc_compiler_id_t compid, mkc_compiler_flag_t flag)
+{
+  mkc_compiler_flag_type_t  flagtype = MKC_COMP_FLAG_TYPE_DEFAULT;
+  mkc_compflag_arg_t        argtype;
+
+  compiler_initialize ();
+  switch (compid) {
+    default: {
+      flagtype = MKC_COMP_FLAG_TYPE_DEFAULT;
+      break;
+    }
+  }
+
+  argtype = compflags [flagtype][flag].argtype;
+  return argtype;
+}
+
+/* internal routines */
+
+static void
+compiler_initialize (void)
+{
+  if (mkccompilerinitialized) {
+    return;
+  }
+
+  for (mkc_compiler_flag_type_t i = 0; i < MKC_COMP_FLAG_TYPE_MAX; ++i) {
+    for (mkc_compiler_flag_t j = 0; j < MKC_COMP_FLAG_MAX; ++j) {
+      if (compflags [i][j].name != NULL) {
+        compflags [i][j].len = strlen (compflags [i][j].name);
+      }
+    }
+  }
+
+  mkccompilerinitialized = true;
+}

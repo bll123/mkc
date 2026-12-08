@@ -5,4 +5,4 @@
 .set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
 
 # copy multiple to another file
-.copy process.c ast.c ${tf};
+.copy mkc_process.c ast.c ${tf};

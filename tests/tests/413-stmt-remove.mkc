@@ -5,7 +5,7 @@
 .set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
 
 # copy to another file
-.copy process.c ${tf};
+.copy mkc_process.c ${tf};
 .if (file_exists (${tf})) {
   .print 'ok a';
 } .else {

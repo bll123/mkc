@@ -69,6 +69,7 @@ static int64_t target_get_timestamp (target_t *target, const char *filepath);
 static void target_update_timestamp (target_t *target, const char *filepath);
 static void target_process_shared_lib_flags (target_t *target, char *libpath);
 static void target_set_type (target_t *target, sv_type_t svtype, const char *tgtname, tgt_type_t tgttype);
+static void target_create_links (target_t *target, const char *builditem);
 
 MKC_NODISCARD
 target_t *
@@ -923,7 +924,7 @@ target_build (target_t *target, list_t *blist)
     }
 
     /* the compile interface is used for a static library also */
-    /* as it has the logic needed */
+    /* as it has the required logic */
     if (tgttype == TGT_T_USER_EXEC ||
         tgttype == TGT_T_USER_LIBRARY_SHARED ||
         tgttype == TGT_T_USER_LIBRARY_STATIC ||
@@ -957,6 +958,9 @@ target_build (target_t *target, list_t *blist)
       }
 
       target_update_timestamp (target, builditem);
+      if (tgttype == TGT_T_USER_LIBRARY_SHARED) {
+        target_create_links (target, builditem);
+      }
     }
   }
 
@@ -1356,3 +1360,48 @@ target_set_type (target_t *target, sv_type_t svtype,
   }
 }
 
+static void
+target_create_links (target_t *target, const char *builditem)
+{
+  value_t   * tvalue;
+  char      * tname;
+  char      * tpath;
+
+
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
+      builditem, MKC_C_BVAR_LIB_NAME_VERSION);
+  if (tvalue == NULL) {
+    return;
+  }
+
+  tname = tmppath_get (target->tmppath);
+  tpath = tmppath_get (target->tmppath);
+  sv_value_get_str (target->sv, tvalue, tname, MKC_PATH_MAX);
+
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
+      builditem, MKC_C_BVAR_LIB_PATH_BASE);
+  if (tvalue == NULL) {
+    tmppath_release (target->tmppath, tname);
+    tmppath_release (target->tmppath, tpath);
+    return;
+  }
+  sv_value_get_str (target->sv, tvalue, tpath, MKC_PATH_MAX);
+
+  fileop_link_copy (tpath, tname, target->mkcerr);
+  if (mkc_error_chk_err (target->mkcerr)) {
+    tmppath_release (target->tmppath, tname);
+    tmppath_release (target->tmppath, tpath);
+    return;
+  }
+
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
+      builditem, MKC_C_BVAR_LIB_PATH_MAJOR);
+  if (tvalue != NULL) {
+    sv_value_get_str (target->sv, tvalue, tpath, MKC_PATH_MAX);
+
+    fileop_link_copy (tpath, tname, target->mkcerr);
+  }
+
+  tmppath_release (target->tmppath, tname);
+  tmppath_release (target->tmppath, tpath);
+}

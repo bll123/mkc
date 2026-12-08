@@ -4,5 +4,5 @@
 
 .set tf "${MKC_PATH_MKCFILES}/mkctest-tmpfile.txt";
 
-.copy process.c ${tf};
+.copy mkc_process.c ${tf};
 .rmdir ${tf};

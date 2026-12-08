@@ -26,7 +26,7 @@ As of pre-alpha version 0.9, mkc can create a configuration file and
 do basic builds and create basic libraries.
 
 version 0.9 has been tested on Windows 10/MSys2, FreeBSD 14.3,
-Debian 13, MacOS Sequoia (intel), MacOS Golden Gate (m1).
+Debian 13, MacOS Sequoia (intel), MacOS Tahoe (m1).
 
 (See also: [wiki: Status](https://sourceforge.net/p/mkconf/wiki/Status/)).
 

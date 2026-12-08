@@ -245,6 +245,7 @@ static void process_library_dependency (process_t *process, const char *tgtpath,
 static void process_clean_build_data (process_t *process);
 static void process_object_source_dependency (process_t *process, const char *objpath, const char *srcpath, list_t *compflags);
 static void process_object_name_from_source (process_t *process, const char *srcpath, char *objnm, size_t objsz);
+static void process_append_flag (process_t *process, const char *vname, const char *tag, mkc_compiler_flag_t compflag, const char *arg);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -2040,24 +2041,34 @@ process_stmt_library (process_t *process, value_t *valnm)
 
   if (process->attr.library_name_style == MKC_LIB_SFX_LEADING) {
     /* avoid gcc format-truncation warnings */
-    if (snprintf (libnm, sizeof (libnm), "%s%s.%s", nm, libext, libvers) < 0) {
-      abort ();
-    }
-    if (*libvers) {
+    if (*libvers &&
+        process->attr.library_version_style != MKC_LIB_VERS_NONE) {
+      if (snprintf (libnm, sizeof (libnm), "%s%s.%s", nm, libext, libvers) < 0) {
+        abort ();
+      }
       if (snprintf (libmajornm, sizeof (libmajornm), "%s%s.%s",
           nm, libext, libmajorvers) < 0) {
+        abort ();
+      }
+    } else {
+      if (snprintf (libnm, sizeof (libnm), "%s%s", nm, libext) < 0) {
         abort ();
       }
     }
   }
   if (process->attr.library_name_style == MKC_LIB_SFX_TRAILING) {
     /* avoid gcc format-truncation warnings */
-    if (snprintf (libnm, sizeof (libnm), "%s.%s%s", nm, libvers, libext) < 0) {
-      abort ();
-    }
-    if (*libvers) {
+    if (*libvers &&
+        process->attr.library_version_style != MKC_LIB_VERS_NONE) {
+      if (snprintf (libnm, sizeof (libnm), "%s.%s%s", nm, libvers, libext) < 0) {
+        abort ();
+      }
       if (snprintf (libmajornm, sizeof (libmajornm), "%s.%s%s",
           nm, libmajorvers, libext) < 0) {
+        abort ();
+      }
+    } else {
+      if (snprintf (libnm, sizeof (libnm), "%s%s", nm, libext) < 0) {
         abort ();
       }
     }
@@ -2115,52 +2126,41 @@ process_stmt_library (process_t *process, value_t *valnm)
   sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_SRCH,
       tbuff, MKC_VCTXT_BUILD);
 
-  if (*libvers) {
+  if (*libvers &&
+      process->attr.library_version_style != MKC_LIB_VERS_NONE) {
     char        temp [MKC_VNAME_MAX];
-    const char  * linkflag;
     char        * tpath;
 
     tpath = tmppath_get (process->tmppath);
-    *tpath = '\0';
+    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
+        MKC_C_BVAR_LIB_NAME_VERSION, libnm, MKC_VCTXT_BUILD);
     path_build (MKC_PATH_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
         libmajornm, process->mkcerr);
-    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_MAJOR,
-        tpath, MKC_VCTXT_BUILD);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
+        MKC_C_BVAR_LIB_PATH_MAJOR, tpath, MKC_VCTXT_BUILD);
     snprintf (temp, sizeof (temp), "%s%s", nm, libext);
     path_build (MKC_PATH_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
         temp, process->mkcerr);
-    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_BASE,
-        tpath, MKC_VCTXT_BUILD);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
+        MKC_C_BVAR_LIB_PATH_BASE, tpath, MKC_VCTXT_BUILD);
     tmppath_release (process->tmppath, tpath);
 
     if (process->attr.library_internal_version == MKC_LIB_INT_VERS_SONAME) {
-      linkflag =
-          compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_SONAME);
       /* avoid gcc format-truncation warnings */
       if (snprintf (temp, sizeof (temp), "%s%s.%s", nm, libext, libmajorvers) < 0) {
         abort ();
       }
-      snprintf (tbuff, MKC_PATH_MAX, "%s%s", linkflag, temp);
-fprintf (stderr, "p: add: %s\n", tbuff);
-      sv_append_str_list (process->sv, SV_T_BUILD_DATA, libpath,
-          MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
+      process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
+          MKC_COMP_FLAG_LIB_SONAME, temp);
     }
     if (process->attr.library_internal_version == MKC_LIB_INT_VERS_VERSION) {
-      linkflag = compiler_get_flag (process->attr.compid,
-          MKC_COMP_FLAG_LIB_VERSION);
-      snprintf (tbuff, MKC_PATH_MAX, "%s%s", linkflag, libvers);
-      sv_append_str_list (process->sv, SV_T_BUILD_DATA, libpath,
-          MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
-fprintf (stderr, "p: add: %s\n", tbuff);
-      linkflag = compiler_get_flag (process->attr.compid,
-          MKC_COMP_FLAG_LIB_VERSION_COMPAT);
+      process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
+          MKC_COMP_FLAG_LIB_VERSION, libvers);
       if (snprintf (temp, sizeof (temp), "%s.0.0", libmajorvers) < 0) {
         abort ();
       }
-      snprintf (tbuff, MKC_PATH_MAX, "%s%s", linkflag, temp);
-      sv_append_str_list (process->sv, SV_T_BUILD_DATA, libpath,
-          MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
-fprintf (stderr, "p: add: %s\n", tbuff);
+      process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
+          MKC_COMP_FLAG_LIB_VERSION_COMPAT, temp);
     }
   }
 
@@ -2789,7 +2789,7 @@ process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
   bool        isdir = false;
   char        * p;
 
-// ### this is currently broken and needs to be re-worked.
+// ### this is completely broken and needs to be re-worked.
   target = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
 
@@ -2825,7 +2825,7 @@ process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
     p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
   }
 
-  fileop_link_copy (from, ntarget, process->mkcerr);
+//  fileop_link_copy (from, ntarget, from, process->mkcerr);
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, target);
@@ -2899,7 +2899,6 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   if (! context_check (process->context, ctxt)) {
-fprintf (stderr, "p: attr: %s fail context chk\n", typenames [asttype]);
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -5066,9 +5065,9 @@ process_set_runpath (process_t *process, const char *tgtpath)
     }
     if (strcmp (runpathtype, "origin") == 0 ||
         strcmp (runpathtype, "executable") == 0) {
-      /* assuming macos @executable and linux $ORIGIN work the same */
+      /* assuming macos @executable_path and linux $ORIGIN work the same */
       if (process->ismacos) {
-        p = stpecpy (runpath, runpath + MKC_PATH_MAX, "@executable");
+        p = stpecpy (runpath, runpath + MKC_PATH_MAX, "@executable_path");
       } else {
         p = stpecpy (runpath, runpath + MKC_PATH_MAX, "${ORIGIN}");
       }
@@ -5288,6 +5287,37 @@ process_object_name_from_source (process_t *process,
   stpecpy (p, objnm + objsz, process->ext_object);
 }
 
+static void
+process_append_flag (process_t *process,
+    const char *vname, const char *tag,
+    mkc_compiler_flag_t compflag, const char *arg)
+{
+  const char            * flag;
+  mkc_compflag_arg_t    argtype;
+
+  flag = compiler_get_flag (process->attr.compid, compflag);
+  argtype = compiler_get_flag_argtype (process->attr.compid, compflag);
+  if (argtype == MKC_CF_ARG_NONE) {
+    sv_append_str_list (process->sv, SV_T_BUILD_DATA, vname,
+        tag, flag, MKC_VCTXT_BUILD);
+  }
+  if (argtype == MKC_CF_ARG_APPEND) {
+    char    * tbuff;
+
+    tbuff = tmppath_get (process->tmppath);
+    snprintf (tbuff, MKC_PATH_MAX, "%s%s", flag, arg);
+    sv_append_str_list (process->sv, SV_T_BUILD_DATA, vname,
+        tag, tbuff, MKC_VCTXT_BUILD);
+    tmppath_release (process->tmppath, tbuff);
+  }
+  if (argtype == MKC_CF_ARG_SEPARATE) {
+    sv_append_str_list (process->sv, SV_T_BUILD_DATA, vname,
+        tag, flag, MKC_VCTXT_BUILD);
+    sv_append_str_list (process->sv, SV_T_BUILD_DATA, vname,
+        tag, arg, MKC_VCTXT_BUILD);
+  }
+}
+
 /* debug processing */
 
 static void
@@ -5465,3 +5495,4 @@ process_dbg_print_info (process_t *process MKC_ATTR_UNUSED)
   fprintf (stdout, "  int %zd\n", sizeof (int));
   fprintf (stdout, "  time_t %zd\n", sizeof (time_t));
 }
+
