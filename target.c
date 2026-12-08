@@ -851,6 +851,7 @@ target_build (target_t *target, list_t *blist)
           target, builditem, SV_T_BUILD_DATA) == TARGET_CURRENT) {
         mkc_log (target->log, MKC_LOG_GENERAL, "== current: %s\n", builditem);
         mkc_message (MKC_V_INFO, "-- current: %s\n", builditem);
+        compile_reset (target->compile);
         continue;
       }
 

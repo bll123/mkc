@@ -1393,8 +1393,8 @@ process_stmt_autobuild (process_t *process)
 
   target_build (process->target, blist);
 
-  list_free (blist);
   process_attr_clear (process);
+  list_free (blist);
   value_free (&retvalue);
   tmppath_release (process->tmppath, tbuff);
   tmppath_release (process->tmppath, vname);

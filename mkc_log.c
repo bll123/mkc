@@ -307,8 +307,7 @@ mkc_log_flush (mkc_log_t *log)
 void
 mkc_log_chararr (mkc_log_t *log, const char *tag, chararr_t *carr)
 {
-  int           count;
-  int           csz;
+  int32_t       csz;
   const char    **targv;
   char          tstamp [40];
 
@@ -317,7 +316,6 @@ mkc_log_chararr (mkc_log_t *log, const char *tag, chararr_t *carr)
   }
 
   targv = chararr_get_arr (carr);
-  count = 0;
   mstimestamp (tstamp, sizeof (tstamp));
   fprintf (log->fh, "%s %s ", tstamp, tag);
   if (targv == NULL) {
@@ -325,18 +323,11 @@ mkc_log_chararr (mkc_log_t *log, const char *tag, chararr_t *carr)
     return;
   }
 
-  while (targv [count] != NULL) {
-    fprintf (log->fh, "%s ", targv [count]);
-    ++count;
+  csz = chararr_size (carr);
+  for (int32_t i = 0; i < csz; ++i) {
+    fprintf (log->fh, "%s ", targv [i]);
   }
   fprintf (log->fh, "\n");
-  if (count == 0) {
-    fprintf (log->fh, "invalid count %d\n", count);
-  }
-  csz = chararr_size (carr);
-  if (count + 1 != csz) {
-    fprintf (log->fh, "mismatch count %d %d\n", count + 1, csz);
-  }
   mkc_log_flush (log);
 }
 

@@ -244,6 +244,9 @@ sanitize_flags 'sanitize';
 }
 
 .task update_version_file {
+  .set .local verfile 'VERSION.txt';
+  .set .local verfiletmp "${verfile}.n";
+
   # update the VERSION.txt file with the new build number and build date.
   .set .local nbuild ${BUILD} + 1;
   .command date '+%Y-%m-%d';
@@ -261,8 +264,6 @@ sanitize_flags 'sanitize';
   }
   .set .local suffix "${VERSION}${rtag}";
   .set .local pkgdest "mkc-${suffix}";
-  .set .local verfile 'VERSION.txt';
-  .set .local verfiletmp "${verfile}.n";
   .set .local tarnm "mkc-src-${suffix}.tar.gz";
 
   .rmdir ${pkgdest};

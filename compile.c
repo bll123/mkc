@@ -547,6 +547,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
         compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_COMPILE));
     chararr_append (compile->targv,
         compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
+
     if (compile->output == NULL) {
       char    * fbuff;
 
@@ -563,6 +564,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
         /* rename the object file so that windows will not get a file-in-use */
         fileop_file_delete (fbuff);
         fileop_file_move (outfile, fbuff);
+        fileop_file_delete (fbuff);
       }
       tmppath_release (compile->tmppath, fbuff);
     } else {

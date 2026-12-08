@@ -145,7 +145,11 @@ chararr_get_arr (chararr_t *carr)
 void
 chararr_dump (chararr_t *carr, const char *tag)  /* DEBUG */
 {
-  fprintf (stderr, "=== carr: %s\n", tag);
+  if (carr == NULL || tag == NULL) {
+    return;
+  }
+
+  fprintf (stderr, "=== carr: %s %" PRId32 "\n", tag, carr->sz);
   for (int i = 0; i < carr->sz; ++i) {
     fprintf (stderr, "   %s\n", carr->targv [i]);
   }
