@@ -120,6 +120,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 "is_file"       { return T_OP_IS_FILE; }
 "is_folder"     { return T_OP_IS_DIRECTORY; }
 "is_list"       { return T_OP_IS_LIST; }
+"is_newer"      { return T_OP_IS_NEWER; }
 "{"             { return T_LEFT_BRACE; }
 "}"             { return T_RIGHT_BRACE; }
 "["             { return T_LEFT_BRACKET; }
@@ -164,7 +165,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".copy"                       { return T_STMT_COPY; }
 ".copy_match"                 { return T_STMT_COPY_MATCH; }
-".create_file"                { return T_STMT_CREATE_FILE; }
+".build_file"                { return T_STMT_BUILD_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".include"                    { return T_STMT_INCLUDE; }
 ".library"                    { return T_STMT_LIBRARY; }

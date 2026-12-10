@@ -7,12 +7,15 @@
 **0.11 2026-12---**
 
 * Bug Fixes:
+    * Build errors will stop the build process.
     * Fix paths to system share.
     * Fix .create_file (introduced in 0.9).
-    * Build errors will stop the build process.
 * Changes:
     * Add 'is_folder' as a synonym to 'is_directory'.
     * Rename 'file_exists' to 'is_file'.
+    * Rename '.create_file' to '.build_file'.
+* New Features:
+    * 'is_newer'
 
 -->
 

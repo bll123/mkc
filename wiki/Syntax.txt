@@ -26,6 +26,7 @@ values, and therefore do not have a leading period (.).
   * Statements
       * [.auto_build](StmtBuild)
       * [.build](StmtBuild)
+      * [.build_file](StmtBuildFile)
       * [.configuration_file](StmtConfigure)
       * [.check_include_compile](StmtCheckIncCompile)
       * [.check_include_dependencies](StmtCheckIncDeps)
@@ -33,7 +34,6 @@ values, and therefore do not have a leading period (.).
       * [.command](StmtCommand)
       * [.copy](StmtCopy)
       * [.copy_match](StmtCopyMatch)
-      * [.create_file](StmtCreateFile)
       * [Directives](StmtDirective)
         .mkcdebug
       * [Directory Operations](StmtDirectoryOps)

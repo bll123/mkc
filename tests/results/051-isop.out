@@ -20,3 +20,7 @@
   ok dir b
   ok dir c
   ok dir d
+  ok newer a
+  ok newer b
+  ok newer c
+  ok newer d

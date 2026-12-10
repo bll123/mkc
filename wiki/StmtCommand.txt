@@ -8,7 +8,7 @@
 The __.command__ statement may be used anywhere.
 
 The __.command__ attribute is used with a
-[.create_file](StmtCreateFile) statement.
+[.build_file](StmtBuildFile) statement.
 
 The tokens in _command-line_ do not need to be quoted.
 

@@ -122,3 +122,24 @@
 } .else {
   .print '  ok dir d';
 }
+
+.if (is_newer ('mkc_process.c' 'mkc_process.c')) {
+  .print '  fail newer a';
+} .else {
+  .print '  ok newer a';
+}
+.if (is_newer ('mkc_process.c' 'share')) {
+  .print '  ok newer b';
+} .else {
+  .print '  fail newer b';
+}
+.if (is_newer ('unknown' 'mkc_process.c')) {
+  .print '  fail newer c';
+} .else {
+  .print '  ok newer c';
+}
+.if (is_newer ('share' 'unknown')) {
+  .print '  ok newer d';
+} .else {
+  .print '  fail newer d';
+}

@@ -194,31 +194,27 @@ sanitize_flags 'sanitize';
 
 # build
 
-# The share/mkc/include files are used during initial setup.
+# The share/include files are used during initial setup.
 # These are not end-user include files.
 # This task is only done during development.
-# To that end, check and see if ./share/ exists.
+# To that end, check and see if the share/ directory exists.
 
 .if (is_directory ('share')) {
   .set .local mkcshrinc 'share/include';
 
-  .create_file "${mkcshrinc}/mkc_def.h" {
-    .source include/mkc_def.h;
-    .copy include/mkc_def.h ${mkcshrinc};
-  }
-
-  .create_file "${mkcshrinc}/mkc_compiler.h" {
-    .source include/mkc_compiler.h;
-    .copy include/mkc_compiler.h ${mkcshrinc};
+  .foreach fn .in [ 'mkc_def.h' 'mkc_compiler.h' ] {
+    .if (is_newer ("include/${fn}" "${mkcshrinc}/${fn}")) {
+      .copy "include/${fn}" ${mkcshrinc};
+    }
   }
 }
 
-.create_file mkc_lex.c mkc_lex.h {
+.build_file mkc_lex.c mkc_lex.h {
   .source mkc_lex.l;
   .command flex --header-file=mkc_lex.h -o mkc_lex.c mkc_lex.l;
 }
 
-.create_file mkc_grammar.c mkc_grammar.h {
+.build_file mkc_grammar.c mkc_grammar.h {
   .source mkc_grammar.y;
   .command bison -o mkc_grammar.c --defines=mkc_grammar.h mkc_grammar.y;
   .command sed -e 's,yynerrs = 0;,yynerrs YY_ATTRIBUTE_UNUSED = 0;,'

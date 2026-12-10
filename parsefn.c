@@ -103,6 +103,9 @@ parsefn_get (parsefn_t *parsefn)
   if (parsefn == NULL) {
     return NULL;
   }
+  if (parsefn->pfsize == 0) {
+    return NULL;
+  }
 
   pf = &parsefn->parsefile [parsefn->pfsize - 1];
   return pf->filename;

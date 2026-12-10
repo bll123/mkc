@@ -133,7 +133,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       "%*sast-proc: %s\n", astproc->depth * 2, " ", typenames [astnode->asttype]);
 
   if (astnode->asttype == MKC_T_STMT_COMMAND) {
-    if (context_check (astmain->context, MKC_CONTEXT_CREATE_FILE)) {
+    if (context_check (astmain->context, MKC_CONTEXT_BUILD_FILE)) {
       astnode->asttype = MKC_T_ATTR_COMMAND;
     }
   }
@@ -328,17 +328,17 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
-    case MKC_T_STMT_CREATE_FILE: {
+    case MKC_T_STMT_BUILD_FILE: {
       value_t   * value;
 
       if (astnode->stmt_val_stmtblock.stmtblock != NULL) {
-        context_push (astmain->context, MKC_CONTEXT_CREATE_FILE, astmain->mkcerr);
+        context_push (astmain->context, MKC_CONTEXT_BUILD_FILE, astmain->mkcerr);
         ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
             ifcond, stmtcontrol, funcret, depth + 1);
         context_pop (astmain->context);
       }
       value = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_create_file (astmain->process, value);
+      process_stmt_build_file (astmain->process, value);
       break;
     }
 
@@ -1175,6 +1175,21 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       ast_process (astmain, astproc, astnode->unary_op.vala,
           ifcond, stmtcontrol, funcret, depth);
       astproc->value.ival = process_other_op (astmain->process, astnode->asttype, &astproc->value);
+      astproc->value.vtype = MKC_VT_INTEGER;
+      break;
+    }
+
+    case MKC_T_OP_IS_NEWER: {
+      value_t   patha, pathb;
+
+      ast_process (astmain, astproc, astnode->op.vala,
+          ifcond, stmtcontrol, funcret, depth);
+      memcpy (&patha, &astproc->value, sizeof (value_t));
+      ast_process (astmain, astproc, astnode->op.valb,
+          ifcond, stmtcontrol, funcret, depth);
+      memcpy (&pathb, &astproc->value, sizeof (value_t));
+      astproc->value.ival = process_binary_op (astmain->process,
+          astnode->asttype, &patha, &pathb);
       astproc->value.vtype = MKC_VT_INTEGER;
       break;
     }

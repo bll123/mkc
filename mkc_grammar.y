@@ -78,6 +78,7 @@
 %token T_OP_IS_DIRECTORY      "is_directory"
 %token T_OP_IS_FILE           "is_file"
 %token T_OP_IS_LIST           "is_list"
+%token T_OP_IS_NEWER          "is_newer"
 %token T_OP_MINUS             "-"
 %token T_OP_MODULO            "%"
 %token T_OP_MULTIPLY          "*"
@@ -145,7 +146,7 @@
 %token T_STMT_CONFIGURE       ".configuration_file"
 %token T_STMT_COPY            ".copy"
 %token T_STMT_COPY_MATCH      ".copy_match"
-%token T_STMT_CREATE_FILE     ".create_file"
+%token T_STMT_BUILD_FILE     ".build_file"
 %token T_STMT_DEBUG           ".mkcdebug"
 %token T_STMT_EXECUTABLE      ".executable"
 %token T_STMT_INCLUDE         ".include"
@@ -253,7 +254,7 @@
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_copy_match
-%type <astnode> stmt_create_file stmt_executable
+%type <astnode> stmt_build_file stmt_executable
 %type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_move stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
 %type <astnode> stmt_set stmt_symlink stmt_task
@@ -283,7 +284,7 @@
 %left T_OP_MULTIPLY T_OP_DIVIDE T_OP_MODULO
 %precedence UNARY
 %nonassoc T_OP_IS_FILE T_OP_IS_DEFINED T_OP_IS_DICTIONARY
-%nonassoc T_OP_IS_DIRECTORY T_OP_IS_LIST
+%nonassoc T_OP_IS_DIRECTORY T_OP_IS_LIST T_OP_IS_NEWER
 
 %%
 mkc:
@@ -371,7 +372,7 @@ stmt[v]:
     {
       $v = $a;
     }
-  | stmt_create_file[a]
+  | stmt_build_file[a]
     {
       $v = $a;
     }
@@ -847,10 +848,10 @@ stmt_copy_match[v]:
     }
   ;
 
-stmt_create_file[v]:
-    T_STMT_CREATE_FILE pathlist[l] stmtblock[b]
+stmt_build_file[v]:
+    T_STMT_BUILD_FILE pathlist[l] stmtblock[b]
     {
-      $v = ast_mk_stmt_val_stmtblock (ast, $l, $b, MKC_T_STMT_CREATE_FILE,
+      $v = ast_mk_stmt_val_stmtblock (ast, $l, $b, MKC_T_STMT_BUILD_FILE,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1522,6 +1523,11 @@ expr[v]:
   | T_OP_IS_LIST T_LEFT_PAREN varname[a] T_RIGHT_PAREN
     {
       $v = ast_mk_unary_op (ast, $a, MKC_T_OP_IS_LIST,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | T_OP_IS_NEWER T_LEFT_PAREN pathname[a] pathname[b] T_RIGHT_PAREN
+    {
+      $v = ast_mk_op (ast, $a, MKC_T_OP_IS_NEWER, $b,
           yylloc.first_line, yylloc.first_column);
     }
   ;

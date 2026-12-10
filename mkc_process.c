@@ -760,6 +760,58 @@ process_other_op (process_t *process, astnode_token_t asttype,
   return result;
 }
 
+int32_t
+process_binary_op (process_t *process, astnode_token_t asttype,
+    value_t *vala, value_t *valb)
+{
+  int32_t     result = 0;
+  char        *buffa = NULL;
+  char        *buffb = NULL;
+  int         iasttype = asttype;
+
+  if (process == NULL) {
+    return 0;
+  }
+
+  if (! value_is_string_type (vala)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_MISMATCHED_ARGUMENT_TYPE, 0, NULL);
+    return 0;
+  }
+  if (! value_is_string_type (valb)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_MISMATCHED_ARGUMENT_TYPE, 0, NULL);
+    return 0;
+  }
+
+  buffa = tmppath_get (process->tmppath);
+  *buffa = '\0';
+  buffb = tmppath_get (process->tmppath);
+  *buffb = '\0';
+
+  switch (iasttype) {
+    case MKC_T_OP_IS_NEWER: {
+      int64_t     tma;
+      int64_t     tmb;
+
+
+      sv_value_get_str (process->sv, vala, buffa, MKC_PATH_MAX);
+      sv_value_get_str (process->sv, valb, buffb, MKC_PATH_MAX);
+      tma = fileop_modtime (buffa);
+      tmb = fileop_modtime (buffb);
+      result = tma > tmb;
+      break;
+    }
+    default: {
+      result = 0;
+      mkc_error_set (process->mkcerr, MKC_ERR_INVALID_OP, 0, NULL);
+      break;
+    }
+  }
+
+  tmppath_release (process->tmppath, buffa);
+  tmppath_release (process->tmppath, buffb);
+  return result;
+}
+
 void
 process_include (process_t *process,
     value_t *valpath, value_t *valfn,
@@ -1685,7 +1737,7 @@ process_stmt_copy_match (process_t *process,
 }
 
 void
-process_stmt_create_file (process_t *process, value_t *value)
+process_stmt_build_file (process_t *process, value_t *value)
 {
   list_t    * flist;
   listidx_t fiteridx;
@@ -2799,6 +2851,12 @@ process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
     tmppath_release (process->tmppath, from);
     return;
   }
+  if (! fileop_exists (from)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, from);
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, from);
+    return;
+  }
 
   target = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
@@ -3148,7 +3206,7 @@ process_attr_list_set (process_t *process, value_t *value,
 
   if (asttype == MKC_T_ATTR_COMMAND) {
     list = process->attr.commandlist;
-    ctxt = MKC_CONTEXT_CREATE_FILE;
+    ctxt = MKC_CONTEXT_BUILD_FILE;
   }
   if (asttype == MKC_T_ATTR_PATH) {
     list = process->attr.pathlist;
@@ -3184,7 +3242,7 @@ process_attr_list_combine (process_t *process, value_t *value,
   }
 
   if (asttype == MKC_T_ATTR_SOURCE) {
-    ctxt = MKC_CONTEXT_TARGET | MKC_CONTEXT_CREATE_FILE;
+    ctxt = MKC_CONTEXT_TARGET | MKC_CONTEXT_BUILD_FILE;
     dlist = process->attr.sourcelist;
   }
   if (asttype == MKC_T_ATTR_OBJECTS) {

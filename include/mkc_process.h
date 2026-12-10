@@ -39,6 +39,7 @@ int32_t process_num_op (process_t *process, astnode_token_t type, value_t *vala,
 int32_t process_str_op (process_t *process, astnode_token_t type, value_t *stra, value_t *strb);
 int32_t process_unary_op (process_t *process, astnode_token_t type, value_t *vala);
 int32_t process_other_op (process_t *process, astnode_token_t type, value_t *vala);
+int32_t process_binary_op (process_t *process, astnode_token_t type, value_t *vala, value_t *valb);
 void process_include (process_t *process, value_t *valpath, value_t *valfn, char *tbuff, size_t sz);
 
 mkc_foreach_t *process_stmt_foreach_setup (process_t *process, value_t *valnm, value_t *vallist);
@@ -54,7 +55,7 @@ void process_stmt_command (process_t *process, value_t *val);
 void process_stmt_configure (process_t *process);
 void process_stmt_copy (process_t *process, value_t *vala, value_t *valb);
 void process_stmt_copy_match (process_t *process, value_t *valdir, value_t *valmatch, value_t *valtgt);
-void process_stmt_create_file (process_t *process, value_t *value);
+void process_stmt_build_file (process_t *process, value_t *value);
 int process_stmt_debug (process_t *process, value_t *value, value_t *subvalue);
 void process_stmt_executable (process_t *process, value_t *valnm);
 void process_stmt_function_call (process_t *process, value_t *valparams, value_t *valfuncargs);
