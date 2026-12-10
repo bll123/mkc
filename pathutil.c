@@ -504,14 +504,14 @@ path_init (mkc_error_t *mkcerr)
 
   /* this is a special case for development purposes */
   p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
-  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates");
-  if (fileop_is_directory (tbuff)) {
+  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates/int-main.c");
+  if (fileop_exists (tbuff)) {
     islocal = true;
   }
   /* this is a special case for development purposes */
   p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
-  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates");
-  if (fileop_is_directory (tbuff)) {
+  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates/int-main.c");
+  if (fileop_exists (tbuff)) {
     iscwd = true;
   }
 
@@ -543,9 +543,9 @@ path_init (mkc_error_t *mkcerr)
 
     /* On linux, the .../x86_64-linux-gnu/... sub-directory if often used */
     /* The system .../share path must use MKC_PATH_PREFIX */
-    /* to determine this location */
-    /* if MKC_PATH_PREFIX is not set, use the exec-prefix */
-    /* during the bootstrap process, MKC_PATH_PREFIX is not set */
+    /* to determine this location. */
+    /* If MKC_PATH_PREFIX is not set, use the exec-prefix. */
+    /* During the bootstrap process, MKC_PATH_PREFIX is not set. */
 #ifdef MKC_PATH_PREFIX
     temp = MKC_PATH_PREFIX;
 #endif

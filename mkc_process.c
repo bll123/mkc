@@ -2138,11 +2138,16 @@ process_stmt_library (process_t *process, value_t *valnm)
         libmajornm, process->mkcerr);
     sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
         MKC_C_BVAR_LIB_PATH_MAJOR, tpath, MKC_VCTXT_BUILD);
-    snprintf (temp, sizeof (temp), "%s%s", nm, libext);
-    path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
-        temp, process->mkcerr);
-    sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
-        MKC_C_BVAR_LIB_PATH_BASE, tpath, MKC_VCTXT_BUILD);
+
+    if (process->attr.library_version_style != MKC_LIB_VERS_ONLY_MAJOR) {
+      /* fedora does not use a plain .so library symlink */
+      snprintf (temp, sizeof (temp), "%s%s", nm, libext);
+      path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
+          temp, process->mkcerr);
+      sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
+          MKC_C_BVAR_LIB_PATH_BASE, tpath, MKC_VCTXT_BUILD);
+    }
+
     tmppath_release (process->tmppath, tpath);
 
     if (process->attr.library_embedded_version == MKC_LIB_EMBED_VERS_SONAME) {
@@ -2783,53 +2788,32 @@ process_stmt_set (process_t *process,
 void
 process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
 {
-  char        * from;
-  char        * target;
-  char        * ntarget;
-  bool        isdir = false;
-  char        * p;
-
-// ### this is completely broken and needs to be re-worked.
-  target = tmppath_get (process->tmppath);
-  sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
-
-  if (path_is_absolute (target)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
-    process_attr_clear (process);
-    tmppath_release (process->tmppath, target);
-    return;
-  }
-  if (fileop_is_directory (target)) {
-    isdir = true;
-  }
+  char        * from = NULL;
+  char        * target = NULL;
 
   from = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, vala, from, MKC_PATH_MAX);
-
   if (path_is_absolute (from)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, from);
     process_attr_clear (process);
-    tmppath_release (process->tmppath, target);
     tmppath_release (process->tmppath, from);
     return;
   }
 
-  ntarget = tmppath_get (process->tmppath);
-  p = stpecpy (ntarget, ntarget + MKC_PATH_MAX, target);
-
-  if (isdir) {
-    const char  * fn;
-
-    p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
-    fn = path_filename (from);
-    p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
+  target = tmppath_get (process->tmppath);
+  sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
+  if (path_is_absolute (target)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, from);
+    tmppath_release (process->tmppath, target);
+    return;
   }
 
-//  fileop_link_copy (from, ntarget, from, process->mkcerr);
+  fileop_link_copy (from, target, process->mkcerr);
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, target);
-  tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, from);
 }
 
@@ -4197,7 +4181,7 @@ process_initial_checks (process_t *process)
   }
   if (process->systype == MKC_ISYS_LINUX &&
       process->sysid == MKC_ISYS_ID_FEDORA) {
-    process->attr.library_version_style = MKC_LIB_VERS_NO_MAJOR;
+    process->attr.library_version_style = MKC_LIB_VERS_ONLY_MAJOR;
   }
 
   /* library naming style */

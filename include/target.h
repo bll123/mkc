@@ -44,7 +44,7 @@ typedef enum {
   TGT_T_USER_EXEC = 'E',
   TGT_T_USER_FILE = 'F',
   TGT_T_USER_LIBRARY_SHARED = 'S',
-  TGT_T_USER_LIBRARY_STATIC = 'L',
+  TGT_T_USER_LIBRARY_STATIC = 'A',
   TGT_T_USER_OBJECT = 'O',
 } tgt_type_t;
 

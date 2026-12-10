@@ -315,6 +315,7 @@ target_get_dependencies (target_t *target,
       compiler, filepath, rbuff, rsz);
   compile_reset (target->compile);
   if (rc != MKC_OK) {
+    mkc_error_set (target->mkcerr, MKC_ERR_BUILD_FAILURE, 0, tgtname);
     free (rbuff);
     return;
   }
@@ -918,7 +919,10 @@ target_build (target_t *target, list_t *blist)
         list_iter_start (cmdlist, &citeridx);
         while ((cidx = list_iter_next (cmdlist, &citeridx)) != MKC_ITER_FINISH) {
           cmdval = list_get_by_idx (cmdlist, cidx);
-          target_run_command (target, cmdval);
+          rc = target_run_command (target, cmdval);
+          if (rc != MKC_OK) {
+            mkc_error_set (target->mkcerr, MKC_ERR_BUILD_FAILURE, 0, builditem);
+          }
         }
         target_update_timestamp (target, builditem);
       }
@@ -955,6 +959,7 @@ target_build (target_t *target, list_t *blist)
           target->attr->currcompiler, source, NULL, 0);
       compile_reset (target->compile);
       if (rc != MKC_OK) {
+        mkc_error_set (target->mkcerr, MKC_ERR_BUILD_FAILURE, 0, builditem);
         continue;
       }
 
@@ -1372,6 +1377,7 @@ target_create_links (target_t *target, const char *builditem)
   tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
       builditem, MKC_C_BVAR_LIB_NAME_VERSION);
   if (tvalue == NULL) {
+    /* the library is not versioned */
     return;
   }
 
@@ -1381,18 +1387,11 @@ target_create_links (target_t *target, const char *builditem)
 
   tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
       builditem, MKC_C_BVAR_LIB_PATH_BASE);
-  if (tvalue == NULL) {
-    tmppath_release (target->tmppath, tname);
-    tmppath_release (target->tmppath, tpath);
-    return;
-  }
-  sv_value_get_str (target->sv, tvalue, tpath, MKC_PATH_MAX);
+  if (tvalue != NULL) {
+    /* fedora does not use a plain .so symlink, this can be null */
+    sv_value_get_str (target->sv, tvalue, tpath, MKC_PATH_MAX);
 
-  fileop_link_copy (tpath, tname, target->mkcerr);
-  if (mkc_error_chk_err (target->mkcerr)) {
-    tmppath_release (target->tmppath, tname);
-    tmppath_release (target->tmppath, tpath);
-    return;
+    fileop_link_copy (tpath, tname, target->mkcerr);
   }
 
   tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,

@@ -34,7 +34,7 @@ typedef enum {
 typedef enum {
   MKC_LIB_VERS_NONE,
   MKC_LIB_VERS_FULL,
-  MKC_LIB_VERS_NO_MAJOR,
+  MKC_LIB_VERS_ONLY_MAJOR,
 } lib_vers_style_t;
 
 typedef enum {
