@@ -184,8 +184,9 @@ fileop_size (const char *fname)
   return sz;
 }
 
+/* returns false on windows */
 bool
-fileop_is_link (const char *fname)
+fileop_is_link (const char *fname MKC_ATTR_UNUSED)
 {
   int   rc = -1;
   bool  brc = false;
@@ -352,11 +353,18 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
 
     wtfname = str_towide (tfname);
     wtnfn = str_towide (tnfn);
+    if (wtfname == NULL || wtnfn == NULL) {
+      mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+      return rc;
+    }
 
     rc = CopyFileW (wtfname, wtnfn, 0);
     rc = rc != 0 ? 0 : -1;
     free (wtfname);
     free (wtnfn);
+    if (rc < 0) {
+      mkc_error_set (mkcerr, MKC_ERR_FILE_WRITE_ERROR, errno, tnfn);
+    }
   }
 #else
   char    *fdata;

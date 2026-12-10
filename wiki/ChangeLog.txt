@@ -4,7 +4,13 @@
 
 <!--
 
-**0.11 2026-12---**
+**0.11 2026-12-10**
+
+-->
+
+pre-alpha
+
+**0.11 2026-12-10**
 
 * Bug Fixes:
     * Build errors will stop the build process.
@@ -16,10 +22,6 @@
     * Rename '.create_file' to '.build_file'.
 * New Features:
     * 'is_newer'
-
--->
-
-pre-alpha
 
 **0.10 2026-12-8**
 

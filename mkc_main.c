@@ -251,8 +251,10 @@ main (int argc, char *argv [])
 
 /* internal routines */
 
+/* argv argument is unused on windows */
 static void
-copyargs (argcopy_t *argcopy, int argc, char *argv [], mkc_error_t *mkcerr)
+copyargs (argcopy_t *argcopy, int argc, char *argv [] MKC_ATTR_UNUSED,
+    mkc_error_t *mkcerr)
 {
 #if _function_GetCommandLineW || (MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
   wchar_t         **wargv;

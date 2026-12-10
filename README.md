@@ -22,10 +22,10 @@ pre-alpha
 This software is in a volatile state.  It may or may not work.
 Anything can change.
 
-As of pre-alpha version 0.10, mkc can create a configuration file and
+As of pre-alpha version 0.11, mkc can create a configuration file and
 do basic builds and create basic libraries.
 
-version 0.10 has been tested on Windows 10/MSys2, FreeBSD 14.3,
+Version 0.11 has been tested on Windows 10/MSys2, FreeBSD 14.3,
 Debian 13, MacOS Sequoia (intel), MacOS Tahoe (m1).
 
 (See also: [wiki: Status](https://sourceforge.net/p/mkconf/wiki/Status/)).

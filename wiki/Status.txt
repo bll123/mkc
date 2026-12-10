@@ -2,22 +2,22 @@
 
 ### Status
 
-##### 2026-11-30 pre-alpha 0.10
+##### 2026-12-10 pre-alpha 0.11
 
 Currently, the pre-alpha code can do basic builds.
 
-Version 0.10 can now do a basic build, can build _mkc_ itself and can
-build basic static and shared libraries.
+Version 0.11 can now do a basic build, can build _mkc_ itself and can
+build basic static and shared libraries.  Version 0.11 was successful
+at building _mkc_ using _mkc_.
 
 To do list (major tasks):
 - code cleanup
-- stop-on-fail, stop-on-warning
 - .library_version : versioning for windows
 - fix 'return' statement (local scopes).
 - foreach for dictionaries
 - windows rc files
 
-2026-12-8: progress is slow right now, there's a lot of work to
+2026-12-10: progress is slow right now, there's a lot of work to
 be done, and many things to fix.
 
 ##### Testing
