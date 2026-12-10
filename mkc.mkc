@@ -135,8 +135,9 @@
 }
 .mark _have_regex enable;
 
-# make the MKC_SYS_WINDOWS variable available to the program.
+# make interanl variables available to the program.
 .mark MKC_SYS_WINDOWS enable;
+.mark MKC_PATH_PREFIX enable;
 
 # configure
 
@@ -159,6 +160,7 @@
 # if no profile is set, the profile-name will be 'default'
 .if (${MKC_PROFILE_NAME} eq 'default') {
   .add_compile_flag '-O2';
+  .check_compile_flag '-Werror';
 }
 .profile debug {
   .add_compile_flag '-O0';
@@ -191,6 +193,21 @@ sanitize_flags 'sanitize';
 }
 
 # build
+
+# The share/mkc/include files are used during
+# initial setup.  These are not end-user include files.
+
+#.set .local mkcshrinc 'share/include';
+#
+#.create_file "${mkcshrinc}/mkc_def.h" {
+#  .source include/mkc_def.h;
+#  .copy include/mkc_def.h ${mkcshrinc};
+#}
+#
+#.create_file "${mkcshrinc}/mkc_compiler.h" {
+#  .source include/mkc_compiler.h;
+#  .copy include/mkc_compiler.h ${mkcshrinc};
+#}
 
 .create_file mkc_lex.c mkc_lex.h {
   .source mkc_lex.l;
@@ -268,7 +285,8 @@ sanitize_flags 'sanitize';
 
   .rmdir ${pkgdest};
   .mkdir ${pkgdest};
-  .copy 'share' 'tests' 'utils' 'include' 'Makefile' 'mkc.mkc' ${pkgdest};
+  .copy 'tests' 'utils' 'include' 'Makefile' 'mkc.mkc' ${pkgdest};
+  .copy 'share' ${pkgdest};
   .copy_match '.' '\.h$' '\.c$' '\.l$' '\.y$' ${pkgdest};
   .copy_match '.' '\.mk$' '\.md$' '\.txt$' ${pkgdest};
   .remove "${pkgdest}/mkc_config.h";
@@ -281,11 +299,11 @@ sanitize_flags 'sanitize';
 
 .task install {
   .task stage;
-  # TBD
+# TBD create install script
 }
 
 .task stage {
   # finish setting up the staging directory
   .rmdir ${MKC_PATH_STAGE_SHARE};
-  .copy 'share' ${MKC_PATH_STAGE};
+  .copy 'share' ${MKC_PATH_STAGE_SHARE};
 }

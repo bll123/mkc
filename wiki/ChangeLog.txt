@@ -6,6 +6,9 @@
 
 **0.11 2026-12---**
 
+* Bug Fixes:
+    * Fix paths to system share.
+
 -->
 
 pre-alpha

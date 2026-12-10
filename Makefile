@@ -5,8 +5,7 @@ BOOTSTRAPMAKE = bootstrap.mk
 BASICMAKE = basic.mk
 
 INST_BIN_DIR = $(DESTDIR)$(PREFIX)/bin
-INST_TMPL_DIR = $(DESTDIR)$(PREFIX)/share/mkc/templates
-INST_SHR_INC_DIR = $(DESTDIR)$(PREFIX)/share/mkc/include
+INST_SHR_DIR = $(DESTDIR)$(PREFIX)/share
 
 # if the bootstrap has been run, then the Makefile will be
 # populated with the mkc generated output, and the mkc-all
@@ -96,12 +95,4 @@ bootstrapsetup:
 test-install:
 	@if [ "$(PREFIX)" = "" ]; then echo "No prefix set"; exit 1; fi
 	@$(MAKE) tclean
-	mkdir -p $(INST_BIN_DIR)
-	mkdir -p $(INST_TMPL_DIR)
-	mkdir -p $(INST_SHR_INC_DIR)
-	cp -f mkc $(INST_BIN_DIR)
-	cp include/mkc_def.h $(INST_SHR_INC_DIR)
-	cp include/mkc_compiler.h $(INST_SHR_INC_DIR)
-	cp templates/* $(INST_TMPL_DIR)
-
-# MKC DO NOT DELETE
+	cp -r mkc_files/mkc/stage/* /

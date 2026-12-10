@@ -41,7 +41,8 @@ static char mkc_dirs [MKC_IDIR_MAX][MKC_PATH_MAX] = {
   [MKC_IDIR_MKC_FILES] = "",
   [MKC_IDIR_ORIG_CWD] = "",
   [MKC_IDIR_PROJECT] = "default",
-  [MKC_IDIR_SHARE] = "",
+  [MKC_IDIR_SHARE] = "",        // .../share
+  [MKC_IDIR_SHARE_MKC] = "",    // .../share/mkc (or just .../share if local)
 };
 
 typedef struct mkcpathdata_t {
@@ -49,80 +50,83 @@ typedef struct mkcpathdata_t {
   value_ctxt_t  context;
 } mkcpathdata_t;
 
-static mkcpathdata_t mkcpathdata [MKC_PATH_BUILD_MAX] = {
-  [MKC_PATH_CACHE_NAME] = {
+static mkcpathdata_t mkcpathdata [MKC_PATH_BLD_BUILD_MAX] = {
+  [MKC_PATH_BLD_CACHE_NAME] = {
       "MKC_PATH_CACHE_NAME", MKC_VCTXT_NO_SAVE,
   },
-  [MKC_PATH_CONFIG] = {
+  [MKC_PATH_BLD_CONFIG] = {
       "MKC_PATH_CONFIG", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_CWD] = {
+  [MKC_PATH_BLD_CWD] = {
       "MKC_PATH_CWD", MKC_VCTXT_NO_SAVE,
   },
-  [MKC_PATH_EXEC_PATH] = {
+  [MKC_PATH_BLD_EXEC_PATH] = {
       "MKC_PATH_EXEC_PATH", MKC_VCTXT_NO_SAVE,
   },
-  [MKC_PATH_EXEC_PREFIX] = {
+  [MKC_PATH_BLD_EXEC_PREFIX] = {
       "MKC_PATH_EXEC_PREFIX", MKC_VCTXT_NO_SAVE,
   },
-  [MKC_PATH_HOME] = {
+  [MKC_PATH_BLD_HOME] = {
       "MKC_PATH_HOME", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_LOG_NAME] = {
+  [MKC_PATH_BLD_LOG_NAME] = {
       "MKC_PATH_LOG_NAME", MKC_VCTXT_NO_SAVE,
   },
-  [MKC_PATH_MKCFILES] = {
+  [MKC_PATH_BLD_MKCFILES] = {
       "MKC_PATH_MKCFILES", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_MKC_F_OBJECTS] = {
+  [MKC_PATH_BLD_MKC_F_OBJECTS] = {
       "MKC_PATH_MKC_F_OBJECTS", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_MKC_F_PROJECT] = {
+  [MKC_PATH_BLD_MKC_F_PROJECT] = {
       "MKC_PATH_MKC_F_PROJECT", MKC_VCTXT_SYSTEM,
   },
-  [MKC_PATH_MKC_F_STAGE] = {
+  [MKC_PATH_BLD_MKC_F_STAGE] = {
       "MKC_PATH_MKC_F_STAGE", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_MKC_F_TMP] = {
+  [MKC_PATH_BLD_MKC_F_TMP] = {
       "MKC_PATH_MKC_F_TMP", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_MKC_SHR_INCLUDE] = {
+  [MKC_PATH_BLD_SHR_MKC_INCLUDE] = {
       "MKC_PATH_MKC_SHR_INCLUDE", MKC_VCTXT_SYSTEM,
   },
-  [MKC_PATH_MKC_SHR_UNITS] = {
+  [MKC_PATH_BLD_SHR_MKC_UNITS] = {
       "MKC_PATH_MKC_SHR_UNITS", MKC_VCTXT_SYSTEM,
   },
-  [MKC_PATH_MKC_SHR_TEMPLATES] = {
+  [MKC_PATH_BLD_SHR_MKC_TEMPLATES] = {
       "MKC_PATH_MKC_SHR_TEMPLATES", MKC_VCTXT_SYSTEM,
   },
-  [MKC_PATH_ORIG_CWD] = {
+  [MKC_PATH_BLD_ORIG_CWD] = {
       "MKC_PATH_ORIG_CWD", MKC_VCTXT_NO_SAVE,
   },
-  [MKC_PATH_PREFIX] = {
+  [MKC_PATH_BLD_PREFIX] = {
       "MKC_PATH_PREFIX", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_SHARE] = {
+  [MKC_PATH_BLD_SHARE] = {
       "MKC_PATH_SHARE", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE] = {
+  [MKC_PATH_BLD_SHARE_MKC] = {
+      "MKC_PATH_SHARE_MKC", MKC_VCTXT_RESET,
+  },
+  [MKC_PATH_BLD_STAGE] = {
       "MKC_PATH_STAGE", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE_BIN] = {
+  [MKC_PATH_BLD_STAGE_BIN] = {
       "MKC_PATH_STAGE_BIN", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE_INCLUDE] = {
+  [MKC_PATH_BLD_STAGE_INCLUDE] = {
       "MKC_PATH_STAGE_INCLUDE", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE_LIB_SHARED] = {
+  [MKC_PATH_BLD_STAGE_LIB_SHARED] = {
       "MKC_PATH_STAGE_LIB_SHARED", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE_LIB] = {
+  [MKC_PATH_BLD_STAGE_LIB] = {
       "MKC_PATH_STAGE_LIB", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE_PKGCONFIG] = {
+  [MKC_PATH_BLD_STAGE_PKGCONFIG] = {
       "MKC_PATH_STAGE_PKGCONFIG", MKC_VCTXT_RESET,
   },
-  [MKC_PATH_STAGE_SHARE] = {
+  [MKC_PATH_BLD_STAGE_SHARE] = {
       "MKC_PATH_STAGE_SHARE", MKC_VCTXT_RESET,
   },
 };
@@ -144,7 +148,7 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
   path_init (mkcerr);
 
   switch (pathtype) {
-    case MKC_PATH_CACHE_NAME: {
+    case MKC_PATH_BLD_CACHE_NAME: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/");
       if (filename == NULL) {
@@ -154,24 +158,24 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       }
       break;
     }
-    case MKC_PATH_CONFIG: {
+    case MKC_PATH_BLD_CONFIG: {
       p = path_config (buff, sz);
       break;
     }
-    case MKC_PATH_CWD: {
+    case MKC_PATH_BLD_CWD: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_CWD]);
       break;
     }
-    case MKC_PATH_EXEC_PATH: {
+    case MKC_PATH_BLD_EXEC_PATH: {
       /* the path to the mkc executable */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_EXEC]);
       break;
     }
-    case MKC_PATH_HOME: {
+    case MKC_PATH_BLD_HOME: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_HOME]);
       break;
     }
-    case MKC_PATH_LOG_NAME: {
+    case MKC_PATH_BLD_LOG_NAME: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/");
       if (filename == NULL) {
@@ -180,12 +184,12 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       }
       break;
     }
-    case MKC_PATH_MKCFILES: {
+    case MKC_PATH_BLD_MKCFILES: {
       /* the mkc_files/ directory; this can be changed at run-time */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       break;
     }
-    case MKC_PATH_MKC_F_OBJECTS: {
+    case MKC_PATH_BLD_MKC_F_OBJECTS: {
       /* the project/obj/ directory in mkc_files/ */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/");
@@ -193,89 +197,98 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       p = stpecpy (p, buff + sz, "/obj");
       break;
     }
-    case MKC_PATH_MKC_F_PROJECT: {
+    case MKC_PATH_BLD_MKC_F_PROJECT: {
       /* the project/ directory in mkc_files/ */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/");
       p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PROJECT]);
       break;
     }
-    case MKC_PATH_MKC_F_STAGE: {
+    case MKC_PATH_BLD_MKC_F_STAGE: {
       /* the project/stage directory in mkc_files/ */
       p = path_build_stage (buff, sz);
       break;
     }
-    case MKC_PATH_MKC_F_TMP: {
+    case MKC_PATH_BLD_MKC_F_TMP: {
       /* the tmp/ directory in mkc_files/ */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_MKC_FILES]);
       p = stpecpy (p, buff + sz, "/tmp");
       break;
     }
-    case MKC_PATH_MKC_SHR_INCLUDE: {
+    case MKC_PATH_BLD_SHR_MKC_INCLUDE: {
       /* this directory has the mkc_def.h and mkc_compiler.h files in it, */
       /* used by the various checks */
-      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE]);
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE_MKC]);
       p = stpecpy (p, buff + sz, "/include");
       break;
     }
-    case MKC_PATH_MKC_SHR_TEMPLATES: {
+    case MKC_PATH_BLD_SHR_MKC_TEMPLATES: {
       /* this directory has the language templates for the checks */
-      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE]);
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE_MKC]);
       p = stpecpy (p, buff + sz, "/templates");
       break;
     }
-    case MKC_PATH_MKC_SHR_UNITS: {
+    case MKC_PATH_BLD_SHR_MKC_UNITS: {
       /* this directory contains the .mkc unit files */
-      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE]);
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE_MKC]);
       p = stpecpy (p, buff + sz, "/units");
       break;
     }
-    case MKC_PATH_ORIG_CWD: {
+    case MKC_PATH_BLD_ORIG_CWD: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_ORIG_CWD]);
       break;
     }
-    case MKC_PATH_PREFIX: {
+    case MKC_PATH_BLD_PREFIX: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_PREFIX]);
       break;
     }
-    case MKC_PATH_EXEC_PREFIX: {
+    case MKC_PATH_BLD_EXEC_PREFIX: {
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_EXEC_PREFIX]);
       break;
     }
-    case MKC_PATH_SHARE: {
-      /* the system share directory */
+    case MKC_PATH_BLD_SHARE: {
+      /* the system share directory (no /mkc) */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE]);
       break;
     }
-    case MKC_PATH_STAGE: {
+    case MKC_PATH_BLD_SHARE_MKC: {
+      /* the system share directory + /mkc */
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE_MKC]);
+      break;
+    }
+    case MKC_PATH_BLD_STAGE: {
       p = path_build_stage_dir (buff, sz, "", NULL);
       break;
     }
-    case MKC_PATH_STAGE_BIN: {
+    case MKC_PATH_BLD_STAGE_BIN: {
       p = path_build_stage_dir (buff, sz, "bin", NULL);
       break;
     }
-    case MKC_PATH_STAGE_INCLUDE: {
+    case MKC_PATH_BLD_STAGE_INCLUDE: {
       p = path_build_stage_dir (buff, sz, "include", NULL);
       break;
     }
-    case MKC_PATH_STAGE_LIB: {
+    case MKC_PATH_BLD_STAGE_LIB: {
       p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB], NULL);
       break;
     }
-    case MKC_PATH_STAGE_LIB_SHARED: {
+    case MKC_PATH_BLD_STAGE_LIB_SHARED: {
       p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB_SHARED], NULL);
       break;
     }
-    case MKC_PATH_STAGE_PKGCONFIG: {
+    case MKC_PATH_BLD_STAGE_PKGCONFIG: {
       p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB], "/pkgconfig");
       break;
     }
-    case MKC_PATH_STAGE_SHARE: {
+    case MKC_PATH_BLD_STAGE_SHARE: {
       p = path_build_stage_dir (buff, sz, "share", NULL);
+fprintf (stderr, "pu: g-share: %s\n", buff);
+      p = stpecpy (p, buff + sz, "/");
+      p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PROJECT]);
+fprintf (stderr, "pu: g-share: %s\n", buff);
       break;
     }
-    case MKC_PATH_BUILD_MAX: {
+    case MKC_PATH_BLD_BUILD_MAX: {
       mkc_error_set (mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
       return;
     }
@@ -395,7 +408,7 @@ path_extension (const char *path)
 const char *
 path_get_name (mkc_path_t pathtype)
 {
-  if (pathtype >= MKC_PATH_BUILD_MAX) {
+  if (pathtype >= MKC_PATH_BLD_BUILD_MAX) {
     return NULL;
   }
   return mkcpathdata [pathtype].name;
@@ -404,7 +417,7 @@ path_get_name (mkc_path_t pathtype)
 value_ctxt_t
 path_get_context (mkc_path_t pathtype)
 {
-  if (pathtype >= MKC_PATH_BUILD_MAX) {
+  if (pathtype >= MKC_PATH_BLD_BUILD_MAX) {
     return MKC_VCTXT_UNKNOWN;
   }
   return mkcpathdata [pathtype].context;
@@ -515,24 +528,42 @@ path_init (mkc_error_t *mkcerr)
   /* set up the path to the ../share/mkc/ directory */
 
   dir = MKC_IDIR_SHARE;
-#if defined (MKC_DIR_SHARE)
-  p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, MKC_DIR_SHARE);
-  p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/mkc");
-#endif
   if (islocal) {
     /* the local flag overrides any share-directory that is set */
+    /* there is no mkc/ sub-directory */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
     p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
   if (iscwd) {
     /* the cwd flag overrides any share-directory that is set */
+    /* there is no mkc/ sub-directory */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
     p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
-  if (*mkc_dirs [dir] == '\0' && ! islocal) {
-    p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC_PREFIX]);
-    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share/mkc");
+  if (! islocal && ! iscwd) {
+    const char  * temp = "";
+
+    /* On linux, the .../x86_64-linux-gnu/... sub-directory if often used */
+    /* The system .../share path must use MKC_PATH_PREFIX */
+    /* to determine this location */
+    /* if MKC_PATH_PREFIX is not set, use the exec-prefix */
+    /* during the bootstrap process, MKC_PATH_PREFIX is not set */
+#ifdef MKC_PATH_PREFIX
+    temp = MKC_PATH_PREFIX;
+#endif
+    if (! *temp) {
+      temp = mkc_dirs [MKC_IDIR_EXEC_PREFIX];
+    }
+    p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, temp);
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
+fprintf (stderr, "pu: share: %s\n", mkc_dirs [dir]);
+  dir = MKC_IDIR_SHARE_MKC;
+  p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_SHARE]);
+  if (! islocal && ! iscwd) {
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/mkc");
+  }
+fprintf (stderr, "pu: share-mkc: %s\n", mkc_dirs [dir]);
 
   free (tbuff);
 

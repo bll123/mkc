@@ -404,7 +404,7 @@ process_init (scopedvar_t *sv,
 
   mkc_log (process->log, MKC_LOG_CHECK, "== end internal checks\n");
 
-  path_build (MKC_PATH_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
 
   tmppath_release (process->tmppath, tbuff);
@@ -812,7 +812,7 @@ process_include (process_t *process,
   }
 
   if (valpath == NULL) {
-    path_build (MKC_PATH_MKC_SHR_UNITS, tbuff, MKC_PATH_MAX, fname, process->mkcerr);
+    path_build (MKC_PATH_BLD_SHR_MKC_UNITS, tbuff, MKC_PATH_MAX, fname, process->mkcerr);
     if (fileop_exists (tbuff)) {
       p = stpecpy (buff, buff + sz, tbuff);
     }
@@ -846,7 +846,7 @@ process_cache (process_t *process,
   }
 
   process_set_project_name (process, projnm);
-  path_build (MKC_PATH_CACHE_NAME, buff, sz, NULL, process->mkcerr);
+  path_build (MKC_PATH_BLD_CACHE_NAME, buff, sz, NULL, process->mkcerr);
   tmppath_release (process->tmppath, projnm);
 }
 
@@ -1822,7 +1822,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
   epath = tmppath_get (process->tmppath);
   *epath = '\0';
 
-  path_build (MKC_PATH_STAGE_BIN, epath, MKC_PATH_MAX, execnm, process->mkcerr);
+  path_build (MKC_PATH_BLD_STAGE_BIN, epath, MKC_PATH_MAX, execnm, process->mkcerr);
   sv_set_str (process->sv, SV_T_PATHS, execnm, NULL, epath, MKC_VCTXT_BUILD);
 
   changed = process->mkc_changed;
@@ -1869,7 +1869,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
     if (tvalue != NULL) {
       sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
     } else {
-      path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
+      path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
       sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
     }
 
@@ -2078,9 +2078,9 @@ process_stmt_library (process_t *process, value_t *valnm)
   *libpath = '\0';
 
   if (isshared) {
-    path_build (MKC_PATH_STAGE_LIB_SHARED, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+    path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
   } else {
-    path_build (MKC_PATH_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+    path_build (MKC_PATH_BLD_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
   }
   sv_set_str (process->sv, SV_T_PATHS, nm, NULL, libpath, MKC_VCTXT_BUILD);
 
@@ -2122,7 +2122,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   sv_set_list (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIBS,
       curralt->libs, MKC_VCTXT_BUILD);
 
-  path_build (MKC_PATH_STAGE_LIB_SHARED, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+  path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
   sv_set_str (process->sv, SV_T_BUILD_DATA, libpath, MKC_C_BVAR_LIB_PATH_SRCH,
       tbuff, MKC_VCTXT_BUILD);
 
@@ -2134,12 +2134,12 @@ process_stmt_library (process_t *process, value_t *valnm)
     tpath = tmppath_get (process->tmppath);
     sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
         MKC_C_BVAR_LIB_NAME_VERSION, libnm, MKC_VCTXT_BUILD);
-    path_build (MKC_PATH_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
+    path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
         libmajornm, process->mkcerr);
     sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
         MKC_C_BVAR_LIB_PATH_MAJOR, tpath, MKC_VCTXT_BUILD);
     snprintf (temp, sizeof (temp), "%s%s", nm, libext);
-    path_build (MKC_PATH_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
+    path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, tpath, MKC_PATH_MAX,
         temp, process->mkcerr);
     sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
         MKC_C_BVAR_LIB_PATH_BASE, tpath, MKC_VCTXT_BUILD);
@@ -2188,7 +2188,7 @@ process_stmt_library (process_t *process, value_t *valnm)
     if (tvalue != NULL) {
       sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
     } else {
-      path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
+      path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
       sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
     }
     if (! incache) {
@@ -2257,7 +2257,7 @@ process_stmt_loadcache_post (process_t *process)
     mkc_message (MKC_V_BASIC, "-- cache invalidated\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "-- cache invalidated\n");
 
-    path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", process->mkcerr);
+    path_build (MKC_PATH_BLD_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", process->mkcerr);
     mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_APPEND);
 
     process_set_defaults (process);
@@ -2266,7 +2266,7 @@ process_stmt_loadcache_post (process_t *process)
     process_find_executables (process);
     check_getconf (process->check);
 
-    path_build (MKC_PATH_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+    path_build (MKC_PATH_BLD_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
     mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_APPEND);
 
     process->reset_build = true;
@@ -2451,7 +2451,7 @@ process_stmt_object (process_t *process, value_t *valnm)
   *objpath = '\0';
 
   snprintf (objwithext, sizeof (objwithext), "%s%s", objnm, process->ext_object);
-  path_build (MKC_PATH_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objwithext, process->mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objwithext, process->mkcerr);
   sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
 
   changed = process->mkc_changed;
@@ -2766,7 +2766,7 @@ process_stmt_set (process_t *process,
     mkc_log (process->log, MKC_LOG_GENERAL, "reset-variable change (%s); reset-build\n", nm);
     process->cache_status = MKC_CACHE_RESET_BUILD;
     process->reset_build = true;
-    if (strcmp (nm, path_get_name (MKC_PATH_PREFIX)) == 0) {
+    if (strcmp (nm, path_get_name (MKC_PATH_BLD_PREFIX)) == 0) {
       process->reset_build_data = true;
     }
   } else {
@@ -3755,7 +3755,7 @@ process_save_cache (process_t *process, const char *outfile,
   tbuff = tmppath_get (process->tmppath);
   *tbuff = '\0';
 
-  path_build (MKC_PATH_CACHE_NAME, tbuff, MKC_PATH_MAX,
+  path_build (MKC_PATH_BLD_CACHE_NAME, tbuff, MKC_PATH_MAX,
       outfile, process->mkcerr);
   fh = fileop_open (tbuff, "w");
   if (fh == NULL) {
@@ -3840,7 +3840,7 @@ process_get_cache_name (process_t *process, value_t *name)
   process_set_project_name (process, projnm);
 
   cachefn = tmppath_get (process->tmppath);
-  path_build (MKC_PATH_CACHE_NAME, cachefn, MKC_PATH_MAX,
+  path_build (MKC_PATH_BLD_CACHE_NAME, cachefn, MKC_PATH_MAX,
       NULL, process->mkcerr);
   if (! fileop_exists (cachefn)) {
     tmppath_release (process->tmppath, cachefn);
@@ -3871,7 +3871,7 @@ process_set_project_name (process_t *process, const char *nm)
   path_set_dir_relative (MKC_IDIR_PROJECT, nm);
   process_set_path_vars (process);
 
-  path_build (MKC_PATH_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+  path_build (MKC_PATH_BLD_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
   mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_NEW);
   tmppath_release (process->tmppath, tbuff);
 }
@@ -4224,7 +4224,7 @@ process_set_path_vars (process_t *process)
   tbuff = tmppath_get (process->tmppath);
 
   /* create the MKC_ variables for most of the paths */
-  for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
+  for (int i = 0; i < MKC_PATH_BLD_BUILD_MAX; ++i) {
     path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
     sv_set_str (process->sv, SV_T_INTERNAL,
         path_get_name (i), NULL, tbuff, path_get_context (i));
@@ -5041,7 +5041,7 @@ process_set_runpath (process_t *process, const char *tgtpath)
       compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_RUNPATH);
 
   value = sv_get_value (process->sv, SV_T_INTERNAL,
-      path_get_name (MKC_PATH_PREFIX), NULL);
+      path_get_name (MKC_PATH_BLD_PREFIX), NULL);
   sv_value_get_str (process->sv, value, mkc_prefix, MKC_PATH_MAX);
 
   p = runpath;
@@ -5049,13 +5049,13 @@ process_set_runpath (process_t *process, const char *tgtpath)
     if (strcmp (runpathtype, "absolute") == 0 &&
         ! *runpathstr) {
       /* 'absolute' without any runpath-string : use <prefix>/<lib-loc> */
-      path_build (MKC_PATH_STAGE_LIB_SHARED, runpath, MKC_PATH_MAX, NULL, process->mkcerr);
+      path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, runpath, MKC_PATH_MAX, NULL, process->mkcerr);
       runpathset = true;
     }
     if (strcmp (runpathtype, "absolute") == 0 &&
         *runpathstr != '/') {
       /* 'absolute' with a relative runpath-string : use <prefix>/<runpathstr> */
-      path_build (MKC_PATH_PREFIX, runpath, MKC_PATH_MAX, NULL, process->mkcerr);
+      path_build (MKC_PATH_BLD_PREFIX, runpath, MKC_PATH_MAX, NULL, process->mkcerr);
       runpathset = true;
     }
     if (strcmp (runpathtype, "absolute") == 0 &&
@@ -5462,7 +5462,7 @@ process_dbg_print_path (process_t *process)
   fprintf (stdout, "== paths\n");
   tbuff = tmppath_get (process->tmppath);
 
-  for (int i = 0; i < MKC_PATH_BUILD_MAX; ++i) {
+  for (int i = 0; i < MKC_PATH_BLD_BUILD_MAX; ++i) {
     path_build (i, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
     fprintf (stdout, "  %s %s\n", path_get_name (i), tbuff);
   }

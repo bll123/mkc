@@ -59,9 +59,9 @@ void
 mkc_clean_mkcfiles (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 {
   /* clean out the obj/ and stage/ directory trees */
-  path_build (MKC_PATH_MKC_F_OBJECTS, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_OBJECTS, tbuff, tsz, NULL, mkcerr);
   dirop_delete (tbuff, DIROP_ALL, mkcerr);
-  path_build (MKC_PATH_MKC_F_STAGE, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_STAGE, tbuff, tsz, NULL, mkcerr);
   dirop_delete (tbuff, DIROP_ALL, mkcerr);
 }
 
@@ -71,7 +71,7 @@ mkc_create_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
   int     rc;
 
   /* create the mkc_files temporary directory tree */
-  path_build (MKC_PATH_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
   rc = dirop_make (tbuff, mkcerr);
 
   return rc;
@@ -82,12 +82,12 @@ mkc_create_project_dir (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 {
   int     rc;
 
-  path_build (MKC_PATH_MKC_F_OBJECTS, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_OBJECTS, tbuff, tsz, NULL, mkcerr);
   rc = dirop_make (tbuff, mkcerr);
   if (rc != 0) {
     return rc;
   }
-  path_build (MKC_PATH_MKC_F_STAGE, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_STAGE, tbuff, tsz, NULL, mkcerr);
   rc = dirop_make (tbuff, mkcerr);
 
   return rc;

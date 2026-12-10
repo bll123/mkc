@@ -314,7 +314,7 @@ compile_file_sub_copy (compile_t *compile,
   fbuff = tmppath_get (compile->tmppath);
 
   snprintf (tfn, sizeof (tfn), "%s%s", fname, origsfx);
-  path_build (MKC_PATH_MKC_SHR_TEMPLATES, fbuff, MKC_PATH_MAX, tfn, compile->mkcerr);
+  path_build (MKC_PATH_BLD_SHR_MKC_TEMPLATES, fbuff, MKC_PATH_MAX, tfn, compile->mkcerr);
   mkc_log (compile->log, MKC_LOG_GENERAL, "filename: %s\n", fbuff);
   data = fileop_read_file (fbuff, &fsz, compile->mkcerr);
   if (mkc_error_chk_err (compile->mkcerr)) {
@@ -330,7 +330,7 @@ compile_file_sub_copy (compile_t *compile,
   mkc_log (compile->log, MKC_LOG_GENERAL, "---\n");
 
   compile_make_filename (compile, tfn, sizeof (tfn), fname, sfx);
-  path_build (MKC_PATH_MKC_F_TMP, tbuff, sz, tfn, compile->mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, sz, tfn, compile->mkcerr);
 
   fh = fileop_open (tbuff, "wb");
   if (fh == NULL) {
@@ -553,7 +553,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
 
       fbuff = tmppath_get (compile->tmppath);
       compile_make_filename (compile, fbuff, MKC_PATH_MAX, fname, ".o");
-      path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, fbuff, compile->mkcerr);
+      path_build (MKC_PATH_BLD_MKC_F_TMP, outfile, MKC_PATH_MAX, fbuff, compile->mkcerr);
       chararr_append (compile->targv, outfile);
 
       if (compile->template_type == COMPILE_TMPL_ONLY) {
@@ -652,7 +652,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
       compiler_get_flag (compile->attr->compid, MKC_COMP_FLAG_OUTPUT));
   if (compile->output == NULL) {
     compile_make_filename (compile, tbuff, MKC_PATH_MAX, fname, ".exe");
-    path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
+    path_build (MKC_PATH_BLD_MKC_F_TMP, outfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
     chararr_append (compile->targv, compile->output);
@@ -666,7 +666,7 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
 
   if (chararr_size (compile->objects) == 0) {
     compile_make_filename (compile, tbuff, MKC_PATH_MAX, fname, ".o");
-    path_build (MKC_PATH_MKC_F_TMP, objfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
+    path_build (MKC_PATH_BLD_MKC_F_TMP, objfile, MKC_PATH_MAX, tbuff, compile->mkcerr);
     chararr_append (compile->targv, objfile);
   } else {
     compile_append_chararr (compile, compile->objects);
@@ -731,7 +731,7 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
 
   chararr_reset (compile->targv, 0);
   compile_make_filename (compile, tbuff, MKC_PATH_MAX, fname, ".exe");
-  path_build (MKC_PATH_MKC_F_TMP, exefile, MKC_PATH_MAX, tbuff, compile->mkcerr);
+  path_build (MKC_PATH_BLD_MKC_F_TMP, exefile, MKC_PATH_MAX, tbuff, compile->mkcerr);
   chararr_append (compile->targv, exefile);
   if (mkc_error_chk_err (compile->mkcerr)) {
     tmppath_release (compile->tmppath, exefile);
@@ -806,7 +806,7 @@ compile_ar (compile_t *compile,
 
   if (compile->output == NULL) {
 // ### this is wrong
-    path_build (MKC_PATH_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    path_build (MKC_PATH_BLD_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
     chararr_append (compile->targv, outfile);
   } else {
     chararr_append (compile->targv, compile->output);

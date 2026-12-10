@@ -17,33 +17,35 @@ extern "C" {
 #endif
 
 typedef enum {
-  MKC_PATH_CACHE_NAME,
-  MKC_PATH_CONFIG,              /* $HOME/.config/mkc/ or */
-                                /* $USERPROFILE/AppData/Roaming/mkc */
-  MKC_PATH_CWD,
-  MKC_PATH_EXEC_PATH,
-  MKC_PATH_EXEC_PREFIX,
-  MKC_PATH_HOME,
-  MKC_PATH_LOG_NAME,
-  MKC_PATH_MKCFILES,            /* mkc_files */
-  MKC_PATH_MKC_F_OBJECTS,       /* mkc_files/project/obj/ */
-  MKC_PATH_MKC_F_PROJECT,       /* mkc_files/project/ */
-  MKC_PATH_MKC_F_STAGE,         /* mkc_files/project/stage/ (no prefix) */
-  MKC_PATH_MKC_F_TMP,           /* mkc_files/tmp */
-  MKC_PATH_MKC_SHR_INCLUDE,     /* .../share/mkc/include (installed) */
-  MKC_PATH_MKC_SHR_UNITS,       /* .../share/mkc/units (installed) */
-  MKC_PATH_MKC_SHR_TEMPLATES,   /* .../share/mkc/templates (installed) */
-  MKC_PATH_ORIG_CWD,
-  MKC_PATH_PREFIX,
-  MKC_PATH_SHARE,               /* .../share */
-  MKC_PATH_STAGE,               /* mkc_files/<p>/stage/<pfx>/ */
-  MKC_PATH_STAGE_BIN,           /* mkc_files/<p>/stage/<pfx>/bin */
-  MKC_PATH_STAGE_INCLUDE,       /* mkc_files/<p>/stage/<pfx>/include */
-  MKC_PATH_STAGE_LIB,           /* mkc_files/<p>/stage/<pfx>/lib (or lib64) */
-  MKC_PATH_STAGE_LIB_SHARED,    /* mkc_files/<p>/stage/<pfx>/lib (or lib64 or bin) */
-  MKC_PATH_STAGE_PKGCONFIG,     /* mkc_files/<p>/stage/<pfx>/lib/pkgconfig (or lib64) */
-  MKC_PATH_STAGE_SHARE,         /* mkc_files/<p>/stage/<pfx>/share */
-  MKC_PATH_BUILD_MAX,
+  MKC_PATH_BLD_CACHE_NAME,
+  MKC_PATH_BLD_CONFIG,      /* $HOME/.config/mkc/ or */
+                            /* $USERPROFILE/AppData/Roaming/mkc */
+  MKC_PATH_BLD_CWD,
+  MKC_PATH_BLD_EXEC_PATH,
+  MKC_PATH_BLD_EXEC_PREFIX,
+  MKC_PATH_BLD_HOME,
+  MKC_PATH_BLD_LOG_NAME,
+  MKC_PATH_BLD_MKCFILES,          /* mkc_files */
+  MKC_PATH_BLD_MKC_F_OBJECTS,     /* mkc_files/<proj>/obj/ */
+  MKC_PATH_BLD_MKC_F_PROJECT,     /* mkc_files/<proj>/ */
+  MKC_PATH_BLD_MKC_F_STAGE,       /* mkc_files/<proj>/stage/ (no prefix) */
+  MKC_PATH_BLD_MKC_F_TMP,         /* mkc_files/tmp */
+  MKC_PATH_BLD_ORIG_CWD,
+  MKC_PATH_BLD_PREFIX,
+  MKC_PATH_BLD_SHARE,             /* .../share */
+  MKC_PATH_BLD_SHARE_MKC,         /* .../share/mkc */
+  MKC_PATH_BLD_SHR_MKC_INCLUDE,   /* .../share/mkc/include */
+  MKC_PATH_BLD_SHR_MKC_TEMPLATES, /* .../share/mkc/templates */
+  MKC_PATH_BLD_SHR_MKC_UNITS,     /* .../share/mkc/units */
+  MKC_PATH_BLD_STAGE,             /* mkc_files/<proj>/stage/<pfx>/ */
+  MKC_PATH_BLD_STAGE_BIN,         /* ${MKC_PATH_BLD_STAGE}/bin */
+  MKC_PATH_BLD_STAGE_INCLUDE,     /* ${MKC_PATH_BLD_STAGE}/include */
+  MKC_PATH_BLD_STAGE_LIB,         /* ${MKC_PATH_BLD_STAGE}/lib (or lib64) */
+  MKC_PATH_BLD_STAGE_LIB_SHARED,  /* ${MKC_PATH_BLD_STAGE}/lib (or lib64) */
+                                  /* Windows: bin */
+  MKC_PATH_BLD_STAGE_PKGCONFIG,   /* ${MKC_PATH_BLD_STAGE_LIB}/pkgconfig (or lib64) */
+  MKC_PATH_BLD_STAGE_SHARE,       /* ${MKC_PATH_BLD_STAGE}/share */
+  MKC_PATH_BLD_BUILD_MAX,
 } mkc_path_t;
 
 typedef enum {
@@ -59,6 +61,7 @@ typedef enum {
   MKC_IDIR_PREFIX_STRIP,
   MKC_IDIR_PROJECT,
   MKC_IDIR_SHARE,
+  MKC_IDIR_SHARE_MKC,
   MKC_IDIR_MAX,
 } mkc_dir_t;
 

@@ -95,6 +95,7 @@ The compiler identification.
   MKC_PATH_ORIG_CWD|absolute|not cached
   MKC_PATH_PREFIX|absolute|user specified, defaults to empty
   MKC_PATH_SHARE|absolute|.../share
+  MKC_PATH_SHARE_MKC|absolute|path to the .../share/mkc/ directory
   MKC_PATH_STAGE|relative|mkc_files/project/stage/${prefix}
   MKC_PATH_STAGE_BIN|relative|mkc_files/project/stage/${prefix}/bin
   MKC_PATH_STAGE_INCLUDE|relative|mkc_files/project/stage/${prefix}/include

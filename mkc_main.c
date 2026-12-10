@@ -161,9 +161,9 @@ main (int argc, char *argv [])
   }
 
   log = mkc_log_init (mkcerr);
-  path_build (MKC_PATH_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", mkcerr);
+  path_build (MKC_PATH_BLD_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", mkcerr);
   mkc_log_open (log, tbuff, mkcoptions.loglevel, MKC_LOG_OPEN_NEW);
-  path_build (MKC_PATH_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_CWD, tbuff, MKC_PATH_MAX, NULL, mkcerr);
   mkc_log (log, MKC_LOG_GENERAL, "-- cwd: %s\n", tbuff);
 
   mkc_message_set_level (mkcoptions.verbose);
@@ -203,7 +203,7 @@ main (int argc, char *argv [])
   /* try loading the cache based on the name of the .mkc file */
   /* note that the cache may not exist if the .mkc name and the project */
   /* name set in the .mkc differ */
-  path_build (MKC_PATH_CACHE_NAME, cachename, MKC_PATH_MAX, NULL, mkcerr);
+  path_build (MKC_PATH_BLD_CACHE_NAME, cachename, MKC_PATH_MAX, NULL, mkcerr);
   mkcoptions.cache_processed = parse_load_cache (parse, parsefn, cachename,
       mkcoptions.cleancache, mkcoptions.cache_processed, mkcerr);
   tmppath_release (tmppath, cachename);

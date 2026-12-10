@@ -1,7 +1,7 @@
 # this code is in the public domain
 
 PROJECT=myproject
-MKC=mkc
+MKC=
 
 .PHONY all
 all: buildmkc setmkc project
@@ -12,15 +12,19 @@ setmkc:
 	  MKC=./mkc/mkc; \
 	fi
 
-project:
+.PHONY project
+project: buildmkc
+        setmkc
 	$(MKC) $(PROJECT).mkc
 
 .PHONY clean
 clean:
-	./$(MKC) --clean -exit
+        setmkc
+	$(MKC) --clean -exit
 
 .PHONY distclean
 distclean:
+        setmkc
 	$(MKC) --clean-cache --clean -exit
 
 # if an mkc directory is present, build mkc first

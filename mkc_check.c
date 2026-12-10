@@ -168,7 +168,7 @@ check_system_type (check_t *check, mkc_compiler_t compiler)
 
   inc = tmppath_get (check->tmppath);
   *inc = '\0';
-  path_build (MKC_PATH_MKC_SHR_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
 
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
@@ -200,7 +200,7 @@ check_system_id (check_t *check, mkc_compiler_t compiler)
   inc = tmppath_get (check->tmppath);
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: system-id\n");
-  path_build (MKC_PATH_MKC_SHR_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);
@@ -247,7 +247,7 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
 
   inc = tmppath_get (check->tmppath);
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: lib-location\n");
-  path_build (MKC_PATH_MKC_SHR_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);
@@ -277,7 +277,7 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
 
   inc = tmppath_get (check->tmppath);
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: compiler-id\n");
-  path_build (MKC_PATH_MKC_SHR_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);

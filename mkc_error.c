@@ -17,6 +17,7 @@
 static char const * const mkcerrormsg [] = {
   [MKC_OK] = "success",
   [MKC_OK_CHANGE] = "success, cache invalidated",
+  [MKC_ERR_BUILD_FAILURE] = "build failure",
   [MKC_ERR_COMPILER_FAILURE] = "compiler failure",
   [MKC_ERR_DEPENDENCY_CYCLE] = "dependency cycle",
   [MKC_ERR_DIR_NOT_A_DIR] = "not a directory",
