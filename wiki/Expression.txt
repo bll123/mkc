@@ -9,9 +9,9 @@ other string operators.
 
 Listed by precedence (high to low):
 
-* __file\_exists is\_defined is\_dictionary is\_directory is\_list__
+* __is\_file is\_dictionary is\_directory is\_list is\_newer__
 * Unary: __&plus; &#8209; !__
-* __* / %__
+* __\* / %__
 * __&plus; &#8209;__
 * __< <= > >= lt le gt ge__
 * __== != eq ne eq~ ne~__
@@ -24,7 +24,7 @@ __&plus; &#8209; !__
 
 Binary Operations on Integers
 
-__&plus; &#8209; * / % && || == != < <= > >=__
+__&plus; &#8209; \* / % && || == != < <= > >=__
 
 Binary Operations on Strings
 
@@ -40,7 +40,7 @@ false is returned.
 
 Internal Functions
 
-__file\_exists (_path_)__ returns true if _path_ exists and is a
+__is\_file (_path_)__ returns true if _path_ exists and is a
 file.
 
 __is\_defined (_variable&#8209;name_)__ returns true if the variable
@@ -54,6 +54,9 @@ directory.
 
 __is\_list (_variable&#8209;name_)__ returns true if the variable is
 defined and is a list.
+
+__is\_newer (_patha_ _pathb_)__ returns true if patha is newer than
+pathb.
 
 ##### Examples
 
