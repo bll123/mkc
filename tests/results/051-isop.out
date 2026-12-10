@@ -1,15 +1,22 @@
-  ok a
-  ok b
-  ok c
-  ok d
-  ok e
-  ok a
-  ok b
-  ok c
-  ok d
-  ok e
-  ok a
-  ok b
-  ok c
-  ok d
-  ok e
+  ok def a
+  ok def b
+  ok def c
+  ok def d
+  ok def e
+  ok list a
+  ok list b
+  ok list c
+  ok list d
+  ok list e
+  ok dict a
+  ok dict b
+  ok dict c
+  ok dict d
+  ok dict e
+  ok file a
+  ok file b
+  ok file c
+  ok dir a
+  ok dir b
+  ok dir c
+  ok dir d

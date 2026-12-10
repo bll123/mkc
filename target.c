@@ -243,13 +243,13 @@ target_check_dependencies_ts (target_t *target,
   mkc_message (MKC_V_DEPENDENCY, "check dependency timestamps for %s\n", filepath);
   if (! sv_is_defined (target->sv, svtype,
       filepath, MKC_C_BVAR_DEPENDENCY)) {
-    mkc_message (MKC_V_DEPENDENCY, "%s is not in the cache\n", filepath);
+    mkc_message (MKC_V_DEPENDENCY, "%s is not in the cache (ood)\n", filepath);
     return TARGET_OUT_OF_DATE;
   }
 
   fts = target_get_timestamp (target, filepath);
   if (fts == 0) {
-    mkc_message (MKC_V_DEPENDENCY, "%s does not exist\n", filepath);
+    mkc_message (MKC_V_DEPENDENCY, "%s does not exist (ood)\n", filepath);
     /* can short-circuit any filepath that does not have a timestamp set */
     return TARGET_OUT_OF_DATE;
   }
@@ -264,7 +264,7 @@ target_check_dependencies_ts (target_t *target,
     mkc_message (MKC_V_DEPENDENCY, "checking %s\n", target->depname);
 
     if (ts == 0 || ts >= fts) {
-      mkc_message (MKC_V_DEPENDENCY, "dependency %s >= %s\n",
+      mkc_message (MKC_V_DEPENDENCY, "dependency %s >= %s (ood)\n",
           target->depname, filepath);
       return TARGET_OUT_OF_DATE;
     }

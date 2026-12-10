@@ -282,10 +282,8 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
     }
     case MKC_PATH_BLD_STAGE_SHARE: {
       p = path_build_stage_dir (buff, sz, "share", NULL);
-fprintf (stderr, "pu: g-share: %s\n", buff);
       p = stpecpy (p, buff + sz, "/");
       p = stpecpy (p, buff + sz, mkc_dirs [MKC_IDIR_PROJECT]);
-fprintf (stderr, "pu: g-share: %s\n", buff);
       break;
     }
     case MKC_PATH_BLD_BUILD_MAX: {
@@ -557,13 +555,11 @@ path_init (mkc_error_t *mkcerr)
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, temp);
     p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
-fprintf (stderr, "pu: share: %s\n", mkc_dirs [dir]);
   dir = MKC_IDIR_SHARE_MKC;
   p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_SHARE]);
   if (! islocal && ! iscwd) {
     p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/mkc");
   }
-fprintf (stderr, "pu: share-mkc: %s\n", mkc_dirs [dir]);
 
   free (tbuff);
 

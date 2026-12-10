@@ -62,6 +62,7 @@ fileop_open (const char *fname, const char *mode)
   return fh;
 }
 
+/* checks for existence, not whether it is a file */
 bool
 fileop_exists (const char *fname)
 {

@@ -8,80 +8,117 @@
 .set d [[ 'a' 1 'b' 2 ]];
 
 .if (is_defined (a)) {
-  .print '  ok a';
+  .print '  ok def a';
 } .else {
-  .print '  fail a';
+  .print '  fail def a';
 }
 .if (is_defined (b)) {
-  .print '  ok b';
+  .print '  ok def b';
 } .else {
-  .print '  fail b';
+  .print '  fail def b';
 }
 .if (is_defined (c)) {
-  .print '  ok c';
+  .print '  ok def c';
 } .else {
-  .print '  fail c';
+  .print '  fail def c';
 }
 .if (is_defined (d)) {
-  .print '  ok d';
+  .print '  ok def d';
 } .else {
-  .print '  fail d';
+  .print '  fail def d';
 }
 .if (is_defined (e)) {
-  .print '  fail e';
+  .print '  fail def e';
 } .else {
-  .print '  ok e';
+  .print '  ok def e';
 }
 
 .if (is_list (a)) {
-  .print '  ok a';
+  .print '  ok list a';
 } .else {
-  .print '  fail a';
+  .print '  fail list a';
 }
 .if (is_list (b)) {
-  .print '  fail b';
+  .print '  fail list b';
 } .else {
-  .print '  ok b';
+  .print '  ok list b';
 }
 .if (is_list (c)) {
-  .print '  fail c';
+  .print '  fail list c';
 } .else {
-  .print '  ok c';
+  .print '  ok list c';
 }
 .if (is_list (d)) {
-  .print '  fail d';
+  .print '  fail list d';
 } .else {
-  .print '  ok d';
+  .print '  ok list d';
 }
 .if (is_list (e)) {
-  .print '  fail e';
+  .print '  fail list e';
 } .else {
-  .print '  ok e';
+  .print '  ok list e';
 }
 
 .if (is_dictionary (a)) {
-  .print '  fail a';
+  .print '  fail dict a';
 } .else {
-  .print '  ok a';
+  .print '  ok dict a';
 }
 .if (is_dictionary (b)) {
-  .print '  fail b';
+  .print '  fail dict b';
 } .else {
-  .print '  ok b';
+  .print '  ok dict b';
 }
 .if (is_dictionary (c)) {
-  .print '  fail c';
+  .print '  fail dict c';
 } .else {
-  .print '  ok c';
+  .print '  ok dict c';
 }
 .if (is_dictionary (d)) {
-  .print '  ok d';
+  .print '  ok dict d';
 } .else {
-  .print '  fail d';
+  .print '  fail dict d';
 }
 .if (is_dictionary (e)) {
-  .print '  fail e';
+  .print '  fail dict e';
 } .else {
-  .print '  ok e';
+  .print '  ok dict e';
 }
 
+.if (is_file ('mkc_process.c')) {
+  .print '  ok file a';
+} .else {
+  .print '  fail file a';
+}
+.if (is_file ('share')) {
+  .print '  fail file b';
+} .else {
+  .print '  ok file b';
+}
+.if (is_file ('unknown')) {
+  .print '  fail file c';
+} .else {
+  .print '  ok file c';
+}
+
+.if (is_directory ('share')) {
+  .print '  ok dir a';
+} .else {
+  .print '  fail dir a';
+}
+# synonym
+.if (is_folder ('share')) {
+  .print '  ok dir b';
+} .else {
+  .print '  fail dir b';
+}
+.if (is_directory ('mkc_process.c')) {
+  .print '  fail dir c';
+} .else {
+  .print '  ok dir c';
+}
+.if (is_directory ('unknown')) {
+  .print '  fail dir d';
+} .else {
+  .print '  ok dir d';
+}

@@ -17,24 +17,24 @@
 .copy dirop.c ${tfa};
 
 .move ${tfa} ${tfb};
-.if (file_exists (${tfa}) || file_exists (${tfc})) {
+.if (is_file (${tfa}) || is_file (${tfc})) {
   .print 'fail a';
 } .else {
   .print 'ok a';
 }
-.if (file_exists (${tfb})) {
+.if (is_file (${tfb})) {
   .print 'ok b';
 } .else {
   .print 'fail b';
 }
 
 .move ${tfb} ${tfc};
-.if (file_exists (${tfa}) || file_exists (${tfb})) {
+.if (is_file (${tfa}) || is_file (${tfb})) {
   .print 'fail c';
 } .else {
   .print 'ok c';
 }
-.if (file_exists (${tfc})) {
+.if (is_file (${tfc})) {
   .print 'ok d';
 } .else {
   .print 'fail d';
@@ -42,12 +42,12 @@
 
 # move to dir
 .move ${tfc} ${p};
-.if (file_exists (${tfb}) || file_exists (${tfc})) {
+.if (is_file (${tfb}) || is_file (${tfc})) {
   .print 'fail e';
 } .else {
   .print 'ok e';
 }
-.if (file_exists (${tfa})) {
+.if (is_file (${tfa})) {
   .print 'ok f';
 } .else {
   .print 'fail f';

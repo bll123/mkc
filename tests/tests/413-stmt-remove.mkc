@@ -6,13 +6,13 @@
 
 # copy to another file
 .copy mkc_process.c ${tf};
-.if (file_exists (${tf})) {
+.if (is_file (${tf})) {
   .print 'ok a';
 } .else {
   .print 'fail a';
 }
 .remove ${tf};
-.if (file_exists (${tf})) {
+.if (is_file (${tf})) {
   .print 'fail a';
 } .else {
   .print 'ok a';

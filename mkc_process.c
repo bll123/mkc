@@ -321,7 +321,7 @@ process_init (scopedvar_t *sv,
   process->attr.printerrors = false;
   process->attr.library_version_style = MKC_LIB_VERS_FULL;
   process->attr.library_name_style = MKC_LIB_SFX_LEADING;
-  process->attr.library_internal_version = MKC_LIB_INT_VERS_SONAME;
+  process->attr.library_embedded_version = MKC_LIB_EMBED_VERS_SONAME;
 
   process->mkc_ts = 0;
   process->cleaned = false;
@@ -724,9 +724,9 @@ process_other_op (process_t *process, astnode_token_t asttype,
   *tbuff = '\0';
 
   switch (iasttype) {
-    case MKC_T_OP_FILE_EXISTS: {
+    case MKC_T_OP_IS_FILE: {
       sv_value_get_str (process->sv, vala, tbuff, MKC_PATH_MAX);
-      result = fileop_exists (tbuff);
+      result = fileop_exists (tbuff) && ! fileop_is_directory (tbuff);
       break;
     }
     case MKC_T_OP_IS_DEFINED: {
@@ -1715,7 +1715,7 @@ process_stmt_create_file (process_t *process, value_t *value)
 
     file = list_get_by_idx (flist, fidx);
     sv_value_get_str (process->sv, file, filepath, MKC_PATH_MAX);
-    target_create_target (process->target, filepath, TGT_T_SOURCE, NULL);
+    target_create_target (process->target, filepath, TGT_T_USER_FILE, NULL);
 
     if (! changed &&
         sv_is_defined (process->sv, SV_T_BUILD_DATA,
@@ -2145,7 +2145,7 @@ process_stmt_library (process_t *process, value_t *valnm)
         MKC_C_BVAR_LIB_PATH_BASE, tpath, MKC_VCTXT_BUILD);
     tmppath_release (process->tmppath, tpath);
 
-    if (process->attr.library_internal_version == MKC_LIB_INT_VERS_SONAME) {
+    if (process->attr.library_embedded_version == MKC_LIB_EMBED_VERS_SONAME) {
       /* avoid gcc format-truncation warnings */
       if (snprintf (temp, sizeof (temp), "%s%s.%s", nm, libext, libmajorvers) < 0) {
         abort ();
@@ -2153,7 +2153,7 @@ process_stmt_library (process_t *process, value_t *valnm)
       process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
           MKC_COMP_FLAG_LIB_SONAME, temp);
     }
-    if (process->attr.library_internal_version == MKC_LIB_INT_VERS_VERSION) {
+    if (process->attr.library_embedded_version == MKC_LIB_EMBED_VERS_VERSION) {
       process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
           MKC_COMP_FLAG_LIB_VERSION, libvers);
       if (snprintf (temp, sizeof (temp), "%s.0.0", libmajorvers) < 0) {
@@ -4195,6 +4195,10 @@ process_initial_checks (process_t *process)
   if (process->iswindows) {
     process->attr.library_version_style = MKC_LIB_VERS_NONE;
   }
+  if (process->systype == MKC_ISYS_LINUX &&
+      process->sysid == MKC_ISYS_ID_FEDORA) {
+    process->attr.library_version_style = MKC_LIB_VERS_NO_MAJOR;
+  }
 
   /* library naming style */
 
@@ -4205,7 +4209,7 @@ process_initial_checks (process_t *process)
   /* library internal version number */
 
   if (process->ismacos) {
-    process->attr.library_internal_version = MKC_LIB_INT_VERS_VERSION;
+    process->attr.library_embedded_version = MKC_LIB_EMBED_VERS_VERSION;
   }
 
   process_set_path_vars (process);

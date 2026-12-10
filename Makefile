@@ -95,4 +95,6 @@ bootstrapsetup:
 test-install:
 	@if [ "$(PREFIX)" = "" ]; then echo "No prefix set"; exit 1; fi
 	@$(MAKE) tclean
+	@$(MAKE) all
+	./mkc --prefix "$(PREFIX)" -t stage mkc.mkc
 	cp -r mkc_files/mkc/stage/* /

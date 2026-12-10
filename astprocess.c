@@ -1167,7 +1167,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
-    case MKC_T_OP_FILE_EXISTS:
+    case MKC_T_OP_IS_FILE:
     case MKC_T_OP_IS_DEFINED:
     case MKC_T_OP_IS_DICTIONARY:
     case MKC_T_OP_IS_DIRECTORY:

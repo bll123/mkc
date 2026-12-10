@@ -45,9 +45,9 @@ typedef enum {
 } lib_name_style_t;
 
 typedef enum {
-  MKC_LIB_INT_VERS_SONAME,
-  MKC_LIB_INT_VERS_VERSION,
-  MKC_LIB_INT_VERS_WINRC,
+  MKC_LIB_EMBED_VERS_SONAME,
+  MKC_LIB_EMBED_VERS_VERSION,
+  MKC_LIB_EMBED_VERS_WINRC,
 } lib_internal_vers_t;
 
 typedef struct mkc_attribute_t {
@@ -66,7 +66,7 @@ typedef struct mkc_attribute_t {
   int                 headertype;
   lib_name_style_t    library_name_style;
   lib_vers_style_t    library_version_style;
-  lib_internal_vers_t library_internal_version;
+  lib_internal_vers_t library_embedded_version;
   bool                display_compile_output;
   bool                localheader;
   bool                negate;

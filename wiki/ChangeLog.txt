@@ -8,6 +8,10 @@
 
 * Bug Fixes:
     * Fix paths to system share.
+    * Fix .create_file (introduced in 0.9).
+* Changes:
+    * Add 'is_folder' as a synonym to 'is_directory'.
+    * Rename 'file_exists' to 'is_file'.
 
 -->
 

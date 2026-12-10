@@ -12,7 +12,7 @@
 
 # copy to another file
 .copy dirop.c ${tf};
-.if (file_exists (${tf})) {
+.if (is_file (${tf})) {
   .print 'ok a';
 } .else {
   .print 'fail a';
@@ -20,7 +20,7 @@
 
 # copy to a directory
 .copy dirop.c ${p};
-.if (file_exists ("${p}/dirop.c")) {
+.if (is_file ("${p}/dirop.c")) {
   .print 'ok b';
 } .else {
   .print 'fail b';
@@ -28,7 +28,7 @@
 
 # copy to a directory
 .copy dirop.c ${subp};
-.if (file_exists ("${subp}/dirop.c")) {
+.if (is_file ("${subp}/dirop.c")) {
   .print 'ok c';
 } .else {
   .print 'fail c';
@@ -36,12 +36,12 @@
 
 # copy multiple to a directory
 .copy dirop.c ast.c ${p};
-.if (file_exists ("${p}/dirop.c")) {
+.if (is_file ("${p}/dirop.c")) {
   .print 'ok d';
 } .else {
   .print 'fail d';
 }
-.if (file_exists ("${p}/ast.c")) {
+.if (is_file ("${p}/ast.c")) {
   .print 'ok e';
 } .else {
   .print 'fail e';
@@ -49,7 +49,7 @@
 
 # copy to a directory
 .copy ${subp} ${newp};
-.if (file_exists ("${newp}/dirop.c")) {
+.if (is_file ("${newp}/dirop.c")) {
   .print 'ok f';
 } .else {
   .print 'fail f';
