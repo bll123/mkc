@@ -1,22 +1,24 @@
 ### Examples
 
 * 01-basic
-  simple single .c file
+  Simple single .c file.
 * 02-no-project
-  no project statement in the .mkc file
+  No project statement in the .mkc file.
 * 03-linkflag
-  simple requiring the math library
+  Simple requiring the math library.
 * 04-compileflag
-  simple requiring compilation flags
+  Simple requiring compilation flags.
 * 05-multifile
-  a project with multiple source files
-* 06-createfile
-  a project where a file must be created
+  A project with multiple source files.
+* 06-buildfile
+  A project where a file must be created based on a dependency.
 * 07-object
-  an object file is created and then used
+  An object file is created and then used
 * 08-static-library
-  a static library is used
+  A static library is used
 * 09-shared-library-origin
-  a shared library is used.  runpath is set to ${ORIGIN}/../lib
+  A shared library is used.  runpath is set to ${ORIGIN}/../lib
 * 10-shared-library-abs
-  a shared library is used.  runpath is set to the absolute path
+  A shared library is used.  runpath is set to the absolute path
+* 11-shared-library-versioned
+  A shared library is used.  The library is versioned.

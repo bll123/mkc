@@ -4,7 +4,7 @@
   .compiler c;
 }
 
-.create_file hw.c {
+.build_file hw.c {
   .source hw.txt;
   .command cp hw.txt hw.c;
 }

@@ -192,7 +192,7 @@ sanitize_flags 'sanitize';
   .add_compile_flag ${pcre_COMPFLAGS};
 }
 
-# build
+# share/ setup
 
 # The share/include files are used during initial setup.
 # These are not end-user include files.
@@ -208,6 +208,8 @@ sanitize_flags 'sanitize';
     }
   }
 }
+
+# build
 
 .build_file mkc_lex.c mkc_lex.h {
   .source mkc_lex.l;
