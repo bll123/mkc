@@ -188,7 +188,9 @@
 %token T_ATTR_ALTERNATE       ".alternate"
 %token T_ATTR_COMP_FLAGS      ".compiler_flags"
 %token T_ATTR_COMPILER        ".compiler"
+%token T_ATTR_COPYRIGHT       ".copyright"
 %token T_ATTR_DEFINE_FALSE    ".define_false"
+%token T_ATTR_DESCRIPTION     ".description"
 %token T_ATTR_DO_NOT_STAGE    ".do_not_stage"
 %token T_ATTR_FAILURE         ".on_failure"
 %token T_ATTR_HEADER          ".header"
@@ -197,6 +199,7 @@
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
 %token T_ATTR_LIBRARY_STYLE   ".library_style"
 %token T_ATTR_LIBRARY_VERSION ".library_version"
+%token T_ATTR_LICENSE         ".license"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
 %token T_ATTR_MATCH           ".match"
 %token T_ATTR_METHOD          ".method"
@@ -266,10 +269,11 @@
 %type <astnode> chk_member chk_package chk_shell_extract chk_size chk_type
 // attributes
 %type <astnode> attr attr_alternate attr_compiler
-%type <astnode> attr_compilerflags
-%type <astnode> attr_define_false attr_do_not_stage attr_failure attr_header
+%type <astnode> attr_compilerflags attr_copyright attr_define_false
+%type <astnode> attr_description attr_do_not_stage attr_failure attr_header
 %type <astnode> attr_input attr_libraries
-%type <astnode> attr_librunpath attr_libstyle attr_libversion attr_linkflags
+%type <astnode> attr_librunpath attr_libstyle attr_libversion
+%type <astnode> attr_license attr_linkflags
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
 %type <astnode> attr_success attr_vcontext attr_version attr_voutput
@@ -473,7 +477,15 @@ attr[v]:
     {
       $v = $a;
     }
+  | attr_copyright[a]
+    {
+      $v = $a;
+    }
   | attr_define_false[a]
+    {
+      $v = $a;
+    }
+  | attr_description[a]
     {
       $v = $a;
     }
@@ -506,6 +518,10 @@ attr[v]:
       $v = $a;
     }
   | attr_libversion[a]
+    {
+      $v = $a;
+    }
+  | attr_license[a]
     {
       $v = $a;
     }
@@ -1169,11 +1185,27 @@ attr_compiler[v]:
     }
   ;
 
+attr_copyright[v]:
+    T_ATTR_COPYRIGHT varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_COPYRIGHT,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
 /* define-if-false flag for configure */
 attr_define_false[v]:
     T_ATTR_DEFINE_FALSE T_SEMICOLON
     {
       $v = ast_mk_attribute (ast, NULL, MKC_T_ATTR_DEFINE_FALSE,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_description[v]:
+    T_ATTR_DESCRIPTION varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_DESCRIPTION,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -1245,6 +1277,14 @@ attr_libversion[v]:
     T_ATTR_LIBRARY_VERSION varvalue[a] T_SEMICOLON
     {
       $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_LIBRARY_VERSION,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_license[v]:
+    T_ATTR_LICENSE varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_LICENSE,
           yylloc.first_line, yylloc.first_column);
     }
   ;

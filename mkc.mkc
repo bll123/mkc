@@ -10,6 +10,9 @@
 
 .project mkc {
   .compiler c;
+  .copyright 'Copyright 2026 Brad Lanam Pleasant Hill CA';
+  .description 'Configuration and Build Tool';
+  .license 'zlib/libpng';
   .version ${VERSION};
 }
 

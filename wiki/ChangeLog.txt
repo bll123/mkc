@@ -4,7 +4,10 @@
 
 <!--
 
-**0.11 2026-12-10**
+**0.12 2026-----**
+
+* New Features:
+    * Project Attributes: .copyright, .description, .license.
 
 -->
 

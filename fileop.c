@@ -431,8 +431,6 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
   return rc;
 }
 
-// ### fix this to return proper errors
-
 /* link if possible, otherwise copy */
 /* requires a proper path for the link */
 /* windows has had symlinks for ages, but they require either */
@@ -440,12 +438,15 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
 /* shell links would be fine probably, but creating them is a hassle */
 int
 fileop_link_copy (const char *path, const char *name,
-    mkc_error_t *mkcerr MKC_ATTR_UNUSED)
+    mkc_error_t *mkcerr)
 {
   int       rc = -1;
 
 #if _function_symlink
   rc = fileop_link_create (path, name);
+  if (rc != 0) {
+    mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, path);
+  }
 #else
   rc = fileop_file_copy (path, name, mkcerr);
 #endif

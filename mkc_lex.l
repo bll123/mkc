@@ -199,7 +199,9 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".alternate"                { return T_ATTR_ALTERNATE; }
 ".compiler"                 { return T_ATTR_COMPILER; }
 ".compiler_flags"           { return T_ATTR_COMP_FLAGS; }
+".copyright"                { return T_ATTR_COPYRIGHT; }
 ".define_if_false"          { return T_ATTR_DEFINE_FALSE; }
+".description"              { return T_ATTR_DESCRIPTION; }
 ".do_not_stage"             { return T_ATTR_DO_NOT_STAGE; }
 ".on_failure"               { return T_ATTR_FAILURE; }
 ".header"                   { return T_ATTR_HEADER; }
@@ -207,6 +209,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".libraries"                { return T_ATTR_LIBRARIES; }
 ".library_style"            { return T_ATTR_LIBRARY_STYLE; }
 ".library_version"          { return T_ATTR_LIBRARY_VERSION; }
+".license"                  { return T_ATTR_LICENSE; }
 ".link_flags"               { return T_ATTR_LINK_FLAGS; }
 ".match"                    { return T_ATTR_MATCH; }
 ".method"                   { return T_ATTR_METHOD; }

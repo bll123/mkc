@@ -121,6 +121,9 @@ with the mkc_files directory may be absolute.
   MKC_PATH_PKGCONF|string|path to pkgconf
   MKC_PATH_PKG_CONFIG|string|path to pkg-config
   MKC_PROFILE_NAME|string|
+  MKC_PROJECT_COPYRIGHT|string|
+  MKC_PROJECT_LICENSE|string|
   MKC_PROJECT_NAME|string|
+  MKC_PROJECT_VERSION|string|
 
 [Wiki Home](Home)

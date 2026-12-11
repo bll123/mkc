@@ -27,11 +27,17 @@ attribute.
     .project mkctest {
       .compiler objc;
       .version '0.3';
+      .copyright 'public domain';
+      .license 'public domain';
+      .description 'test project';
     }
 
 ##### Attributes
 
 * [.compiler](AttrCompiler)
+* [.copyright](AttrCopyright)
+* [.description](AttrDescription)
+* [.license(AttrLicense)
 * [.version](AttrVersion)
 
 [Wiki Home](Home)

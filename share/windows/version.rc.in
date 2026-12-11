@@ -1,0 +1,25 @@
+1 VERSIONINFO
+FILEVERSION  ${MKC_T_VERSION}
+PRODUCTVERSION  ${MKC_PROJECT_VERSION}
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904E4"
+    BEGIN
+      VALUE "FileDescription",    "${MKC_T_FILENAME}\0"
+      VALUE "FileVersion",        "${MKC_T_VERSION}\0"
+      VALUE "InternalName",       "${MKC_PROJECT_NAME}\0"
+      VALUE "LegalCopyright",     "${MKC_PROJECT_COPYRIGHT}\0"
+      VALUE "LegalTrademarks1",   "${MKC_PROJECT_LICENSE}\0"
+      VALUE "OriginalFilename",   "${MKC_T_FILENAME}\0"
+      VALUE "ProductName",        "${MKC_PROJECT_NAME}\0"
+      VALUE "ProductVersion",     "${MKC_PROJECT_VERSION}\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 0x04E4
+  END
+END

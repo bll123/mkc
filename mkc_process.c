@@ -167,10 +167,13 @@ static const char *compidnames [MKC_ICOMP_ID_MAX] = {
 };
 
 static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
+  [MKC_ATTR_COPYRIGHT] = MKC_CONTEXT_PROJECT,
+  [MKC_ATTR_DESCRIPTION] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE,
 // ### might have to change context-target to more specific values
   [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET,
   [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET,
+  [MKC_ATTR_LICENSE] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_MATCH] = MKC_CONTEXT_CHK_INC,
 // ### might have to change context-target to more specific values
   [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET,
@@ -197,7 +200,10 @@ static char const * const MKC_C_IVARMACRO = "MKC_I_VARIADIC_MACRO";
 static char const * const MKC_C_LIBSHAREDNAME = "MKC_LIB_SHARED_NAME";
 static char const * const MKC_C_LOOPLIMIT = "MKC_LOOP_LIMIT";
 static char const * const MKC_C_PATH = "MKC_PATH";
+static char const * const MKC_C_PROJECT_COPYRIGHT = "MKC_PROJECT_COPYRIGHT";
+static char const * const MKC_C_PROJECT_DESCRIPTION = "MKC_PROJECT_DESCRIPTION";
 static char const * const MKC_C_PROJECT_LIB_VERS = "MKC_PROJECT_LIBRARY_VERSION";
+static char const * const MKC_C_PROJECT_LICENSE = "MKC_PROJECT_LICENSE";
 static char const * const MKC_C_PROJECT_NAME = "MKC_PROJECT_NAME";
 static char const * const MKC_C_PROJECT_VERS = "MKC_PROJECT_VERSION";
 
@@ -2612,14 +2618,30 @@ process_stmt_project (process_t *process, value_t *valnm)
 
   sv_set_str (process->sv, SV_T_INTERNAL,
       MKC_C_PROJECT_NAME, NULL, process->projectname, MKC_VCTXT_SYSTEM);
-  if (process->attr.str [MKC_ATTR_VERSION] != NULL) {
+
+  if (process->attr.str [MKC_ATTR_COPYRIGHT] != NULL) {
     sv_set_str (process->sv, SV_T_INTERNAL,
-        MKC_C_PROJECT_VERS, NULL, process->attr.str [MKC_ATTR_VERSION],
+        MKC_C_PROJECT_COPYRIGHT, NULL, process->attr.str [MKC_ATTR_COPYRIGHT],
+        MKC_VCTXT_RESET);
+  }
+  if (process->attr.str [MKC_ATTR_DESCRIPTION] != NULL) {
+    sv_set_str (process->sv, SV_T_INTERNAL,
+        MKC_C_PROJECT_DESCRIPTION, NULL, process->attr.str [MKC_ATTR_DESCRIPTION],
         MKC_VCTXT_RESET);
   }
   if (process->attr.str [MKC_ATTR_LIB_VERSION] != NULL) {
     sv_set_str (process->sv, SV_T_INTERNAL,
         MKC_C_PROJECT_LIB_VERS, NULL, process->attr.str [MKC_ATTR_LIB_VERSION],
+        MKC_VCTXT_RESET);
+  }
+  if (process->attr.str [MKC_ATTR_LICENSE] != NULL) {
+    sv_set_str (process->sv, SV_T_INTERNAL,
+        MKC_C_PROJECT_LICENSE, NULL, process->attr.str [MKC_ATTR_LICENSE],
+        MKC_VCTXT_RESET);
+  }
+  if (process->attr.str [MKC_ATTR_VERSION] != NULL) {
+    sv_set_str (process->sv, SV_T_INTERNAL,
+        MKC_C_PROJECT_VERS, NULL, process->attr.str [MKC_ATTR_VERSION],
         MKC_VCTXT_RESET);
   }
 
@@ -2851,12 +2873,6 @@ process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
     tmppath_release (process->tmppath, from);
     return;
   }
-  if (! fileop_exists (from)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, from);
-    process_attr_clear (process);
-    tmppath_release (process->tmppath, from);
-    return;
-  }
 
   target = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
@@ -2892,25 +2908,31 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   switch (iasttype) {
-    case MKC_T_ATTR_VCONTEXT:     { attrtype = MKC_ATTR_VCONTEXT; break; }
+    case MKC_T_ATTR_COPYRIGHT:    { attrtype = MKC_ATTR_COPYRIGHT; break; }
+    case MKC_T_ATTR_DESCRIPTION:  { attrtype = MKC_ATTR_DESCRIPTION; break; }
     case MKC_T_ATTR_INPUT:        { attrtype = MKC_ATTR_INPUT; break; }
     case MKC_T_ATTR_LIBRARY_VERSION: { attrtype = MKC_ATTR_LIB_VERSION; break; }
+    case MKC_T_ATTR_LICENSE:      { attrtype = MKC_ATTR_LICENSE; break; }
     case MKC_T_ATTR_MATCH:        { attrtype = MKC_ATTR_MATCH; break; }
     case MKC_T_ATTR_METHOD:       { attrtype = MKC_ATTR_METHOD; break; }
     case MKC_T_ATTR_NAMESPACE:    { attrtype = MKC_ATTR_NAMESPACE; break; }
     case MKC_T_ATTR_OUTPUT:       { attrtype = MKC_ATTR_OUTPUT; break; }
+    case MKC_T_ATTR_VCONTEXT:     { attrtype = MKC_ATTR_VCONTEXT; break; }
     case MKC_T_ATTR_VERSION:      { attrtype = MKC_ATTR_VERSION; break; }
     case MKC_T_ATTR_VOUTPUT:      { attrtype = MKC_ATTR_VOUTPUT; break; }
   }
 
   switch (iasttype) {
-    case MKC_T_ATTR_VCONTEXT:
+    case MKC_T_ATTR_COPYRIGHT:
+    case MKC_T_ATTR_DESCRIPTION:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_LIBRARY_VERSION:
+    case MKC_T_ATTR_LICENSE:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:
     case MKC_T_ATTR_NAMESPACE:
     case MKC_T_ATTR_OUTPUT:
+    case MKC_T_ATTR_VCONTEXT:
     case MKC_T_ATTR_VERSION:
     case MKC_T_ATTR_VOUTPUT: {
       ctxt = attrcontext [attrtype];
@@ -2951,14 +2973,17 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   switch (iasttype) {
-    case MKC_T_ATTR_VCONTEXT:
+    case MKC_T_ATTR_COPYRIGHT:
+    case MKC_T_ATTR_DESCRIPTION:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_LIBRARY_VERSION:
+    case MKC_T_ATTR_LICENSE:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:
     case MKC_T_ATTR_NAMESPACE:
     case MKC_T_ATTR_OUTPUT:
     case MKC_T_ATTR_VERSION:
+    case MKC_T_ATTR_VCONTEXT:
     case MKC_T_ATTR_VOUTPUT: {
       p = &process->attr.str [attrtype];
       break;

@@ -47,6 +47,7 @@ typedef struct target_t {
   mkc_error_t         * mkcerr;
   tmppath_t           * tmppath;
   char                * depname;
+  list_t              * libpathchk;
   bool                create_stage_bin;
   bool                create_stage_lib;
   bool                mkc_changed;
@@ -59,7 +60,7 @@ typedef enum {
 
 static const char * const dependency_delim = " \n\r\\";
 
-static bool target_chk_last_libpath (mkc_compiler_id_t compid, char *lastlibpath, size_t sz, const char *str);
+static bool target_chk_libpath (target_t *target, const char *str);
 static void target_topo_add_items_deps (target_t *target, toposort_t *topo, list_t *itemlist, sv_type_t svtype);
 static void target_create_stage_bin (target_t *target);
 static void target_create_stage_lib (target_t *target);
@@ -95,6 +96,7 @@ target_init (scopedvar_t *sv, compile_t *compile,
   target->tmppath = tmppath_init (mkcerr, 6, "target");
   target->depname = tmppath_get (target->tmppath);
   *target->depname = '\0';
+  target->libpathchk = list_init (MKC_LIST_SORTED, NULL, list_ind_compare, sizeof (char *), target->mkcerr);
 
   return target;
 }
@@ -108,6 +110,7 @@ target_free (target_t *target)
 
   tmppath_release (target->tmppath, target->depname);
   tmppath_free (target->tmppath);
+  list_free (target->libpathchk);
   free (target);
 }
 
@@ -128,6 +131,11 @@ target_get_flags (target_t *target, comp_flag_t compflag,
     return NULL;
   }
   chararr_set_duplicate (flags);
+
+  if (list_size (target->libpathchk) > 0) {
+    list_free (target->libpathchk);
+    target->libpathchk = list_init (MKC_LIST_SORTED, NULL, NULL, sizeof (char *), target->mkcerr);
+  }
 
   sviter = sv_iter_start (sv, SV_ITER_HIERARCHY);
   while ((profnm = sv_iter_next (sv, sviter)) != NULL) {
@@ -1074,18 +1082,17 @@ target_run_command (target_t *target, value_t *cmdlist)
 /* internal routines */
 
 static bool
-target_chk_last_libpath (mkc_compiler_id_t compid,
-    char *lastlibpath, size_t sz, const char *str)
+target_chk_libpath (target_t *target, const char *str)
 {
-  if (! mkc_flag_is_libpath (compid, str)) {
+  if (! mkc_flag_is_libpath (target->attr->compid, str)) {
     return false;
   }
 
-  if (strcmp (lastlibpath, str) == 0) {
+  if (list_find (target->libpathchk, &str)) {
     return true;
   }
 
-  stpecpy (lastlibpath, lastlibpath + sz, str);
+  list_set (target->libpathchk, &str);
   return false;
 }
 
@@ -1221,15 +1228,12 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
   listidx_t   fidx;
   bool        append_next = false;
   char        * str;
-  char        * lastlibpath;
   const char  * incflag;
   size_t      incflaglen;
 
   incflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_INCLUDE);
   incflaglen = compiler_get_flag_len (target->attr->compid, MKC_COMP_FLAG_INCLUDE);
 
-  lastlibpath = tmppath_get (target->tmppath);
-  *lastlibpath = '\0';
   str = tmppath_get (target->tmppath);
   *str = '\0';
 
@@ -1246,8 +1250,7 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
     if (! *str) {
       continue;
     }
-    if (target_chk_last_libpath (target->attr->compid,
-        lastlibpath, MKC_PATH_MAX, str)) {
+    if (target_chk_libpath (target, str)) {
       /* de-duplication check */
       continue;
     }
@@ -1282,7 +1285,6 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
     compile_append_flag (target->compile, ftype, NULL);
   }
 
-  tmppath_release (target->tmppath, lastlibpath);
   tmppath_release (target->tmppath, str);
 }
 

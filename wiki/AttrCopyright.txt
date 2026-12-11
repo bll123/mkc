@@ -1,0 +1,18 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .copyright (attribute)
+
+The __.copyright__ attribute is an attribute
+for the [.project](StmtProject) statement.
+
+    .copyright <copyright-string>;
+
+The __.copyright__ attribute defines the copyright for the project.
+
+The copyright string is used when populating Windows _version.rc_ files.
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

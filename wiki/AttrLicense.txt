@@ -1,0 +1,19 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .license (attribute)
+
+The __.license__ attribute is an attribute
+for the [.project](StmtProject) statement.
+
+    .license <license-string>;
+
+The __.license__ attribute defines the license for the project.  The
+license string should be short.
+
+The license string is used when populating Windows _version.rc_ files.
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
