@@ -854,6 +854,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     case MKC_T_ATTR_COPYRIGHT:
     case MKC_T_ATTR_DEFINE_FALSE:
     case MKC_T_ATTR_DESCRIPTION:
+    case MKC_T_ATTR_ICON:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_LICENSE:
     case MKC_T_ATTR_INPUT:

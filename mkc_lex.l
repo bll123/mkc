@@ -165,7 +165,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".copy"                       { return T_STMT_COPY; }
 ".copy_match"                 { return T_STMT_COPY_MATCH; }
-".build_file"                { return T_STMT_BUILD_FILE; }
+".build_file"                 { return T_STMT_BUILD_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".include"                    { return T_STMT_INCLUDE; }
 ".library"                    { return T_STMT_LIBRARY; }
@@ -206,6 +206,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".do_not_stage"             { return T_ATTR_DO_NOT_STAGE; }
 ".on_failure"               { return T_ATTR_FAILURE; }
 ".header"                   { return T_ATTR_HEADER; }
+".icon"                     { return T_ATTR_ICON; }
 ".input"                    { return T_ATTR_INPUT; }
 ".libraries"                { return T_ATTR_LIBRARIES; }
 ".library_style"            { return T_ATTR_LIBRARY_STYLE; }

@@ -195,6 +195,7 @@
 %token T_ATTR_DO_NOT_STAGE    ".do_not_stage"
 %token T_ATTR_FAILURE         ".on_failure"
 %token T_ATTR_HEADER          ".header"
+%token T_ATTR_ICON            ".icon"
 %token T_ATTR_INPUT           ".input"
 %token T_ATTR_LIBRARIES       ".libraries"
 %token T_ATTR_LIBRARY_RUNPATH ".runpath"
@@ -272,7 +273,7 @@
 %type <astnode> attr attr_alternate attr_company attr_compiler
 %type <astnode> attr_compilerflags attr_copyright attr_define_false
 %type <astnode> attr_description attr_do_not_stage attr_failure attr_header
-%type <astnode> attr_input attr_libraries
+%type <astnode> attr_icon attr_input attr_libraries
 %type <astnode> attr_librunpath attr_libstyle attr_libversion
 %type <astnode> attr_license attr_linkflags
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
@@ -503,6 +504,10 @@ attr[v]:
       $v = $a;
     }
   | attr_header[a]
+    {
+      $v = $a;
+    }
+  | attr_icon[a]
     {
       $v = $a;
     }
@@ -1244,6 +1249,14 @@ attr_header[v]:
     T_ATTR_HEADER pathlist[l] T_SEMICOLON
     {
       $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_HEADER,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_icon[v]:
+    T_ATTR_ICON varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_ICON,
           yylloc.first_line, yylloc.first_column);
     }
   ;

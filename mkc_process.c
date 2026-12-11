@@ -170,6 +170,7 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_COMPANY] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_COPYRIGHT] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_DESCRIPTION] = MKC_CONTEXT_PROJECT,
+  [MKC_ATTR_ICON] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE,
 // ### might have to change context-target to more specific values
   [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET,
@@ -204,6 +205,7 @@ static char const * const MKC_C_PATH = "MKC_PATH";
 static char const * const MKC_C_PROJECT_COMPANY = "MKC_PROJECT_COMPANY";
 static char const * const MKC_C_PROJECT_COPYRIGHT = "MKC_PROJECT_COPYRIGHT";
 static char const * const MKC_C_PROJECT_DESCRIPTION = "MKC_PROJECT_DESCRIPTION";
+static char const * const MKC_C_PROJECT_ICON = "MKC_PROJECT_ICON";
 static char const * const MKC_C_PROJECT_LIB_VERS = "MKC_PROJECT_LIBRARY_VERSION";
 static char const * const MKC_C_PROJECT_LICENSE = "MKC_PROJECT_LICENSE";
 static char const * const MKC_C_PROJECT_NAME = "MKC_PROJECT_NAME";
@@ -219,6 +221,7 @@ static mkc_prog_chk_t proglist [] = {
   { "ar", false },
   { "pkgconf", false },
   { "pkg-config", false },
+  { "windres", false },
   { NULL, false },
 };
 
@@ -2636,6 +2639,11 @@ process_stmt_project (process_t *process, value_t *valnm)
         MKC_C_PROJECT_DESCRIPTION, NULL, process->attr.str [MKC_ATTR_DESCRIPTION],
         MKC_VCTXT_RESET);
   }
+  if (process->attr.str [MKC_ATTR_ICON] != NULL) {
+    sv_set_str (process->sv, SV_T_INTERNAL,
+        MKC_C_PROJECT_ICON, NULL, process->attr.str [MKC_ATTR_ICON],
+        MKC_VCTXT_RESET);
+  }
   if (process->attr.str [MKC_ATTR_LIB_VERSION] != NULL) {
     sv_set_str (process->sv, SV_T_INTERNAL,
         MKC_C_PROJECT_LIB_VERS, NULL, process->attr.str [MKC_ATTR_LIB_VERSION],
@@ -2918,6 +2926,7 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_COMPANY:      { attrtype = MKC_ATTR_COMPANY; break; }
     case MKC_T_ATTR_COPYRIGHT:    { attrtype = MKC_ATTR_COPYRIGHT; break; }
     case MKC_T_ATTR_DESCRIPTION:  { attrtype = MKC_ATTR_DESCRIPTION; break; }
+    case MKC_T_ATTR_ICON:         { attrtype = MKC_ATTR_ICON; break; }
     case MKC_T_ATTR_INPUT:        { attrtype = MKC_ATTR_INPUT; break; }
     case MKC_T_ATTR_LIBRARY_VERSION: { attrtype = MKC_ATTR_LIB_VERSION; break; }
     case MKC_T_ATTR_LICENSE:      { attrtype = MKC_ATTR_LICENSE; break; }
@@ -2934,6 +2943,7 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_COMPANY:
     case MKC_T_ATTR_COPYRIGHT:
     case MKC_T_ATTR_DESCRIPTION:
+    case MKC_T_ATTR_ICON:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_LICENSE:
@@ -2985,6 +2995,7 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_COMPANY:
     case MKC_T_ATTR_COPYRIGHT:
     case MKC_T_ATTR_DESCRIPTION:
+    case MKC_T_ATTR_ICON:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_LICENSE:

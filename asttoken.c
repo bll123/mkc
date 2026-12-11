@@ -16,6 +16,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_ATTR_DO_NOT_STAGE] = "attr_do_not_stage",
   [MKC_T_ATTR_FAILURE] = "attr_failure",
   [MKC_T_ATTR_HEADER] = "attr_header",
+  [MKC_T_ATTR_ICON] = "attr_icon",
   [MKC_T_ATTR_INPUT] = "attr_input",
   [MKC_T_ATTR_LIBRARIES] = "attr_libraries",
   [MKC_T_ATTR_LIBRARY_RUNPATH] = "attr_library_runpath",
