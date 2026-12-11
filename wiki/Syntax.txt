@@ -76,6 +76,7 @@ values, and therefore do not have a leading period (.).
       * [.copyright](AttrCopyright)
       * [.description](AttrDescription)
       * [.header](AttrHeader)
+      * [.icon](AttrIcon)
       * [.input](AttrInput)
       * [.libraries](AttrLibraries)
       * [.license](AttrLicense)
