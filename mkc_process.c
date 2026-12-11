@@ -167,6 +167,7 @@ static const char *compidnames [MKC_ICOMP_ID_MAX] = {
 };
 
 static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
+  [MKC_ATTR_COMPANY] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_COPYRIGHT] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_DESCRIPTION] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE,
@@ -200,6 +201,7 @@ static char const * const MKC_C_IVARMACRO = "MKC_I_VARIADIC_MACRO";
 static char const * const MKC_C_LIBSHAREDNAME = "MKC_LIB_SHARED_NAME";
 static char const * const MKC_C_LOOPLIMIT = "MKC_LOOP_LIMIT";
 static char const * const MKC_C_PATH = "MKC_PATH";
+static char const * const MKC_C_PROJECT_COMPANY = "MKC_PROJECT_COMPANY";
 static char const * const MKC_C_PROJECT_COPYRIGHT = "MKC_PROJECT_COPYRIGHT";
 static char const * const MKC_C_PROJECT_DESCRIPTION = "MKC_PROJECT_DESCRIPTION";
 static char const * const MKC_C_PROJECT_LIB_VERS = "MKC_PROJECT_LIBRARY_VERSION";
@@ -2619,6 +2621,11 @@ process_stmt_project (process_t *process, value_t *valnm)
   sv_set_str (process->sv, SV_T_INTERNAL,
       MKC_C_PROJECT_NAME, NULL, process->projectname, MKC_VCTXT_SYSTEM);
 
+  if (process->attr.str [MKC_ATTR_COMPANY] != NULL) {
+    sv_set_str (process->sv, SV_T_INTERNAL,
+        MKC_C_PROJECT_COMPANY, NULL, process->attr.str [MKC_ATTR_COMPANY],
+        MKC_VCTXT_RESET);
+  }
   if (process->attr.str [MKC_ATTR_COPYRIGHT] != NULL) {
     sv_set_str (process->sv, SV_T_INTERNAL,
         MKC_C_PROJECT_COPYRIGHT, NULL, process->attr.str [MKC_ATTR_COPYRIGHT],
@@ -2908,6 +2915,7 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   switch (iasttype) {
+    case MKC_T_ATTR_COMPANY:      { attrtype = MKC_ATTR_COMPANY; break; }
     case MKC_T_ATTR_COPYRIGHT:    { attrtype = MKC_ATTR_COPYRIGHT; break; }
     case MKC_T_ATTR_DESCRIPTION:  { attrtype = MKC_ATTR_DESCRIPTION; break; }
     case MKC_T_ATTR_INPUT:        { attrtype = MKC_ATTR_INPUT; break; }
@@ -2923,6 +2931,7 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   switch (iasttype) {
+    case MKC_T_ATTR_COMPANY:
     case MKC_T_ATTR_COPYRIGHT:
     case MKC_T_ATTR_DESCRIPTION:
     case MKC_T_ATTR_INPUT:
@@ -2973,6 +2982,7 @@ process_attribute (process_t *process, value_t *valname,
   }
 
   switch (iasttype) {
+    case MKC_T_ATTR_COMPANY:
     case MKC_T_ATTR_COPYRIGHT:
     case MKC_T_ATTR_DESCRIPTION:
     case MKC_T_ATTR_INPUT:

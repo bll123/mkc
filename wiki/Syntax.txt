@@ -70,6 +70,7 @@ values, and therefore do not have a leading period (.).
   * Attributes
       * [.alternate](AttrAlternate)
       * [.command](StmtCommand)
+      * [.company](AttrCompany)
       * [.compiler_flags](AttrCompileFlag)
       * [.compiler](AttrCompiler)
       * [.copyright](AttrCopyright)

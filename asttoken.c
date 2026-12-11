@@ -8,6 +8,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_ATTR_ALTERNATE] = "attr_alternate",
   [MKC_T_ATTR_COMMAND] = "attr_command",
   [MKC_T_ATTR_COMP_FLAGS] = "attr_compiler_flags",
+  [MKC_T_ATTR_COMPANY] = "attr_company",
   [MKC_T_ATTR_COMPILER] = "attr_compiler",
   [MKC_T_ATTR_COPYRIGHT] = "attr_copyright",
   [MKC_T_ATTR_DEFINE_FALSE] = "attr_define_if_false",

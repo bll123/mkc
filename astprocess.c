@@ -850,6 +850,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_ATTR_COMPANY:
     case MKC_T_ATTR_COPYRIGHT:
     case MKC_T_ATTR_DEFINE_FALSE:
     case MKC_T_ATTR_DESCRIPTION:

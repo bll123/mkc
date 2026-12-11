@@ -17,6 +17,7 @@ extern "C" {
 
 /* attribute strings */
 typedef enum {
+  MKC_ATTR_COMPANY,
   MKC_ATTR_COPYRIGHT,
   MKC_ATTR_DESCRIPTION,
   MKC_ATTR_INPUT,

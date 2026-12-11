@@ -197,6 +197,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".add_link_flag"            { return T_ADD_LINK_FLAG; }
 
 ".alternate"                { return T_ATTR_ALTERNATE; }
+".company"                  { return T_ATTR_COMPANY; }
 ".compiler"                 { return T_ATTR_COMPILER; }
 ".compiler_flags"           { return T_ATTR_COMP_FLAGS; }
 ".copyright"                { return T_ATTR_COPYRIGHT; }

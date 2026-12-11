@@ -187,6 +187,7 @@
 // attributes
 %token T_ATTR_ALTERNATE       ".alternate"
 %token T_ATTR_COMP_FLAGS      ".compiler_flags"
+%token T_ATTR_COMPANY         ".company"
 %token T_ATTR_COMPILER        ".compiler"
 %token T_ATTR_COPYRIGHT       ".copyright"
 %token T_ATTR_DEFINE_FALSE    ".define_false"
@@ -268,7 +269,7 @@
 %type <astnode> chk_define chk_function chk_header chk_library chk_linkflag
 %type <astnode> chk_member chk_package chk_shell_extract chk_size chk_type
 // attributes
-%type <astnode> attr attr_alternate attr_compiler
+%type <astnode> attr attr_alternate attr_company attr_compiler
 %type <astnode> attr_compilerflags attr_copyright attr_define_false
 %type <astnode> attr_description attr_do_not_stage attr_failure attr_header
 %type <astnode> attr_input attr_libraries
@@ -466,6 +467,10 @@ stmt[v]:
 
 attr[v]:
     attr_alternate[a]
+    {
+      $v = $a;
+    }
+  | attr_company[a]
     {
       $v = $a;
     }
@@ -1164,6 +1169,14 @@ attr_alternate[v]:
     T_ATTR_ALTERNATE stmtblock[a]
     {
       $v = ast_mk_attr_stmtblock (ast, $a, MKC_T_ATTR_ALTERNATE,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_company[v]:
+    T_ATTR_COMPANY varvalue[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_COMPANY,
           yylloc.first_line, yylloc.first_column);
     }
   ;

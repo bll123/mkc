@@ -27,6 +27,7 @@ attribute.
     .project mkctest {
       .compiler objc;
       .version '0.3';
+      .company 'self';
       .copyright 'public domain';
       .license 'public domain';
       .description 'test project';
@@ -34,6 +35,7 @@ attribute.
 
 ##### Attributes
 
+* [.company](AttrCompany)
 * [.compiler](AttrCompiler)
 * [.copyright](AttrCopyright)
 * [.description](AttrDescription)
