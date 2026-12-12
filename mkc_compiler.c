@@ -18,6 +18,7 @@ static char const * const compnames [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_GENERAL] = "general",
   [MKC_COMPILER_OBJC] = "objc",
   [MKC_COMPILER_UNKNOWN] = "unknown",
+  [MKC_COMPILER_WINRES] = "winres",
 };
 
 static char const * const compsuffix [MKC_COMPILER_MAX] = {
@@ -27,6 +28,7 @@ static char const * const compsuffix [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_GENERAL] = ".c",
   [MKC_COMPILER_OBJC] = ".m",
   [MKC_COMPILER_UNKNOWN] = ".c",
+  [MKC_COMPILER_WINRES] = ".rc",
 };
 
 static char const * const compenv [MKC_COMPILER_MAX] = {
@@ -36,6 +38,7 @@ static char const * const compenv [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_GENERAL] = "CC",
   [MKC_COMPILER_OBJC] = "CC",
   [MKC_COMPILER_UNKNOWN] = "CC",
+  [MKC_COMPILER_WINRES] = "",
 };
 
 typedef struct mkc_compflag_t {

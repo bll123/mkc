@@ -87,15 +87,6 @@ static mkcpathdata_t mkcpathdata [MKC_PATH_BLD_BUILD_MAX] = {
   [MKC_PATH_BLD_MKC_F_TMP] = {
       "MKC_PATH_MKC_F_TMP", MKC_VCTXT_INTERNAL,
   },
-  [MKC_PATH_BLD_SHR_MKC_INCLUDE] = {
-      "MKC_PATH_MKC_SHR_INCLUDE", MKC_VCTXT_SYSTEM,
-  },
-  [MKC_PATH_BLD_SHR_MKC_UNITS] = {
-      "MKC_PATH_MKC_SHR_UNITS", MKC_VCTXT_SYSTEM,
-  },
-  [MKC_PATH_BLD_SHR_MKC_TEMPLATES] = {
-      "MKC_PATH_MKC_SHR_TEMPLATES", MKC_VCTXT_SYSTEM,
-  },
   [MKC_PATH_BLD_ORIG_CWD] = {
       "MKC_PATH_ORIG_CWD", MKC_VCTXT_NO_SAVE,
   },
@@ -107,6 +98,18 @@ static mkcpathdata_t mkcpathdata [MKC_PATH_BLD_BUILD_MAX] = {
   },
   [MKC_PATH_BLD_SHARE_MKC] = {
       "MKC_PATH_SHARE_MKC", MKC_VCTXT_RESET,
+  },
+  [MKC_PATH_BLD_SHR_MKC_INCLUDE] = {
+      "MKC_PATH_MKC_SHR_INCLUDE", MKC_VCTXT_SYSTEM,
+  },
+  [MKC_PATH_BLD_SHR_MKC_TEMPLATES] = {
+      "MKC_PATH_MKC_SHR_TEMPLATES", MKC_VCTXT_SYSTEM,
+  },
+  [MKC_PATH_BLD_SHR_MKC_UNITS] = {
+      "MKC_PATH_MKC_SHR_UNITS", MKC_VCTXT_SYSTEM,
+  },
+  [MKC_PATH_BLD_SHR_MKC_WIN] = {
+      "MKC_PATH_MKC_SHR_WINDOWS", MKC_VCTXT_SYSTEM,
   },
   [MKC_PATH_BLD_STAGE] = {
       "MKC_PATH_STAGE", MKC_VCTXT_RESET,
@@ -232,6 +235,12 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
       /* this directory contains the .mkc unit files */
       p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE_MKC]);
       p = stpecpy (p, buff + sz, "/units");
+      break;
+    }
+    case MKC_PATH_BLD_SHR_MKC_WIN: {
+      /* this directory contains the windows .rc templates */
+      p = stpecpy (buff, buff + sz, mkc_dirs [MKC_IDIR_SHARE_MKC]);
+      p = stpecpy (p, buff + sz, "/windows");
       break;
     }
     case MKC_PATH_BLD_ORIG_CWD: {

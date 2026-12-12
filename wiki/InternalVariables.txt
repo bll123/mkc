@@ -89,13 +89,14 @@ The compiler identification.
   MKC_PATH_MKC_F_PROJECT|relative|mkc_files/project/
   MKC_PATH_MKC_F_STAGE|relative|mkc_files/project/stage/
   MKC_PATH_MKC_F_TMP|relative|mkc_files/tmp
+  MKC_PATH_SHARE_MKC|absolute|path to the .../share/mkc/ directory
   MKC_PATH_MKC_SHR_INCLUDE|absolute|.../share/mkc/include
-  MKC_PATH_MKC_SHR_UNITS|absolute|.../share/mkc/units
   MKC_PATH_MKC_SHR_TEMPLATES|absolute|.../share/mkc/templates
+  MKC_PATH_MKC_SHR_UNITS|absolute|.../share/mkc/units
+  MKC_PATH_MKC_SHR_WINDOWS|absolute|.../share/mkc/windows
   MKC_PATH_ORIG_CWD|absolute|not cached
   MKC_PATH_PREFIX|absolute|user specified, defaults to empty
   MKC_PATH_SHARE|absolute|.../share
-  MKC_PATH_SHARE_MKC|absolute|path to the .../share/mkc/ directory
   MKC_PATH_STAGE|relative|mkc_files/project/stage/${prefix}
   MKC_PATH_STAGE_BIN|relative|mkc_files/project/stage/${prefix}/bin
   MKC_PATH_STAGE_INCLUDE|relative|mkc_files/project/stage/${prefix}/include

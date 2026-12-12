@@ -26,6 +26,7 @@ typedef enum {
   COMPILE_COMPILE_LINK,
   COMPILE_COMPILE_LINK_RUN,
   COMPILE_LINK,
+  COMPILE_WINRES,
 } comp_type_t;
 
 typedef enum {

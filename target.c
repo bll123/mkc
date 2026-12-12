@@ -848,6 +848,14 @@ target_build (target_t *target, list_t *blist)
       case TGT_T_USER_OBJECT: {
         compile_set_output (target->compile, builditem);
         buildtag = "compile";
+        stype = COMPILE_STAT_COMPILE;
+        break;
+      }
+      case TGT_T_USER_WINRES: {
+        compile_set_output (target->compile, builditem);
+        buildtag = "windows resource";
+        comptype = COMPILE_WINRES;
+        stype = COMPILE_STAT_COMPILE;
         break;
       }
       case TGT_T_SOURCE: {
@@ -896,7 +904,8 @@ target_build (target_t *target, list_t *blist)
           tgttype == TGT_T_USER_LIBRARY_SHARED) &&
           (ttgttype == TGT_T_OBJECT ||
           ttgttype == TGT_T_USER_OBJECT ||
-          ttgttype == TGT_T_USER_LIBRARY_STATIC)) {
+          ttgttype == TGT_T_USER_LIBRARY_STATIC ||
+          ttgttype == TGT_T_USER_WINRES)) {
         compile_append_object (target->compile, dep);
       }
 
@@ -942,7 +951,8 @@ target_build (target_t *target, list_t *blist)
         tgttype == TGT_T_USER_LIBRARY_SHARED ||
         tgttype == TGT_T_USER_LIBRARY_STATIC ||
         tgttype == TGT_T_OBJECT ||
-        tgttype == TGT_T_USER_OBJECT) {
+        tgttype == TGT_T_USER_OBJECT ||
+        tgttype == TGT_T_USER_WINRES) {
       int         rc;
 
       compile_append_object (target->compile, NULL);

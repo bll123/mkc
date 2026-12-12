@@ -179,6 +179,9 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".remove"                     { return T_STMT_REMOVE; }
 ".rmdir"                      { return T_STMT_RMDIR; }
 ".symlink"                    { return T_STMT_SYMLINK; }
+".windows_icon"               { return T_STMT_WIN_ICON; }
+".windows_manifest"           { return T_STMT_WIN_MANIFEST; }
+".windows_version"            { return T_STMT_WIN_VERSION; }
 
 ".check_arg_count"          { return T_CHK_ARG_COUNT; }
 ".check_compile_flag"       { return T_CHK_COMP_FLAG; }

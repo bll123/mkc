@@ -75,6 +75,7 @@ void process_stmt_remove (process_t *process, value_t *val);
 void process_stmt_rmdir (process_t *process, value_t *val);
 int process_stmt_set (process_t *process, value_t *valnm, value_t *value, bool tempflag);
 void process_stmt_symlink (process_t *process, value_t *vala, value_t *valb);
+void process_stmt_win_resource (process_t *process, value_t *valnm, astnode_token_t asttype);
 
 void process_attr_alternate (process_t *process);
 void process_attribute (process_t *process, value_t *name, astnode_token_t asttype);

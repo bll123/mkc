@@ -1,5 +1,7 @@
 /*
  * Copyright 2026 Brad Lanam Pleasant Hill CA
+ *
+ * No shift/reduce errors are allowed.
  */
 
 /*
@@ -146,7 +148,7 @@
 %token T_STMT_CONFIGURE       ".configuration_file"
 %token T_STMT_COPY            ".copy"
 %token T_STMT_COPY_MATCH      ".copy_match"
-%token T_STMT_BUILD_FILE     ".build_file"
+%token T_STMT_BUILD_FILE      ".build_file"
 %token T_STMT_DEBUG           ".mkcdebug"
 %token T_STMT_EXECUTABLE      ".executable"
 %token T_STMT_INCLUDE         ".include"
@@ -160,6 +162,9 @@
 %token T_STMT_REMOVE          ".remove"
 %token T_STMT_RMDIR           ".rmdir"
 %token T_STMT_SYMLINK         ".symlink"
+%token T_STMT_WIN_ICON        ".windows_icon"
+%token T_STMT_WIN_MANIFEST    ".windows_manifest"
+%token T_STMT_WIN_VERSION     ".windows_version"
 
 // commands
 %token T_STMT_FUNCTION        ".function"
@@ -262,7 +267,8 @@
 %type <astnode> stmt_build_file stmt_executable
 %type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_move stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
-%type <astnode> stmt_set stmt_symlink stmt_task
+%type <astnode> stmt_set stmt_symlink stmt_task stmt_win_icon
+%type <astnode> stmt_win_manifest stmt_win_version
 // other statements
 %type <astnode> directive stmt_loadcache
 // checks
@@ -443,6 +449,18 @@ stmt[v]:
       $v = $a;
     }
   | stmt_task[a]
+    {
+      $v = $a;
+    }
+  | stmt_win_icon[a]
+    {
+      $v = $a;
+    }
+  | stmt_win_manifest[a]
+    {
+      $v = $a;
+    }
+  | stmt_win_version[a]
     {
       $v = $a;
     }
@@ -1025,6 +1043,30 @@ stmt_task[v]:
   | T_STMT_TASK varname[a] stmtblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_TASK,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_win_icon[v]:
+    T_STMT_WIN_ICON varname[a] stmtblock[b]
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_ICON,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_win_manifest[v]:
+    T_STMT_WIN_MANIFEST varname[a] stmtblock[b]
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_MANIFEST,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_win_version[v]:
+    T_STMT_WIN_VERSION varname[a] stmtblock[b]
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_VERSION,
           yylloc.first_line, yylloc.first_column);
     }
   ;

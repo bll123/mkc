@@ -53,14 +53,17 @@ static char const * const MKC_C_TEST_HDR_LIST = "MKC_TV_TEST_HEADER_LIST";
 
 typedef int (*test_func_t)(compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 
+static int compile_ar (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 static int compile_compile (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 static int compile_link (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 static int compile_link_run (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
-static int compile_ar (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
+static int compile_winres (compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
+
 static void compile_append_list_arg (compile_t *compile, list_t *list);
 static bool compile_append_chararr (compile_t *compile, chararr_t *flags);
 static void compile_display_output (compile_t *compile, const char *rbuff, size_t retsz, const char *tag, int rc);
 static void compile_make_filename (compile_t *compile, char *nfn, size_t sz, const char *fname, const char *sfx);
+static void compile_rename_object (compile_t *compile, const char *outpath);
 
 MKC_NODISCARD
 compile_t *
@@ -228,7 +231,7 @@ compile_reset (compile_t *compile)
   chararr_reset (compile->addlinkflags, 0);
   chararr_reset (compile->addlibs, 0);
   compile->preprocess = false;
-  compile->template_type = false;
+  compile->template_type = COMPILE_TMPL_NONE;
 }
 
 void
@@ -386,6 +389,10 @@ compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype,
       func = compile_link;
       break;
     }
+    case COMPILE_WINRES: {
+      func = compile_winres;
+      break;
+    }
   }
 
   list_iter_start (alternates, &iteridx);
@@ -489,6 +496,79 @@ compile_set_duplicate (compile_t *compile, comp_flag_t ftype)
 /* internal routines */
 
 static int
+compile_ar (compile_t *compile,
+    mkc_compiler_t compiler MKC_ATTR_UNUSED,
+    const char *fname MKC_ATTR_UNUSED,
+    char *rbuff, size_t rsz,
+    comp_type_t ctype MKC_ATTR_UNUSED)
+{
+  int               rc;
+  size_t            retsz;
+  bool              rallocated = false;
+  char              * cmdstr;
+  char              * outfile;
+  char              * objfile;
+
+  if (rbuff == NULL) {
+    rsz = MKC_LARGE_BUFF_SZ;
+    rbuff = malloc (rsz);
+    if (rbuff == NULL) {
+      mkc_error_set (compile->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+      return MKC_ERR_FAILURE;
+    }
+    *rbuff = '\0';
+    rallocated = true;
+  }
+
+  cmdstr = tmppath_get (compile->tmppath);
+  objfile = tmppath_get (compile->tmppath);
+  outfile = tmppath_get (compile->tmppath);
+
+  chararr_append (compile->targv, MKC_C_PROG_AR);
+  chararr_append (compile->targv, MKC_C_PROG_AR_ARGS);
+
+  if (compile->output == NULL) {
+// ### this is wrong
+    path_build (MKC_PATH_BLD_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    chararr_append (compile->targv, outfile);
+  } else {
+    chararr_append (compile->targv, compile->output);
+  }
+
+  compile_append_chararr (compile, compile->objects);
+  chararr_append (compile->targv, NULL);
+
+  if (mkc_error_chk_err (compile->mkcerr)) {
+    tmppath_release (compile->tmppath, cmdstr);
+    tmppath_release (compile->tmppath, objfile);
+    tmppath_release (compile->tmppath, outfile);
+    if (rallocated) {
+      free (rbuff);
+    }
+    return MKC_ERR_FAILURE;
+  }
+
+  mkc_log_chararr (compile->log, "ar: cmd:", compile->targv);
+  if (compile->attr->display_compile_output == true) {
+    mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
+  }
+
+  rc = os_process_pipe (chararr_get_arr (compile->targv),
+      OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
+
+  compile_display_output (compile, rbuff, retsz, "ar log", rc);
+
+  tmppath_release (compile->tmppath, cmdstr);
+  tmppath_release (compile->tmppath, objfile);
+  tmppath_release (compile->tmppath, outfile);
+  if (rallocated) {
+    free (rbuff);
+  }
+
+  return rc;
+}
+
+static int
 compile_compile (compile_t *compile, mkc_compiler_t compiler,
     const char *fname, char *rbuff, size_t rsz,
     comp_type_t ctype MKC_ATTR_UNUSED)
@@ -557,14 +637,7 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
       chararr_append (compile->targv, outfile);
 
       if (compile->template_type == COMPILE_TMPL_ONLY) {
-        char    * p;
-
-        p = stpecpy (fbuff, fbuff + MKC_PATH_MAX, outfile);
-        p = stpecpy (p, fbuff + MKC_PATH_MAX, ".del");
-        /* rename the object file so that windows will not get a file-in-use */
-        fileop_file_delete (fbuff);
-        fileop_file_move (outfile, fbuff);
-        fileop_file_delete (fbuff);
+        compile_rename_object (compile, outfile);
       }
       tmppath_release (compile->tmppath, fbuff);
     } else {
@@ -773,59 +846,80 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
 }
 
 static int
-compile_ar (compile_t *compile,
-    mkc_compiler_t compiler MKC_ATTR_UNUSED,
-    const char *fname MKC_ATTR_UNUSED,
-    char *rbuff, size_t rsz,
+compile_winres (compile_t *compile, mkc_compiler_t compiler,
+    const char *fname, char *rbuff, size_t rsz,
     comp_type_t ctype MKC_ATTR_UNUSED)
 {
-  int               rc;
-  size_t            retsz;
-  bool              rallocated = false;
-  char              * cmdstr;
-  char              * outfile;
-  char              * objfile;
+  int             rc;
+  char            * tbuff;
+  size_t          tsz = MKC_PATH_MAX;
+  char            * compstr;
+  char            * outfile;
+  size_t          retsz;
+  const char      * sfx = NULL;
+  bool            rallocated = false;
+
+  tbuff = tmppath_get (compile->tmppath);
 
   if (rbuff == NULL) {
     rsz = MKC_LARGE_BUFF_SZ;
     rbuff = malloc (rsz);
     if (rbuff == NULL) {
       mkc_error_set (compile->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+      tmppath_release (compile->tmppath, tbuff);
       return MKC_ERR_FAILURE;
     }
     *rbuff = '\0';
     rallocated = true;
   }
 
-  cmdstr = tmppath_get (compile->tmppath);
-  objfile = tmppath_get (compile->tmppath);
+  compstr = tmppath_get (compile->tmppath);
   outfile = tmppath_get (compile->tmppath);
 
-  chararr_append (compile->targv, MKC_C_PROG_AR);
-  chararr_append (compile->targv, MKC_C_PROG_AR_ARGS);
+  compile_get_compstr (compile, compiler, compstr, MKC_PATH_MAX);
+  chararr_append (compile->targv, compstr);
+
+  sfx = compiler_get_suffix (compiler);
+  /* .rc files always have substitutions */
+// ### MKC_T_MS_FILE_VERSION
+// ### MKC_T_MS_PROJECT_VERSION
+// ### MKC_T_FILENAME
+// ### MKC_T_FILE_VERSION
+// note that there will probably be null items, and these need to be handled
+  compile_file_sub_copy (compile, tbuff, tsz, fname, ".rc", sfx);
+
+  chararr_append (compile->targv, "-O");
+  chararr_append (compile->targv, "coff");
+  chararr_append (compile->targv, tbuff);
 
   if (compile->output == NULL) {
-// ### this is wrong
-    path_build (MKC_PATH_BLD_MKC_F_TMP, outfile, MKC_PATH_MAX, "mkctest.exe", compile->mkcerr);
+    char    * fbuff;
+
+    fbuff = tmppath_get (compile->tmppath);
+    compile_make_filename (compile, fbuff, MKC_PATH_MAX, fname, ".o");
+    path_build (MKC_PATH_BLD_MKC_F_TMP, outfile, MKC_PATH_MAX, fbuff, compile->mkcerr);
     chararr_append (compile->targv, outfile);
+
+    if (compile->template_type == COMPILE_TMPL_ONLY) {
+      compile_rename_object (compile, outfile);
+    }
+    tmppath_release (compile->tmppath, fbuff);
   } else {
     chararr_append (compile->targv, compile->output);
   }
 
-  compile_append_chararr (compile, compile->objects);
-  chararr_append (compile->targv, NULL);
-
   if (mkc_error_chk_err (compile->mkcerr)) {
-    tmppath_release (compile->tmppath, cmdstr);
-    tmppath_release (compile->tmppath, objfile);
+    tmppath_release (compile->tmppath, tbuff);
+    tmppath_release (compile->tmppath, compstr);
     tmppath_release (compile->tmppath, outfile);
     if (rallocated) {
       free (rbuff);
     }
     return MKC_ERR_FAILURE;
   }
+  chararr_append (compile->targv, NULL);
 
-  mkc_log_chararr (compile->log, "ar: cmd:", compile->targv);
+  mkc_log_chararr (compile->log, "winres: cmd:", compile->targv);
   if (compile->attr->display_compile_output == true) {
     mkc_message_chararr (MKC_V_COMMANDS, NULL, compile->targv);
   }
@@ -833,15 +927,15 @@ compile_ar (compile_t *compile,
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
 
-  compile_display_output (compile, rbuff, retsz, "ar log", rc);
+  rbuff [retsz] = '\0';
+  compile_display_output (compile, rbuff, retsz, "winres log", rc);
 
-  tmppath_release (compile->tmppath, cmdstr);
-  tmppath_release (compile->tmppath, objfile);
+  tmppath_release (compile->tmppath, tbuff);
+  tmppath_release (compile->tmppath, compstr);
   tmppath_release (compile->tmppath, outfile);
   if (rallocated) {
     free (rbuff);
   }
-
   return rc;
 }
 
@@ -941,4 +1035,21 @@ compile_make_filename (compile_t *compile, char *nfn, size_t sz,
   } else {
     snprintf (nfn, sz, "%s-%02d%s", fname, compile->testcount, sfx);
   }
+}
+
+static void
+compile_rename_object (compile_t *compile, const char *outpath)
+{
+  char    * fbuff = NULL;
+  char    * p;
+
+  fbuff = tmppath_get (compile->tmppath);
+
+  /* rename the object file so that windows will not get a file-in-use */
+  p = stpecpy (fbuff, fbuff + MKC_PATH_MAX, outpath);
+  p = stpecpy (p, fbuff + MKC_PATH_MAX, ".del");
+  fileop_file_delete (fbuff);
+  fileop_file_move (outpath, fbuff);
+  fileop_file_delete (fbuff);
+  tmppath_release (compile->tmppath, fbuff);
 }

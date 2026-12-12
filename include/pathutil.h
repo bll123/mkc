@@ -37,6 +37,7 @@ typedef enum {
   MKC_PATH_BLD_SHR_MKC_INCLUDE,   /* .../share/mkc/include */
   MKC_PATH_BLD_SHR_MKC_TEMPLATES, /* .../share/mkc/templates */
   MKC_PATH_BLD_SHR_MKC_UNITS,     /* .../share/mkc/units */
+  MKC_PATH_BLD_SHR_MKC_WIN,       /* .../share/mkc/windows */
   MKC_PATH_BLD_STAGE,             /* mkc_files/<proj>/stage/<pfx>/ */
   MKC_PATH_BLD_STAGE_BIN,         /* ${MKC_PATH_BLD_STAGE}/bin */
   MKC_PATH_BLD_STAGE_INCLUDE,     /* ${MKC_PATH_BLD_STAGE}/include */

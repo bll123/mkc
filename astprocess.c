@@ -777,6 +777,21 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_WIN_ICON:
+    case MKC_T_STMT_WIN_MANIFEST:
+    case MKC_T_STMT_WIN_VERSION: {
+      value_t   * valnm;
+
+      context_push (astmain->context, MKC_CONTEXT_TARGET, astmain->mkcerr);
+      ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
+          ifcond, stmtcontrol, funcret, depth + 1);
+      context_pop (astmain->context);
+
+      valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+      process_stmt_win_resource (astmain->process, valnm, astnode->asttype);
+      break;
+    }
+
     /* attributes */
 
     case MKC_T_ATTR_ALTERNATE: {
