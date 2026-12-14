@@ -31,12 +31,12 @@ echo "## checking for missing copyright"
 for fn in *.y *.l *.c *.mk include/*.h *.mkc \
     tests/tests/*.mkc tests/*.sh tests/tests/*.sh \
     tests/data/*.mkc tests/data/*.txt tests/data/*.h \
-    utils/*.mkc templates/*.c; do
+    utils/*.mkc share/templates/*.c; do
   case $fn in
     hw.c|tt.mkc)
       continue;
       ;;
-    *000-empty.mkc)
+    *010-empty.mkc)
       continue;
       ;;
     *tt.sh|*z.sh)

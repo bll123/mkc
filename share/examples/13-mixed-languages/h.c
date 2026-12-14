@@ -5,9 +5,8 @@
 
 void world (void);
 
-//#ifdef HW_WORLD
-//# error "HW_WORLD define should not be set"
-//#endif
+/* make sure the HW_WORLD define is assigned to the correct compiler */
+#ifndef HW_WORLD
 
 int
 main (void)
@@ -17,3 +16,5 @@ main (void)
   printf ("\n");
   return 0;
 }
+
+#endif

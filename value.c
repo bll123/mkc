@@ -12,6 +12,7 @@
 #include "const.h"  // temporary
 #include "mkc_def.h"
 #include "list.h"
+#include "mkc_compiler.h"
 #include "mkc_error.h"
 #include "strutil.h"
 #include "value.h"
@@ -251,6 +252,12 @@ value_to_str (value_t *value, char *buff, size_t sz, int depth,
            strcmp (name, MKC_C_BVAR_TYPE) == 0) {
           /* solely to make the cache file easier to read */
           snprintf (comment, sizeof (comment), "    # %c", tvalue->ival);
+          commentflag = true;
+        }
+        if (tvalue->vtype == MKC_VT_INTEGER &&
+           strcmp (name, MKC_C_BVAR_COMPILER) == 0) {
+          /* solely to make the cache file easier to read */
+          snprintf (comment, sizeof (comment), "    # %s", compiler_get_name (tvalue->ival));
           commentflag = true;
         }
         if (lsz > 1) {

@@ -4,6 +4,13 @@
   .compiler c;
 }
 
+.add_compile_flag '-DHW_TEST=1';
+
+.profile default {
+  .compiler c;
+  .add_compile_flag '-DHW_HELLO=1';
+}
+
 .profile default {
   .compiler c++;
   .add_compile_flag '-DHW_WORLD=1';

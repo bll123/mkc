@@ -4197,7 +4197,7 @@ process_initial_checks (process_t *process)
 
   /* check if compiler works */
 
-  rc = check_compiler_works (process->check, process->dfltcompiler);
+  rc = check_compiler_works (process->check, process->attr.currcompiler);
   if (rc != 0) {
     mkc_error_set (process->mkcerr, MKC_ERR_COMPILER_FAILURE, 0, NULL);
     return MKC_ERR_FAILURE;
@@ -4205,7 +4205,7 @@ process_initial_checks (process_t *process)
 
   /* compiler id : internal */
 
-  rc = check_compiler_id (process->check, process->dfltcompiler);
+  rc = check_compiler_id (process->check, process->attr.currcompiler);
   if (rc >= 0) {
     process->compid = rc;
   }
@@ -4220,7 +4220,7 @@ process_initial_checks (process_t *process)
 
   /* modern header support : dflt/comp */
 
-  rc = check_header_modern (process->check, process->dfltcompiler);
+  rc = check_header_modern (process->check, process->attr.currcompiler);
   if (rc != 0) {
     process->headertype = MKC_IHEADER_LEGACY;
   }
@@ -4229,7 +4229,7 @@ process_initial_checks (process_t *process)
 
   /* system type : internal */
 
-  rc = check_system_type (process->check, process->dfltcompiler);
+  rc = check_system_type (process->check, process->attr.currcompiler);
   if (rc >= 0) {
     process->systype = rc;
   }
@@ -4293,7 +4293,7 @@ process_initial_checks (process_t *process)
 
   /* system id : internal */
 
-  rc = check_system_id (process->check, process->dfltcompiler);
+  rc = check_system_id (process->check, process->attr.currcompiler);
   if (rc >= 0) {
     process->sysid = rc;
   }
@@ -4312,7 +4312,7 @@ process_initial_checks (process_t *process)
   tmp = "lib";
 
   if (process->systype == MKC_ISYS_LINUX) {
-    rc = check_library_location (process->check, process->dfltcompiler);
+    rc = check_library_location (process->check, process->attr.currcompiler);
     process->libname = rc;
     if (process->libname == MKC_LIB_NAME_LIB64) {
       tmp = "lib64";
@@ -4342,7 +4342,7 @@ process_initial_checks (process_t *process)
 
   /* variadic macro support : dflt/comp */
 
-  rc = check_variadic_macro (process->check, process->dfltcompiler);
+  rc = check_variadic_macro (process->check, process->attr.currcompiler);
   if (rc != 0) {
     process->variadicmacro = MKC_NO_VARIADIC_MACRO;
   }

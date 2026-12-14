@@ -24,6 +24,7 @@ MKCOBJECTS = \
 	list.o \
 	const.o \
 	dict.o \
+	mkc_compiler.o \
 	chararr.o \
 	fileop.o \
 	value.o \
@@ -32,7 +33,6 @@ MKCOBJECTS = \
 	envutil.o \
 	tmppath.o \
 	var.o \
-	mkc_compiler.o \
 	os_process.o \
 	$(MKC_WIN_OBJ) \
 	pathutil.o \
@@ -278,8 +278,9 @@ toposort.o: include/toposort.h
 value.o:   include/const.h
 value.o: include/mkc_def.h  
 value.o: include/list.h include/mkc_error.h include/mkc_nodiscard.h
-value.o: include/strutil.h include/value.h 
-value.o: include/dict.h include/mkc_log.h include/chararr.h
+value.o: include/mkc_compiler.h include/strutil.h
+value.o: include/value.h  include/dict.h include/mkc_log.h
+value.o: include/chararr.h
 var.o:   include/const.h
 var.o: include/mkc_def.h  
 var.o: include/mkc_error.h include/mkc_nodiscard.h include/list.h
