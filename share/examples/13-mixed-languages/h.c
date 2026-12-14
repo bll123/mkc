@@ -5,8 +5,8 @@
 
 void world (void);
 
-/* make sure the HW_WORLD define is assigned to the correct compiler */
-#ifndef HW_WORLD
+/* make sure the defines are assigned to the correct compiler */
+#if defined (HW_HELLO) && ! defined (HW_WORLD)
 
 int
 main (void)

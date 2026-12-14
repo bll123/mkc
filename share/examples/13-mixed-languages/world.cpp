@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#if HW_WORLD
+#if defined (HW_WORLD) && ! defined (HW_HELLO)
 
 void
 world (void)
