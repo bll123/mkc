@@ -6,8 +6,11 @@
 
 **0.12 2026-----**
 
+* Bug Fixes:
+    * PENDING: Fix mixed language compilation.
+    * PENDING: Fix per-compiler compiler flags
 * New Features:
-    * Project Attributes: .copyright, .description, .license.
+    * Project Attributes: .copyright, .description, .license, .company, .icon .
 
 -->
 

@@ -8,7 +8,7 @@
 
 .executable hw {
   .source hw.c;
-  .compiler_flags '-DHW_WORLD=1';
+  .add_compile_flag '-DHW_WORLD=1';
 }
 
 .auto_build;

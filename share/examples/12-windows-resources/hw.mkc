@@ -1,0 +1,24 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+  # company is left empty, it should be handled properly
+  .description 'hello world';
+  .copyright 'public domain';
+  .license 'public domain';
+  .version '1.0';
+}
+
+# use the default .rc files
+.windows_version winvers;
+.windows_manifest winmanifest;
+#.windows_icon winicon {
+#  .input 'hw.ico';
+#}
+
+.executable hw {
+  .source hw.c;
+#  .objects 'winversion' 'winmanifest';
+}
+
+.auto_build;

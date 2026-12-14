@@ -63,6 +63,7 @@ typedef enum {
   /* a serious internal error */
   MKC_ERR_UNHANDLED_VALUE,
   MKC_ERR_UNKNOWN_VARIABLE,
+  MKC_ERR_UNKNOWN_SUFFIX,
   MKC_ERR_USER_EXIT,
 } mkc_err_code_t;
 

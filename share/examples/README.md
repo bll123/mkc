@@ -17,8 +17,12 @@
 * 08-static-library
   A static library is used
 * 09-shared-library-origin
-  A shared library is used.  runpath is set to ${ORIGIN}/../lib
+  A shared library is used.  runpath is set to ${ORIGIN}/../lib .
 * 10-shared-library-abs
-  A shared library is used.  runpath is set to the absolute path
+  A shared library is used.  runpath is set to the absolute path.
 * 11-shared-library-versioned
   A shared library is used.  The library is versioned.
+* 12-windows-resources
+  Using windows resource files (version, manifest, icon).
+* 13-mixed-languages
+  Two different compilers (C, C++).

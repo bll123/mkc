@@ -13,6 +13,7 @@ extern char const * const MKC_C_PROF_NAME_INTERNAL;
 
 extern char const * const MKC_C_BVAR_COMMANDS;
 extern char const * const MKC_C_BVAR_COMPFLAGS;
+extern char const * const MKC_C_BVAR_COMPILER;
 extern char const * const MKC_C_BVAR_DEPENDENCY;
 extern char const * const MKC_C_BVAR_LIBS;
 extern char const * const MKC_C_BVAR_LIB_LINK_NAME;

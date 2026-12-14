@@ -1,0 +1,16 @@
+# this code is in the public domain
+
+.project hw {
+  .compiler c;
+}
+
+.profile default {
+  .compiler c++;
+  .add_compile_flag '-DHW_WORLD=1';
+}
+
+.executable hw {
+  .source h.c world.cpp;
+}
+
+.auto_build;

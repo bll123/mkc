@@ -27,7 +27,7 @@ static char const * const compsuffix [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_D] = ".d",
   [MKC_COMPILER_GENERAL] = ".c",
   [MKC_COMPILER_OBJC] = ".m",
-  [MKC_COMPILER_UNKNOWN] = ".c",
+  [MKC_COMPILER_UNKNOWN] = ".unk",    // something that will not match
   [MKC_COMPILER_WINRES] = ".rc",
 };
 
@@ -165,6 +165,19 @@ compiler_get_id (const char *compiler)
   }
 
   return cid;
+}
+
+mkc_compiler_t
+compiler_by_suffix (const char *suffix)
+{
+  for (mkc_compiler_t i = 0; i < MKC_COMPILER_MAX; ++i) {
+    if (strcmp (compsuffix [i], suffix) == 0) {
+      return i;
+    }
+  }
+
+  /* unmatched */
+  return MKC_COMPILER_UNKNOWN;
 }
 
 const char *

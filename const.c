@@ -10,6 +10,7 @@ char const * const MKC_C_PROF_NAME_INTERNAL = "internal";
 /* not an issue */
 char const * const MKC_C_BVAR_COMMANDS = "cmd";
 char const * const MKC_C_BVAR_COMPFLAGS = "cf";
+char const * const MKC_C_BVAR_COMPILER = "cmp";
 char const * const MKC_C_BVAR_DEPENDENCY = "dep";
 char const * const MKC_C_BVAR_LIBS = "lib";
 char const * const MKC_C_BVAR_LIB_LINK_NAME = "lnknm";

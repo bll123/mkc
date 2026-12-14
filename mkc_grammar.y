@@ -1056,7 +1056,12 @@ stmt_win_icon[v]:
   ;
 
 stmt_win_manifest[v]:
-    T_STMT_WIN_MANIFEST varname[a] stmtblock[b]
+    T_STMT_WIN_MANIFEST varname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, NULL, MKC_T_STMT_WIN_MANIFEST,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | T_STMT_WIN_MANIFEST varname[a] stmtblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_MANIFEST,
           yylloc.first_line, yylloc.first_column);
@@ -1064,7 +1069,12 @@ stmt_win_manifest[v]:
   ;
 
 stmt_win_version[v]:
-    T_STMT_WIN_VERSION varname[a] stmtblock[b]
+    T_STMT_WIN_VERSION varname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val_stmtblock (ast, $a, NULL, MKC_T_STMT_WIN_VERSION,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | T_STMT_WIN_VERSION varname[a] stmtblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_VERSION,
           yylloc.first_line, yylloc.first_column);

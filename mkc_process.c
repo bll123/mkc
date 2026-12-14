@@ -171,7 +171,9 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_COPYRIGHT] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_DESCRIPTION] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_ICON] = MKC_CONTEXT_PROJECT,
-  [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE,
+  /* attr-input is valid in configure stmts and windows resources stmts */
+// ### might have to change context-target to more specific values
+  [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET,
 // ### might have to change context-target to more specific values
   [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET,
   [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET,
@@ -257,6 +259,7 @@ static void process_clean_build_data (process_t *process);
 static void process_object_source_dependency (process_t *process, const char *objpath, const char *srcpath, list_t *compflags);
 static void process_object_name_from_source (process_t *process, const char *srcpath, char *objnm, size_t objsz);
 static void process_append_flag (process_t *process, const char *vname, const char *tag, mkc_compiler_flag_t compflag, const char *arg);
+static void process_get_object_path (process_t *process, const char *objnm, char *objpath, size_t opsz);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -1927,14 +1930,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
     sv_value_get_str (process->sv, tvalue, srcpath, MKC_PATH_MAX);
 
     process_object_name_from_source (process, srcpath, objnm, MKC_PATH_MAX);
-
-    tvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
-    if (tvalue != NULL) {
-      sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
-    } else {
-      path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
-      sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
-    }
+    process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
 
     if (! incache) {
       process_object_source_dependency (process, objpath, srcpath, curralt->compflags);
@@ -2235,8 +2231,6 @@ process_stmt_library (process_t *process, value_t *valnm)
   list_iter_start (process->attr.sourcelist, &siteridx);
   while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
     value_t     * valsrc;
-    value_t     * tvalue;
-    char        * p;
 
     if (mkc_error_chk_err (process->mkcerr)) {
       break;
@@ -2245,26 +2239,12 @@ process_stmt_library (process_t *process, value_t *valnm)
     valsrc = list_get_by_idx (process->attr.sourcelist, sidx);
     sv_value_get_str (process->sv, valsrc, srcpath, MKC_PATH_MAX);
 
-    stpecpy (objnm, objnm + MKC_PATH_MAX, srcpath);
-    p = (char *) path_extension (objnm);
-    if (p != NULL) {
-      *p = '\0';
-    }
-    stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
+    process_object_name_from_source (process, srcpath, objnm, MKC_PATH_MAX);
+    process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
 
-    tvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
-    if (tvalue != NULL) {
-      sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
-    } else {
-      path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
-      sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
-    }
     if (! incache) {
-      target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
+      process_object_source_dependency (process, objpath, srcpath, curralt->compflags);
       target_create_dependency (process->target, libpath, objpath);
-      target_create_dependency (process->target, objpath, srcpath);
-      sv_set_list (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_COMPFLAGS,
-          curralt->compflags, MKC_VCTXT_BUILD);
     }
     if (isshared) {
       sv_append_str_list (process->sv, SV_T_BUILD_DATA, objpath,
@@ -2913,7 +2893,6 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   char            rcnm [MKC_VNAME_MAX];
   char            rcfname [MKC_VNAME_MAX];
   char            * rcpath = NULL;
-  char            * srcpath = NULL;
   char            * objnm = NULL;
   char            * objpath = NULL;
   int             iasttype = asttype;
@@ -2922,6 +2901,12 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   mkc_alternate_t * curralt;
   value_t         * tvalue;
 
+
+  if (! process->iswindows) {
+    /* this is a null operation on non-windows machines */
+    process_attr_clear (process);
+    return;
+  }
 
   rcpath = tmppath_get (process->tmppath);
   *rcpath = '\0';
@@ -2934,19 +2919,31 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
     }
     path_build (MKC_PATH_BLD_SHR_MKC_WIN, rcpath, MKC_PATH_MAX,
         rcfname, process->mkcerr);
+    sv_set_str (process->sv, SV_T_PATHS, rcnm, NULL, rcpath, MKC_VCTXT_BUILD);
   } else {
     sv_value_get_str (process->sv, valnm, rcnm, sizeof (rcnm));
   }
   snprintf (rcfname, sizeof (rcfname), "%s%s",
       rcnm, compiler_get_suffix (MKC_COMPILER_WINRES));
 
+  changed = process->mkc_changed;
+
+  if (! changed &&
+      sv_is_defined (process->sv, SV_T_BUILD_DATA,
+      rcpath, MKC_C_BVAR_DEPENDENCY)) {
+    /* already in cache */
+    incache = true;
+  }
+
   mkc_message (MKC_V_BASIC, "-- windows resource: %s\n", rcnm);
   mkc_log (process->log, MKC_LOG_CHECK, "-- windows resource: %s\n", rcnm);
 
-  srcpath = tmppath_get (process->tmppath);
-  *srcpath = '\0';
+  objnm = tmppath_get (process->tmppath);
+  *objnm = '\0';
   objpath = tmppath_get (process->tmppath);
   *objpath = '\0';
+
+  curralt = process->attr.curralt;
 
   if (list_size (process->attr.sourcelist) > 0) {
     listidx_t   siteridx;
@@ -2960,54 +2957,23 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
 
       tvalue = list_get_by_idx (process->attr.sourcelist, sidx);
       sv_value_get_str (process->sv, tvalue, rcpath, MKC_PATH_MAX);
+      sv_set_str (process->sv, SV_T_PATHS, rcnm, NULL, rcpath, MKC_VCTXT_BUILD);
+      target_create_target (process->target, rcpath, TGT_T_USER_WINRES, NULL);
+
+      process_object_name_from_source (process, rcpath, objnm, MKC_PATH_MAX);
+      process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
+
+      if (! incache) {
+        process_object_source_dependency (process, objpath, rcpath, curralt->compflags);
+        target_create_dependency (process->target, rcpath, objpath);
+      }
+
+      target_object_source (process->target, objpath, rcpath);
     }
   }
 
-  if (! fileop_exists (rcpath)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, rcpath);
-    tmppath_release (process->tmppath, rcpath);
-    tmppath_release (process->tmppath, srcpath);
-    return;
-  }
-
-  sv_set_str (process->sv, SV_T_PATHS, rcnm, NULL, rcpath, MKC_VCTXT_BUILD);
-
-  changed = process->mkc_changed;
-
-  if (! changed &&
-      sv_is_defined (process->sv, SV_T_BUILD_DATA,
-      rcpath, MKC_C_BVAR_DEPENDENCY)) {
-    /* already in cache */
-    incache = true;
-  }
-
-  objpath = tmppath_get (process->tmppath);
-  *objpath = '\0';
-  objnm = tmppath_get (process->tmppath);
-  *objnm = '\0';
-
-  curralt = process->attr.curralt;
-
-  process_object_name_from_source (process, rcpath, objnm, MKC_PATH_MAX);
-  target_create_target (process->target, rcpath, TGT_T_USER_WINRES, NULL);
-
-  tvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
-  if (tvalue != NULL) {
-    sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
-  } else {
-    path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, MKC_PATH_MAX, objnm, process->mkcerr);
-    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
-  }
-
-  if (! incache) {
-    process_object_source_dependency (process, objpath, rcpath, curralt->compflags);
-    target_create_dependency (process->target, rcpath, objpath);
-  }
-  target_object_source (process->target, objpath, rcpath);
-
   process_attr_clear (process);
   tmppath_release (process->tmppath, rcpath);
-  tmppath_release (process->tmppath, srcpath);
   tmppath_release (process->tmppath, objnm);
   tmppath_release (process->tmppath, objpath);
 }
@@ -5513,6 +5479,21 @@ process_append_flag (process_t *process,
         tag, flag, MKC_VCTXT_BUILD);
     sv_append_str_list (process->sv, SV_T_BUILD_DATA, vname,
         tag, arg, MKC_VCTXT_BUILD);
+  }
+}
+
+static void
+process_get_object_path (process_t *process, const char *objnm,
+    char *objpath, size_t opsz)
+{
+  value_t   * tvalue;
+
+  tvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
+  if (tvalue != NULL) {
+    sv_value_get_str (process->sv, tvalue, objpath, MKC_PATH_MAX);
+  } else {
+    path_build (MKC_PATH_BLD_MKC_F_OBJECTS, objpath, opsz, objnm, process->mkcerr);
+    sv_set_str (process->sv, SV_T_PATHS, objnm, NULL, objpath, MKC_VCTXT_BUILD);
   }
 }
 

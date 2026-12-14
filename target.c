@@ -70,6 +70,8 @@ static int64_t target_get_timestamp (target_t *target, const char *filepath);
 static void target_update_timestamp (target_t *target, const char *filepath);
 static void target_process_shared_lib_flags (target_t *target, char *libpath);
 static void target_set_type (target_t *target, sv_type_t svtype, const char *tgtname, tgt_type_t tgttype);
+static void target_set_compiler (target_t *target, sv_type_t svtype, const char *tgtname, mkc_compiler_t compiler);
+static mkc_compiler_t target_get_compiler (target_t *target, const char *source);
 static void target_create_links (target_t *target, const char *builditem);
 
 MKC_NODISCARD
@@ -367,8 +369,18 @@ target_get_dependencies (target_t *target,
       sv_append_str_list (target->sv, svtype,
           tgtname, MKC_C_BVAR_DEPENDENCY, p, MKC_VCTXT_BUILD);
       if (first) {
+        const char      * sfx;
+        mkc_compiler_t  compiler;
+
+
         /* there are assumptions about the format of the -MM output */
         target_set_type (target, svtype, p, TGT_T_SOURCE);
+        sfx = path_extension (p);
+        compiler = compiler_by_suffix (sfx);
+        if (compiler == MKC_COMPILER_UNKNOWN) {
+          compiler = target->attr->currcompiler;
+        }
+        target_set_compiler (target, svtype, p, compiler);
       } else {
         target_set_type (target, svtype, p, TGT_T_INCLUDE);
       }
@@ -648,6 +660,7 @@ target_object_source (target_t *target, const char *objpath,
   listidx_t       didx;
   int             outofdate = TARGET_CURRENT;
   chararr_t       * compflags;
+  mkc_compiler_t  compiler;
 
 
   mkc_log (target->log, MKC_LOG_TARGET, "object-file: %s %s\n", objpath, srcname);
@@ -667,8 +680,10 @@ target_object_source (target_t *target, const char *objpath,
 
   mkc_message (MKC_V_INFO, "getting dependencies for %s\n", objpath);
   compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
+
+  compiler = target_get_compiler (target, srcname);
   target_get_dependencies (target,
-      target->attr->currcompiler, objpath, srcname, tgtflags, compflags,
+      compiler, objpath, srcname, tgtflags, compflags,
       SV_T_BUILD_DATA);
   chararr_free (compflags);
 
@@ -734,22 +749,22 @@ target_config_file (target_t *target, const char *outfile,
 void
 target_build (target_t *target, list_t *blist)
 {
-  toposort_t    * topo;
-  const char    * builditem;
-  char          * dep;
-  char          * source;
-  int           rc;
-  chararr_t     * compflags;
-  chararr_t     * linkflags;
-  chararr_t     * libs;
-  comp_stat_t   stype = COMPILE_STAT_COMPILE;
-  const char    * picflag;
-  const char    * libmethodflag;
-  mstime_t      starttm;
-
+  toposort_t      * topo;
+  const char      * builditem;
+  char            * dep;
+  char            * source;
+  int             rc;
+  chararr_t       * compflags = NULL;
+  chararr_t       * linkflags = NULL;
+  chararr_t       * libs = NULL;
+  comp_stat_t     stype = COMPILE_STAT_COMPILE;
+  const char      * picflag = NULL;
+  const char      * libmethodflag = NULL;
+  mstime_t        starttm;
+  mkc_compiler_t  compiler;
+  mkc_compiler_t  lastcompiler = MKC_COMPILER_UNKNOWN;
 
   mstimestart (&starttm);
-  picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
 
   *target->depname = '\0';
 
@@ -782,10 +797,6 @@ target_build (target_t *target, list_t *blist)
   dep = tmppath_get (target->tmppath);
   *dep = '\0';
 
-  compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
-  linkflags = target_get_flags (target, COMP_LINKFLAGS, MKC_C_LINKFLAGS, NULL);
-  libs = target_get_flags (target, COMP_LIBS, MKC_C_LIBS, NULL);
-
   toposort_iter_start (topo);
   while ((builditem = toposort_iter_next_reverse (topo)) != NULL) {
     value_t       * value;
@@ -808,6 +819,7 @@ target_build (target_t *target, list_t *blist)
     }
 
     tgttype = sv_value_get_integer (target->sv, value);
+
     switch (tgttype) {
       case TGT_T_USER_EXEC: {
         target_create_stage_bin (target);
@@ -955,6 +967,29 @@ target_build (target_t *target, list_t *blist)
         tgttype == TGT_T_USER_WINRES) {
       int         rc;
 
+      *source = '\0';
+      value = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
+          MKC_C_BVAR_SOURCE);
+      if (value != NULL) {
+        sv_value_get_str (target->sv, value, source, MKC_PATH_MAX);
+      }
+
+      compiler = target_get_compiler (target, source);
+
+      if (compiler != lastcompiler) {
+        sv_set_current_compiler (target->sv, compiler);
+
+        picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
+
+        chararr_free (compflags);
+        chararr_free (linkflags);
+        chararr_free (libs);
+        compflags = target_get_flags (target, COMP_COMPFLAGS, MKC_C_COMPFLAGS, NULL);
+        linkflags = target_get_flags (target, COMP_LINKFLAGS, MKC_C_LINKFLAGS, NULL);
+        libs = target_get_flags (target, COMP_LIBS, MKC_C_LIBS, NULL);
+        lastcompiler = compiler;
+      }
+
       compile_append_object (target->compile, NULL);
       compile_set_flags (target->compile, compflags, linkflags, libs);
 
@@ -965,16 +1000,9 @@ target_build (target_t *target, list_t *blist)
       target_set_target_flags (target, builditem,
           MKC_C_BVAR_LIBS, COMP_LIBS);
 
-      *source = '\0';
-      value = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
-          MKC_C_BVAR_SOURCE);
-      if (value != NULL) {
-        sv_value_get_str (target->sv, value, source, MKC_PATH_MAX);
-      }
-
       target->attr->printerrors = true;
       rc = compile_exec (target->compile, comptype, stype,
-          target->attr->currcompiler, source, NULL, 0);
+          compiler, source, NULL, 0);
       compile_reset (target->compile);
       if (rc != MKC_OK) {
         mkc_error_set (target->mkcerr, MKC_ERR_BUILD_FAILURE, 0, builditem);
@@ -1376,6 +1404,38 @@ target_set_type (target_t *target, sv_type_t svtype,
     sv_set_integer (target->sv, SV_T_BUILD_DATA, tgtname, MKC_C_BVAR_TYPE,
         tgttype, MKC_VCTXT_BUILD);
   }
+}
+
+static void
+target_set_compiler (target_t *target, sv_type_t svtype,
+    const char *tgtname, mkc_compiler_t compiler)
+{
+  value_t   * tmpvalue;
+
+  tmpvalue = sv_get_value (target->sv, svtype, tgtname, MKC_C_BVAR_COMPILER);
+
+  /* only set the compiler if it is not already in the build-data */
+  if (tmpvalue == NULL) {
+    mkc_message (MKC_V_WTMI, "target: %d %s\n", compiler, tgtname);
+    sv_set_integer (target->sv, SV_T_BUILD_DATA, tgtname, MKC_C_BVAR_COMPILER,
+        compiler, MKC_VCTXT_BUILD);
+  }
+}
+
+static mkc_compiler_t
+target_get_compiler (target_t *target, const char *source)
+{
+  value_t           * value;
+  mkc_compiler_t    compiler;
+
+  value = sv_get_value (target->sv, SV_T_BUILD_DATA, source,
+      MKC_C_BVAR_COMPILER);
+  compiler = MKC_COMPILER_UNKNOWN;
+  if (value != NULL) {
+    compiler = sv_value_get_integer (target->sv, value);
+  }
+
+  return compiler;
 }
 
 static void
