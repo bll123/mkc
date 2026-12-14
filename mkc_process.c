@@ -211,7 +211,6 @@ static char const * const MKC_C_PROJECT_ICON = "MKC_PROJECT_ICON";
 static char const * const MKC_C_PROJECT_LIB_VERS = "MKC_PROJECT_LIBRARY_VERSION";
 static char const * const MKC_C_PROJECT_LICENSE = "MKC_PROJECT_LICENSE";
 static char const * const MKC_C_PROJECT_NAME = "MKC_PROJECT_NAME";
-static char const * const MKC_C_PROJECT_VERS = "MKC_PROJECT_VERSION";
 
 typedef struct mkc_prog_chk_t {
   const char  * program;
@@ -992,7 +991,7 @@ process_stmt_foreach (process_t *process, mkc_foreach_t *pforeach)
 }
 
 void
-process_stmt_foreach_finish (process_t *process MKC_ATTR_UNUSED,
+process_stmt_foreach_finish (process_t *process MKC_UNUSED,
     mkc_foreach_t *pforeach)
 {
   free (pforeach);
@@ -2031,7 +2030,7 @@ process_stmt_function_call (process_t *process,
 }
 
 void
-process_stmt_function_call_finish (process_t *process MKC_ATTR_UNUSED)
+process_stmt_function_call_finish (process_t *process MKC_UNUSED)
 {
   return;
 }
@@ -2890,62 +2889,44 @@ void
 process_stmt_win_resource (process_t *process, value_t *valnm,
     astnode_token_t asttype)
 {
-  char            rcnm [MKC_VNAME_MAX];
-  char            rcfname [MKC_VNAME_MAX];
+  char            nm [MKC_VNAME_MAX];
   char            * rcpath = NULL;
   char            * objnm = NULL;
   char            * objpath = NULL;
   int             iasttype = asttype;
   bool            incache = false;
   bool            changed = false;
-  mkc_alternate_t * curralt;
   value_t         * tvalue;
+  char            * p;
 
 
-  if (! process->iswindows) {
-    /* this is a null operation on non-windows machines */
-    process_attr_clear (process);
-    return;
-  }
+//  if (! process->iswindows) {
+//    /* this is a null operation on non-windows machines */
+//    process_attr_clear (process);
+//    return;
+//  }
+
+  sv_value_get_str (process->sv, valnm, nm, sizeof (nm));
+
+  mkc_message (MKC_V_BASIC, "-- windows resource: %s\n", nm);
+  mkc_log (process->log, MKC_LOG_CHECK, "-- windows resource: %s\n", nm);
 
   rcpath = tmppath_get (process->tmppath);
   *rcpath = '\0';
 
   if (list_size (process->attr.sourcelist) == 0) {
+    const char  * rcnm = "version";
+    char        rcfname [MKC_VNAME_MAX] = "";
+
     switch (iasttype) {
-      case MKC_T_STMT_WIN_ICON: { strcpy (rcnm, "icon"); break; }
-      case MKC_T_STMT_WIN_MANIFEST: { strcpy (rcnm, "manifest"); break; }
-      case MKC_T_STMT_WIN_VERSION: { strcpy (rcnm, "version"); break; }
+      case MKC_T_STMT_WIN_ICON: { rcnm = "icon"; break; }
+      case MKC_T_STMT_WIN_MANIFEST: { rcnm = "manifest"; break; }
+      case MKC_T_STMT_WIN_VERSION: { rcnm = "version"; break; }
     }
     path_build (MKC_PATH_BLD_SHR_MKC_WIN, rcpath, MKC_PATH_MAX,
-        rcfname, process->mkcerr);
-    sv_set_str (process->sv, SV_T_PATHS, rcnm, NULL, rcpath, MKC_VCTXT_BUILD);
+        rcnm, process->mkcerr);
+fprintf (stderr, "rcfname: %s\n", rcfname);
   } else {
-    sv_value_get_str (process->sv, valnm, rcnm, sizeof (rcnm));
-  }
-  snprintf (rcfname, sizeof (rcfname), "%s%s",
-      rcnm, compiler_get_suffix (MKC_COMPILER_WINRES));
-
-  changed = process->mkc_changed;
-
-  if (! changed &&
-      sv_is_defined (process->sv, SV_T_BUILD_DATA,
-      rcpath, MKC_C_BVAR_DEPENDENCY)) {
-    /* already in cache */
-    incache = true;
-  }
-
-  mkc_message (MKC_V_BASIC, "-- windows resource: %s\n", rcnm);
-  mkc_log (process->log, MKC_LOG_CHECK, "-- windows resource: %s\n", rcnm);
-
-  objnm = tmppath_get (process->tmppath);
-  *objnm = '\0';
-  objpath = tmppath_get (process->tmppath);
-  *objpath = '\0';
-
-  curralt = process->attr.curralt;
-
-  if (list_size (process->attr.sourcelist) > 0) {
     listidx_t   siteridx;
     listidx_t   sidx;
 
@@ -2957,19 +2938,39 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
 
       tvalue = list_get_by_idx (process->attr.sourcelist, sidx);
       sv_value_get_str (process->sv, tvalue, rcpath, MKC_PATH_MAX);
-      sv_set_str (process->sv, SV_T_PATHS, rcnm, NULL, rcpath, MKC_VCTXT_BUILD);
-      target_create_target (process->target, rcpath, TGT_T_USER_WINRES, NULL);
-
-      process_object_name_from_source (process, rcpath, objnm, MKC_PATH_MAX);
-      process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
-
-      if (! incache) {
-        process_object_source_dependency (process, objpath, rcpath, curralt->compflags);
-        target_create_dependency (process->target, rcpath, objpath);
-      }
-
-      target_object_source (process->target, objpath, rcpath);
     }
+  }
+fprintf (stderr, "nm: %s\n", nm);
+fprintf (stderr, "rcpath: %s\n", rcpath);
+
+  objnm = tmppath_get (process->tmppath);
+  *objnm = '\0';
+  objpath = tmppath_get (process->tmppath);
+  *objpath = '\0';
+
+  p = stpecpy (objnm, objnm + MKC_PATH_MAX, nm);
+  stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
+  process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
+fprintf (stderr, "objnm: %s\n", objnm);
+fprintf (stderr, "objpath: %s\n", objpath);
+
+  sv_set_str (process->sv, SV_T_PATHS, nm, NULL, objpath, MKC_VCTXT_BUILD);
+  target_create_target (process->target, rcpath, TGT_T_SOURCE, NULL);
+  target_create_target (process->target, objpath, TGT_T_USER_WINRES_OBJ, NULL);
+
+  changed = process->mkc_changed;
+
+  if (! changed &&
+      sv_is_defined (process->sv, SV_T_BUILD_DATA,
+      rcpath, MKC_C_BVAR_DEPENDENCY)) {
+    /* already in cache */
+    incache = true;
+  }
+
+  if (! incache) {
+    target_create_dependency (process->target, objpath, rcpath);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_SOURCE,
+        rcpath, MKC_VCTXT_BUILD);
   }
 
   process_attr_clear (process);
@@ -3152,11 +3153,11 @@ process_attr_compiler (process_t *process, value_t *name)
   sv_value_get_str (process->sv, name, nm, sizeof (nm));
   if (context_check (process->context, MKC_CONTEXT_PROJECT)) {
     /* if in a project statement, the default compiler is set */
-    process->dfltcompiler = compiler_get_id (nm);
+    process->dfltcompiler = compiler_get_by_name (nm);
     sv_set_default_compiler (process->sv, process->dfltcompiler);
   }
 
-  process->attr.currcompiler = compiler_get_id (nm);
+  process->attr.currcompiler = compiler_get_by_name (nm);
 
   if (context_check (process->context, MKC_CONTEXT_PROFILE)) {
     sv_set_current_compiler (process->sv, process->attr.currcompiler);
@@ -5289,13 +5290,16 @@ process_object_dependency (process_t *process, const char *tgtpath)
     valobj = list_get_by_idx (process->attr.objectlist, sidx);
     sv_value_get_str (process->sv, valobj, objnm, MKC_PATH_MAX);
     tmpvalue = sv_get_value (process->sv, SV_T_PATHS, objnm, NULL);
-    if (tmpvalue != NULL) {
-      sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
-    } else {
-// ### error, object not found.
+    if (tmpvalue == NULL) {
+      /* One possibility here is that the object file is a windows */
+      /* resource file, and the path is not set on non-windows */
+      /* systems. */
+      /* The other possibility is that there is some serious error. */
+      /* This could be improved later. or sooner.*/
       continue;
     }
 
+    sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
     target_create_dependency (process->target, tgtpath, objpath);
   }
 
@@ -5441,9 +5445,11 @@ static void
 process_object_name_from_source (process_t *process,
     const char *srcpath, char *objnm, size_t objsz)
 {
-  char    * p;
+  char        * p;
+  const char  * tp;
 
-  stpecpy (objnm, objnm + objsz, srcpath);
+  tp = (char *) path_filename (srcpath);
+  stpecpy (objnm, objnm + objsz, tp);
   p = (char *) path_extension (objnm);
   if (p != NULL) {
     *p = '\0';
@@ -5668,7 +5674,7 @@ process_dbg_print_int_var (process_t *process)
 }
 
 static void
-process_dbg_print_info (process_t *process MKC_ATTR_UNUSED)
+process_dbg_print_info (process_t *process MKC_UNUSED)
 {
   fprintf (stdout, "== info\n");
   fprintf (stdout, "  int %zd\n", sizeof (int));

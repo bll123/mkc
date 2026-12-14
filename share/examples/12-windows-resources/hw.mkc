@@ -10,15 +10,15 @@
 }
 
 # use the default .rc files
-.windows_version winvers;
-.windows_manifest winmanifest;
+.windows_version winversion;
+#.windows_manifest winmanifest;
 #.windows_icon winicon {
 #  .input 'hw.ico';
 #}
 
 .executable hw {
   .source hw.c;
-#  .objects 'winversion' 'winmanifest';
+  .objects 'winversion' 'winmanifest' 'winicon';
 }
 
 .auto_build;

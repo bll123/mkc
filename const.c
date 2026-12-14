@@ -33,12 +33,14 @@ char const * const MKC_C_PROFILE_NAME = "MKC_PROFILE_NAME";
 char const * const MKC_C_COMPFLAGS = "MKC_COMPFLAGS";
 char const * const MKC_C_LINKFLAGS = "MKC_LINKFLAGS";
 char const * const MKC_C_LIBS = "MKC_LIBS";
+char const * const MKC_C_PROJECT_VERS = "MKC_PROJECT_VERSION";
 char const * const MKC_C_SUPPORTS_MM = "MKC_COMPILER_SUPPORTS_MM";
 
 char const * const MKC_C_PROG_AR = "ar";
 char const * const MKC_C_PROG_AR_ARGS = "rcsv";
 char const * const MKC_C_PROG_PKGCONFIG = "pkg-config";
 char const * const MKC_C_PROG_PKGCONF = "pkgconf";
+char const * const MKC_C_PROG_WINDRES = "windres";
 
 char const * const MKC_C_MKC_CACHE_FN = "cache";
 char const * const MKC_C_MKC_EXTENSION = ".mkc";

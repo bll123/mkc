@@ -3,15 +3,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+void hello (void);
 void world (void);
 
 /* make sure the defines are assigned to the correct compiler */
-#if defined (HW_HELLO) && ! defined (HW_WORLD)
+#if ! defined (HW_HELLO) && ! defined (HW_WORLD)
 
 int
 main (void)
 {
-  printf ("hello ");
+  hello ();
   world ();
   printf ("\n");
   return 0;

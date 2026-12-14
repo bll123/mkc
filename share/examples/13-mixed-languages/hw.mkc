@@ -5,7 +5,7 @@
 }
 
 .profile default {
-  .compiler c;
+  .compiler objc;
   .add_compile_flag '-DHW_HELLO=1';
 }
 
@@ -15,7 +15,7 @@
 }
 
 .executable hw {
-  .source h.c world.cpp;
+  .source hw.c h.m world.cpp;
 }
 
 .auto_build;

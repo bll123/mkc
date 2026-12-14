@@ -23,6 +23,7 @@
 #include "strutil.h"
 #include "tmppath.h"
 #include "tmutil.h"
+#include "value.h"
 
 typedef struct compile_t {
   scopedvar_t       * sv;
@@ -50,6 +51,8 @@ typedef struct compile_t {
 } compile_t;
 
 static char const * const MKC_C_TEST_HDR_LIST = "MKC_TV_TEST_HEADER_LIST";
+static char const * const MKC_C_MS_PROJ_VERSION = "MKC_T_MS_PROJECT_VERSION";
+static char const * const MKC_C_T_FILENAME = "MKC_T_FILENAME";
 
 typedef int (*test_func_t)(compile_t *compile, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz, comp_type_t ctype);
 
@@ -313,11 +316,20 @@ compile_file_sub_copy (compile_t *compile,
   char    * ndata;
   FILE    * fh;
   size_t  fsz;
+  bool    abspath = false;
+
+  if (path_is_absolute (fname)) {
+    abspath = true;
+  }
 
   fbuff = tmppath_get (compile->tmppath);
 
   snprintf (tfn, sizeof (tfn), "%s%s", fname, origsfx);
-  path_build (MKC_PATH_BLD_SHR_MKC_TEMPLATES, fbuff, MKC_PATH_MAX, tfn, compile->mkcerr);
+  if (abspath) {
+    stpecpy (fbuff, fbuff + MKC_PATH_MAX, tfn);
+  } else {
+    path_build (MKC_PATH_BLD_SHR_MKC_TEMPLATES, fbuff, MKC_PATH_MAX, tfn, compile->mkcerr);
+  }
   mkc_log (compile->log, MKC_LOG_GENERAL, "filename: %s\n", fbuff);
   data = fileop_read_file (fbuff, &fsz, compile->mkcerr);
   if (mkc_error_chk_err (compile->mkcerr)) {
@@ -332,8 +344,11 @@ compile_file_sub_copy (compile_t *compile,
   mkc_log (compile->log, MKC_LOG_GENERAL, "%s", ndata);
   mkc_log (compile->log, MKC_LOG_GENERAL, "---\n");
 
-  compile_make_filename (compile, tfn, sizeof (tfn), fname, sfx);
-  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, sz, tfn, compile->mkcerr);
+fprintf (stderr, "c: a: %s\n", fname);
+  compile_make_filename (compile, tfn, sizeof (tfn), path_filename (fname), sfx);
+fprintf (stderr, "c: b: %s\n", tfn);
+  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, sz, path_filename (tfn), compile->mkcerr);
+fprintf (stderr, "c: c: %s\n", tbuff);
 
   fh = fileop_open (tbuff, "wb");
   if (fh == NULL) {
@@ -497,10 +512,10 @@ compile_set_duplicate (compile_t *compile, comp_flag_t ftype)
 
 static int
 compile_ar (compile_t *compile,
-    mkc_compiler_t compiler MKC_ATTR_UNUSED,
-    const char *fname MKC_ATTR_UNUSED,
+    mkc_compiler_t compiler MKC_UNUSED,
+    const char *fname MKC_UNUSED,
     char *rbuff, size_t rsz,
-    comp_type_t ctype MKC_ATTR_UNUSED)
+    comp_type_t ctype MKC_UNUSED)
 {
   int               rc;
   size_t            retsz;
@@ -508,6 +523,7 @@ compile_ar (compile_t *compile,
   char              * cmdstr;
   char              * outfile;
   char              * objfile;
+  value_t           * value;
 
   if (rbuff == NULL) {
     rsz = MKC_LARGE_BUFF_SZ;
@@ -521,10 +537,18 @@ compile_ar (compile_t *compile,
   }
 
   cmdstr = tmppath_get (compile->tmppath);
+  value = sv_get_value (compile->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_AR, NULL);
+  if (value == NULL) {
+    mkc_error_set (compile->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, MKC_C_PROG_AR);
+    tmppath_release (compile->tmppath, cmdstr);
+    return MKC_ERR_FAILURE;
+  }
+  sv_value_get_str (compile->sv, value, cmdstr, MKC_PATH_MAX);
+
   objfile = tmppath_get (compile->tmppath);
   outfile = tmppath_get (compile->tmppath);
 
-  chararr_append (compile->targv, MKC_C_PROG_AR);
+  chararr_append (compile->targv, cmdstr);
   chararr_append (compile->targv, MKC_C_PROG_AR_ARGS);
 
   if (compile->output == NULL) {
@@ -571,7 +595,7 @@ compile_ar (compile_t *compile,
 static int
 compile_compile (compile_t *compile, mkc_compiler_t compiler,
     const char *fname, char *rbuff, size_t rsz,
-    comp_type_t ctype MKC_ATTR_UNUSED)
+    comp_type_t ctype MKC_UNUSED)
 {
   int             rc;
   char            * tbuff;
@@ -846,9 +870,9 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
 }
 
 static int
-compile_winres (compile_t *compile, mkc_compiler_t compiler,
+compile_winres (compile_t *compile, mkc_compiler_t compiler MKC_UNUSED,
     const char *fname, char *rbuff, size_t rsz,
-    comp_type_t ctype MKC_ATTR_UNUSED)
+    comp_type_t ctype MKC_UNUSED)
 {
   int             rc;
   char            * tbuff;
@@ -856,9 +880,13 @@ compile_winres (compile_t *compile, mkc_compiler_t compiler,
   char            * compstr;
   char            * outfile;
   size_t          retsz;
-  const char      * sfx = NULL;
   bool            rallocated = false;
+  char            msprojvers [MKC_VNAME_MAX];
+  int             count;
+  value_t         * value;
+  char            * p;
 
+fprintf (stderr, "c: comp-winres %s\n", fname);
   tbuff = tmppath_get (compile->tmppath);
 
   if (rbuff == NULL) {
@@ -874,19 +902,53 @@ compile_winres (compile_t *compile, mkc_compiler_t compiler,
   }
 
   compstr = tmppath_get (compile->tmppath);
-  outfile = tmppath_get (compile->tmppath);
 
-  compile_get_compstr (compile, compiler, compstr, MKC_PATH_MAX);
+  value = sv_get_value (compile->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_WINDRES, NULL);
+  if (value == NULL) {
+    mkc_error_set (compile->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, MKC_C_PROG_WINDRES);
+    tmppath_release (compile->tmppath, compstr);
+    return MKC_ERR_FAILURE;
+  }
+  sv_value_get_str (compile->sv, value, compstr, MKC_PATH_MAX);
   chararr_append (compile->targv, compstr);
 
-  sfx = compiler_get_suffix (compiler);
+  outfile = tmppath_get (compile->tmppath);
+
   /* .rc files always have substitutions */
-// ### MKC_T_MS_FILE_VERSION
-// ### MKC_T_MS_PROJECT_VERSION
-// ### MKC_T_FILENAME
-// ### MKC_T_FILE_VERSION
+
+  count = 0;
+  *msprojvers = '\0';
+
+  value = sv_get_value (compile->sv, SV_T_INTERNAL, MKC_C_PROJECT_VERS, NULL);
+  sv_value_get_str (compile->sv, value, msprojvers, MKC_PATH_MAX);
+  /* 1.0 -> 1,0,0,0 */
+  /* 1.0.0 -> 1,0,0,0 */
+  /* 1.0.0.1 -> 1,0,0,1 */
+  for (p = msprojvers; *p; p++) {
+    if (*p == '.') {
+      *p = ',';
+      count += 1;
+    }
+  }
+  p = msprojvers + strlen (msprojvers);
+  count = 3 - count;
+  while (count > 0) {
+    p = stpecpy (p, msprojvers + sizeof (msprojvers), ",0");
+    count -= 1;
+  }
+  sv_set_str (compile->sv, SV_T_LOCAL, MKC_C_MS_PROJ_VERSION, NULL,
+      msprojvers, MKC_VCTXT_TEMP);
+// ### this is incorrect, should be the target filename...
+  sv_set_str (compile->sv, SV_T_LOCAL, MKC_C_T_FILENAME, NULL,
+      path_filename (fname), MKC_VCTXT_TEMP);
+
+fprintf (stderr, "c: b4-sub\n");
+  /* for the moment, assume file-version and project-version are the same */
 // note that there will probably be null items, and these need to be handled
-  compile_file_sub_copy (compile, tbuff, tsz, fname, ".rc", sfx);
+  compile->template_type = COMPILE_TMPL_SUB;
+  compile_file_sub_copy (compile, tbuff, tsz, fname, ".rc", ".rc");
+  compile->template_type = COMPILE_TMPL_NONE;
+fprintf (stderr, "c: tbuff: %s\n", tbuff);
 
   chararr_append (compile->targv, "-O");
   chararr_append (compile->targv, "coff");

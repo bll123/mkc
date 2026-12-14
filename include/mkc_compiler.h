@@ -22,7 +22,7 @@ typedef enum {
   MKC_COMPILER_GENERAL = 3,
   MKC_COMPILER_OBJC = 4,
   MKC_COMPILER_UNKNOWN = 5,
-  MKC_COMPILER_WINRES = 6,
+  MKC_COMPILER_WINDRES = 6,
   MKC_COMPILER_MAX,
 } mkc_compiler_t;
 
@@ -76,7 +76,7 @@ typedef enum {
 const char * compiler_get_name (mkc_compiler_t comp);
 const char * compiler_get_suffix (mkc_compiler_t comp);
 const char * compiler_get_env_name (mkc_compiler_t comp);
-mkc_compiler_t compiler_get_id (const char *compiler);
+mkc_compiler_t compiler_get_by_name (const char *compiler);
 mkc_compiler_t compiler_by_suffix (const char *suffix);
 
 const char * compiler_get_flag (mkc_compiler_id_t compid, mkc_compiler_flag_t flag);

@@ -46,7 +46,7 @@ typedef enum {
   TGT_T_USER_LIBRARY_SHARED = 'S',
   TGT_T_USER_LIBRARY_STATIC = 'A',
   TGT_T_USER_OBJECT = 'O',
-  TGT_T_USER_WINRES = 'R',
+  TGT_T_USER_WINRES_OBJ = 'R',
 } tgt_type_t;
 
 typedef struct target_t target_t;

@@ -299,7 +299,7 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
 
 /* only unused for non-linux */
 int
-check_getconf (check_t *check MKC_ATTR_UNUSED)
+check_getconf (check_t *check MKC_UNUSED)
 {
   int     rc = MKC_ERR_FAILURE;
 

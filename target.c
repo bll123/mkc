@@ -797,6 +797,9 @@ target_build (target_t *target, list_t *blist)
   dep = tmppath_get (target->tmppath);
   *dep = '\0';
 
+  /* if the user is using mixed compilers, this will be wrong */
+  picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
+
   toposort_iter_start (topo);
   while ((builditem = toposort_iter_next_reverse (topo)) != NULL) {
     value_t       * value;
@@ -863,7 +866,7 @@ target_build (target_t *target, list_t *blist)
         stype = COMPILE_STAT_COMPILE;
         break;
       }
-      case TGT_T_USER_WINRES: {
+      case TGT_T_USER_WINRES_OBJ: {
         compile_set_output (target->compile, builditem);
         buildtag = "windows resource";
         comptype = COMPILE_WINRES;
@@ -917,7 +920,7 @@ target_build (target_t *target, list_t *blist)
           (ttgttype == TGT_T_OBJECT ||
           ttgttype == TGT_T_USER_OBJECT ||
           ttgttype == TGT_T_USER_LIBRARY_STATIC ||
-          ttgttype == TGT_T_USER_WINRES)) {
+          ttgttype == TGT_T_USER_WINRES_OBJ)) {
         compile_append_object (target->compile, dep);
       }
 
@@ -964,7 +967,7 @@ target_build (target_t *target, list_t *blist)
         tgttype == TGT_T_USER_LIBRARY_STATIC ||
         tgttype == TGT_T_OBJECT ||
         tgttype == TGT_T_USER_OBJECT ||
-        tgttype == TGT_T_USER_WINRES) {
+        tgttype == TGT_T_USER_WINRES_OBJ) {
       int         rc;
 
       *source = '\0';
@@ -978,8 +981,6 @@ target_build (target_t *target, list_t *blist)
 
       if (compiler != lastcompiler) {
         sv_set_current_compiler (target->sv, compiler);
-
-        picflag = compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_PIC);
 
         chararr_free (compflags);
         chararr_free (linkflags);

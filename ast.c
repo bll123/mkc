@@ -547,8 +547,8 @@ void
 ast_process_include (astmain_t *astmain,
     astnode_t *path, astnode_t *fn,
     char *tbuff, size_t sz,
-    int32_t lineno MKC_ATTR_UNUSED,
-    int colno MKC_ATTR_UNUSED)
+    int32_t lineno MKC_UNUSED,
+    int colno MKC_UNUSED)
 {
   value_t     * valpath = NULL;
   value_t     * valfn = NULL;

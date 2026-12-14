@@ -1,5 +1,5 @@
 1 VERSIONINFO
-FILEVERSION  ${MKC_T_MS_FILE_VERSION}
+FILEVERSION  ${MKC_T_MS_PROJECT_VERSION}
 PRODUCTVERSION  ${MKC_T_MS_PROJECT_VERSION}
 FILEOS 0x40004
 FILETYPE 0x1
@@ -9,8 +9,8 @@ BEGIN
     BLOCK "040904E4"
     BEGIN
       VALUE "CompanyName",        "${MKC_PROJECT_COMPANY}\0"
-      VALUE "FileDescription",    "${MKC_T_FILENAME}\0"
-      VALUE "FileVersion",        "${MKC_T_FILE_VERSION}\0"
+      VALUE "FileDescription",    "${MKC_PROJECT_DESCRIPTION}\0"
+      VALUE "FileVersion",        "${MKC_PROJECT_VERSION}\0"
       VALUE "InternalName",       "${MKC_T_FILENAME}\0"
       VALUE "LegalCopyright",     "${MKC_PROJECT_COPYRIGHT}\0"
       VALUE "LegalTrademarks1",   "${MKC_PROJECT_LICENSE}\0"

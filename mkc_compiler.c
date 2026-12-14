@@ -18,7 +18,7 @@ static char const * const compnames [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_GENERAL] = "general",
   [MKC_COMPILER_OBJC] = "objc",
   [MKC_COMPILER_UNKNOWN] = "unknown",
-  [MKC_COMPILER_WINRES] = "winres",
+  [MKC_COMPILER_WINDRES] = "windres",
 };
 
 static char const * const compsuffix [MKC_COMPILER_MAX] = {
@@ -28,7 +28,7 @@ static char const * const compsuffix [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_GENERAL] = ".c",
   [MKC_COMPILER_OBJC] = ".m",
   [MKC_COMPILER_UNKNOWN] = ".unk",    // something that will not match
-  [MKC_COMPILER_WINRES] = ".rc",
+  [MKC_COMPILER_WINDRES] = ".rc",
 };
 
 static char const * const compenv [MKC_COMPILER_MAX] = {
@@ -38,7 +38,7 @@ static char const * const compenv [MKC_COMPILER_MAX] = {
   [MKC_COMPILER_GENERAL] = "CC",
   [MKC_COMPILER_OBJC] = "CC",
   [MKC_COMPILER_UNKNOWN] = "CC",
-  [MKC_COMPILER_WINRES] = "",
+  [MKC_COMPILER_WINDRES] = "",
 };
 
 typedef struct mkc_compflag_t {
@@ -49,49 +49,49 @@ typedef struct mkc_compflag_t {
 
 static mkc_compflag_t compflags [MKC_COMP_FLAG_TYPE_MAX][MKC_COMP_FLAG_MAX] = {
   [MKC_COMP_FLAG_TYPE_DEFAULT] = {
-      [MKC_COMP_FLAG_COMPILE]             =
+      [MKC_COMP_FLAG_COMPILE] =
           { "-c", 0, MKC_CF_ARG_SEPARATE },
-      [MKC_COMP_FLAG_DEPS]                =
+      [MKC_COMP_FLAG_DEPS] =
           { "-M", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_DEPS_USER]           =
+      [MKC_COMP_FLAG_DEPS_USER] =
           { "-MM", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_INCLUDE]             =
+      [MKC_COMP_FLAG_INCLUDE] =
           { "-I", 0, MKC_CF_ARG_APPEND },
-      [MKC_COMP_FLAG_LIB]                 =
+      [MKC_COMP_FLAG_LIB] =
           { "-l", 0, MKC_CF_ARG_APPEND },
-      [MKC_COMP_FLAG_LIB_DYNAMIC]         =
+      [MKC_COMP_FLAG_LIB_DYNAMIC] =
           { "-rdynamic", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_LIB_SRCH_PATH]       =
+      [MKC_COMP_FLAG_LIB_SRCH_PATH] =
           { "-L", 0, MKC_CF_ARG_APPEND },
-      [MKC_COMP_FLAG_LIB_RUNPATH]         =
+      [MKC_COMP_FLAG_LIB_RUNPATH] =
           { "-Wl,-rpath,", 0, MKC_CF_ARG_APPEND },
-      [MKC_COMP_FLAG_LIB_SHARED]          =
+      [MKC_COMP_FLAG_LIB_SHARED] =
           { "-shared", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_LIB_SONAME]          =
+      [MKC_COMP_FLAG_LIB_SONAME] =
           { "-Wl,-soname,", 0, MKC_CF_ARG_APPEND },
-      [MKC_COMP_FLAG_LIB_STATIC]          =
+      [MKC_COMP_FLAG_LIB_STATIC] =
           { "", 0, MKC_CF_ARG_NONE },
       /* surprisingly, these work fine as '-current_version1.0.0' */
       /* in the future, may need an indicator to add a second argument */
-      [MKC_COMP_FLAG_LIB_VERSION]         =
+      [MKC_COMP_FLAG_LIB_VERSION] =
           { "-current_version", 0, MKC_CF_ARG_SEPARATE },
-      [MKC_COMP_FLAG_LIB_VERSION_COMPAT]  =
+      [MKC_COMP_FLAG_LIB_VERSION_COMPAT] =
           { "-compatibility_version", 0, MKC_CF_ARG_SEPARATE },
-      [MKC_COMP_FLAG_LINKPREFIX]          =
+      [MKC_COMP_FLAG_LINKPREFIX] =
           { "-Wl,", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_OUTPUT]              =
+      [MKC_COMP_FLAG_OUTPUT] =
           { "-o", 0, MKC_CF_ARG_SEPARATE },
-      [MKC_COMP_FLAG_PIC]                 =
+      [MKC_COMP_FLAG_PIC] =
           { "-fPIC", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_PREPROCESS]          =
+      [MKC_COMP_FLAG_PREPROCESS] =
           { "-E", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_WARN_ERROR]          =
+      [MKC_COMP_FLAG_WARN_ERROR] =
           { "-Werror", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_WARN_PREFIX]         =
+      [MKC_COMP_FLAG_WARN_PREFIX] =
           { "-W", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_WARN_NEGATE]         =
+      [MKC_COMP_FLAG_WARN_NEGATE] =
           { "-Wno-", 0, MKC_CF_ARG_NONE },
-      [MKC_COMP_FLAG_WARN_NO_DEPRECATE]   =
+      [MKC_COMP_FLAG_WARN_NO_DEPRECATE] =
           { "-Wno-deprecated", 0, MKC_CF_ARG_NONE },
       },
 };
@@ -131,7 +131,7 @@ compiler_get_env_name (mkc_compiler_t comp)
 }
 
 mkc_compiler_t
-compiler_get_id (const char *compiler)
+compiler_get_by_name (const char *compiler)
 {
   mkc_compiler_t    cid = MKC_COMPILER_GENERAL;
 
@@ -170,6 +170,10 @@ compiler_get_id (const char *compiler)
 mkc_compiler_t
 compiler_by_suffix (const char *suffix)
 {
+  if (suffix == NULL) {
+    return MKC_COMPILER_UNKNOWN;
+  }
+
   for (mkc_compiler_t i = 0; i < MKC_COMPILER_MAX; ++i) {
     if (strcmp (compsuffix [i], suffix) == 0) {
       return i;
