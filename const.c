@@ -20,6 +20,7 @@ char const * const MKC_C_BVAR_LIB_PATH_MAJOR = "pmajor";
 char const * const MKC_C_BVAR_LIB_PATH_SRCH = "psrch";
 char const * const MKC_C_BVAR_LINKFLAGS = "lf";
 char const * const MKC_C_BVAR_SOURCE = "src";
+char const * const MKC_C_BVAR_TARGET = "tgt";
 char const * const MKC_C_BVAR_TIMESTAMP = "ts";
 char const * const MKC_C_BVAR_TYPE = "typ";
 

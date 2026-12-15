@@ -183,8 +183,8 @@ mkc_message_no_indent (log_verbose_t vlevel, const char *fmt, ...)
 void
 mkc_message_chararr (log_verbose_t vlevel, const char *tag, chararr_t *carr)
 {
-  int           count = 0;
   const char    ** targv;
+  int32_t       csz;
 
   if (vlevel > gmkcverbose) {
     return;
@@ -201,9 +201,15 @@ mkc_message_chararr (log_verbose_t vlevel, const char *tag, chararr_t *carr)
   }
 
   targv = chararr_get_arr (carr);
-  while (targv [count] != NULL) {
-    fprintf (stderr, "%s ", targv [count]);
-    ++count;
+  csz = chararr_size (carr);
+  for (int32_t i = 0; i < csz; ++i) {
+    if (targv [i] == NULL) {
+      if (i + 1 != csz) {
+        fprintf (stderr, "premature end of chararr ");
+      }
+      break;
+    }
+    fprintf (stderr, "%s ", targv [i]);
   }
   fprintf (stderr, "\n");
 }
@@ -325,6 +331,12 @@ mkc_log_chararr (mkc_log_t *log, const char *tag, chararr_t *carr)
 
   csz = chararr_size (carr);
   for (int32_t i = 0; i < csz; ++i) {
+    if (targv [i] == NULL) {
+      if (i + 1 != csz) {
+        fprintf (log->fh, "premature end of chararr ");
+      }
+      break;
+    }
     fprintf (log->fh, "%s ", targv [i]);
   }
   fprintf (log->fh, "\n");

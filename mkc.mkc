@@ -229,9 +229,9 @@ sanitize_flags 'sanitize';
   .command mv mkc_grammar.c.n mkc_grammar.c;
 }
 
-.windows_version winversion;
-#.windows_manifest winmanifest;
-#.windows_icon winicon {
+.windows_version 'mkc-version';
+#.windows_manifest 'mkc-manifest';
+#.windows_icon 'mkc-icon' {
 #  ;
 #}
 
@@ -243,7 +243,7 @@ sanitize_flags 'sanitize';
       mkc_log.c mkc_main.c mkc_process.c mkc_regex_pcre.c mkc_util.c
       os_process.c parse.c parsefn.c pathutil.c scopedvar.c
       strutil.c target.c tmppath.c tmutil.c toposort.c value.c var.c;
-  .objects 'winversion' 'winmanifest' 'winicon';
+  .objects 'mkc-version' 'mkc-manifest' 'mkc-icon';
   .if (${MKC_SYS_WINDOWS}) {
     .source os_win_process.c;
   }

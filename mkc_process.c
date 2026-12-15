@@ -2915,17 +2915,15 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   *rcpath = '\0';
 
   if (list_size (process->attr.sourcelist) == 0) {
-    const char  * rcnm = "version";
-    char        rcfname [MKC_VNAME_MAX] = "";
+    const char  * rcnm = "version.rc";
 
     switch (iasttype) {
-      case MKC_T_STMT_WIN_ICON: { rcnm = "icon"; break; }
-      case MKC_T_STMT_WIN_MANIFEST: { rcnm = "manifest"; break; }
-      case MKC_T_STMT_WIN_VERSION: { rcnm = "version"; break; }
+      case MKC_T_STMT_WIN_ICON: { rcnm = "icon.rc"; break; }
+      case MKC_T_STMT_WIN_MANIFEST: { rcnm = "manifest.rc"; break; }
+      case MKC_T_STMT_WIN_VERSION: { rcnm = "version.rc"; break; }
     }
     path_build (MKC_PATH_BLD_SHR_MKC_WIN, rcpath, MKC_PATH_MAX,
         rcnm, process->mkcerr);
-fprintf (stderr, "rcfname: %s\n", rcfname);
   } else {
     listidx_t   siteridx;
     listidx_t   sidx;
@@ -2940,8 +2938,6 @@ fprintf (stderr, "rcfname: %s\n", rcfname);
       sv_value_get_str (process->sv, tvalue, rcpath, MKC_PATH_MAX);
     }
   }
-fprintf (stderr, "nm: %s\n", nm);
-fprintf (stderr, "rcpath: %s\n", rcpath);
 
   objnm = tmppath_get (process->tmppath);
   *objnm = '\0';
@@ -2950,9 +2946,8 @@ fprintf (stderr, "rcpath: %s\n", rcpath);
 
   p = stpecpy (objnm, objnm + MKC_PATH_MAX, nm);
   stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
+//  ### this creates an objnm->objpath entry in paths
   process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
-fprintf (stderr, "objnm: %s\n", objnm);
-fprintf (stderr, "objpath: %s\n", objpath);
 
   sv_set_str (process->sv, SV_T_PATHS, nm, NULL, objpath, MKC_VCTXT_BUILD);
   target_create_target (process->target, rcpath, TGT_T_SOURCE, NULL);
@@ -2962,7 +2957,7 @@ fprintf (stderr, "objpath: %s\n", objpath);
 
   if (! changed &&
       sv_is_defined (process->sv, SV_T_BUILD_DATA,
-      rcpath, MKC_C_BVAR_DEPENDENCY)) {
+      objpath, MKC_C_BVAR_DEPENDENCY)) {
     /* already in cache */
     incache = true;
   }
@@ -5132,7 +5127,6 @@ static void
 process_clean_check (process_t *process)
 {
   char          * tbuff = NULL;
-//  scopedvar_t   * sv = process->sv;
 
   if (process->cleaned) {
     return;
@@ -5188,7 +5182,9 @@ process_set_runpath (process_t *process, const char *tgtpath)
   bool        runpathset = false;
 
 
-// ### windows should ignore this...
+  if (process->iswindows) {
+    return;
+  }
 
   runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
   runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
@@ -5282,6 +5278,7 @@ process_object_dependency (process_t *process, const char *tgtpath)
   while ((sidx = list_iter_next (process->attr.objectlist, &siteridx)) != MKC_ITER_FINISH) {
     value_t     * valobj;
     value_t     * tmpvalue;
+    tgt_type_t  tgttype;
 
     if (mkc_error_chk_err (process->mkcerr)) {
       break;
@@ -5295,12 +5292,21 @@ process_object_dependency (process_t *process, const char *tgtpath)
       /* resource file, and the path is not set on non-windows */
       /* systems. */
       /* The other possibility is that there is some serious error. */
-      /* This could be improved later. or sooner.*/
+      /* This could be improved later. or sooner. */
       continue;
     }
 
     sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
     target_create_dependency (process->target, tgtpath, objpath);
+
+    tmpvalue = sv_get_value (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_TYPE);
+    if (tmpvalue != NULL) {
+      tgttype = sv_value_get_integer (process->sv, tmpvalue);
+      if (tgttype == TGT_T_USER_WINRES_OBJ) {
+        sv_set_str (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_TARGET,
+            tgtpath, MKC_VCTXT_BUILD);
+      }
+    }
   }
 
   tmppath_release (process->tmppath, objnm);

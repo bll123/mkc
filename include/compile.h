@@ -66,7 +66,6 @@ void compile_append_flag (compile_t *compile, comp_flag_t ftype, const char *fla
 void compile_create_header_var (compile_t *compile);
 int compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz);
 const char * compile_get_compstr (compile_t *compile, mkc_compiler_t compiler, char *buff, size_t sz);
-void compile_file_sub_copy (compile_t *compile, char *tbuff, size_t sz, const char *fname, const char *origsfx, const char *sfx);
 void compile_set_duplicate (compile_t *compile, comp_flag_t ftype);
 
 #if defined (__cplusplus) || defined (c_plusplus)

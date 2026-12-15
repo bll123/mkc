@@ -1,0 +1,16 @@
+#!/bin/bash
+#
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+#
+# This is only used for testing windows resources on non-windows.
+#
+
+for x in $@; do
+  echo -n "${x} "
+  f=${x}
+done
+echo ""
+touch empty.c
+cc -c -o ${f} empty.c
+rm -f empty.c
+exit 0
