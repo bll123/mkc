@@ -11,10 +11,10 @@
 
 # use the default .rc files
 .windows_version winversion;
-#.windows_manifest winmanifest;
-#.windows_icon winicon {
-#  .input 'hw.ico';
-#}
+.windows_manifest winmanifest;
+.windows_icon winicon {
+  .input 'hw.ico';
+}
 
 .executable hw {
   .source hw.c;

@@ -8,9 +8,10 @@
 
 * Bug Fixes:
     * Fix mixed language compilation.
-    * PENDING: Fix per-compiler compiler flags
+    * Fix per-compiler compiler flags
 * New Features:
-    * Project Attributes: .copyright, .description, .license, .company, .icon
+    * Project Attributes: .copyright, .description, .license, .company
+    * Windows Resource Files: .windows_version .windows_manifest .windows_icon
 
 -->
 

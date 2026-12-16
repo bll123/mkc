@@ -14,12 +14,12 @@ extern "C" {
 typedef enum {
   MKC_CONTEXT_ALTERNATE     = (1 << 0),
   MKC_CONTEXT_BUILD         = (1 << 1),
-  MKC_CONTEXT_CACHE         = (1 << 2),
-  MKC_CONTEXT_CHECK         = (1 << 3),
-  MKC_CONTEXT_CHK_INC       = (1 << 4),
-  MKC_CONTEXT_COMP_FLAG     = (1 << 5),
-  MKC_CONTEXT_CONFIGURE     = (1 << 6),
-  MKC_CONTEXT_BUILD_FILE   = (1 << 7),
+  MKC_CONTEXT_BUILD_FILE    = (1 << 2),
+  MKC_CONTEXT_CACHE         = (1 << 3),
+  MKC_CONTEXT_CHECK         = (1 << 4),
+  MKC_CONTEXT_CHK_INC       = (1 << 5),
+  MKC_CONTEXT_COMP_FLAG     = (1 << 6),
+  MKC_CONTEXT_CONFIGURE     = (1 << 7),
   MKC_CONTEXT_FUNCTION_CALL = (1 << 8),
   MKC_CONTEXT_GENERAL       = (1 << 9),
   MKC_CONTEXT_LOOP          = (1 << 10),
@@ -29,6 +29,7 @@ typedef enum {
   MKC_CONTEXT_TASK          = (1 << 14),
   MKC_CONTEXT_SUCCESS_FAIL  = (1 << 15),
   MKC_CONTEXT_TARGET        = (1 << 16),
+  MKC_CONTEXT_TGT_WINRES    = (1 << 17),
 } mkc_ctxt_val_t;
 
 typedef struct context_t context_t;

@@ -62,7 +62,8 @@ static int compile_winres (compile_t *compile, mkc_compiler_t compiler, const ch
 
 static void compile_append_list_arg (compile_t *compile, list_t *list);
 static bool compile_append_chararr (compile_t *compile, chararr_t *flags);
-static void compile_display_output (compile_t *compile, const char *rbuff, size_t retsz, const char *tag, int rc);
+static void compile_log_output (compile_t *compile, const char *rbuff, size_t retsz, const char *tag, int rc);
+static void compile_display_output (compile_t *compile, const char *rbuff, size_t retsz, int rc);
 static void compile_make_filename (compile_t *compile, char *nfn, size_t sz, const char *fname, const char *sfx);
 static void compile_rename_object (compile_t *compile, const char *outpath);
 static void compile_file_sub_filenames (compile_t *compile, char *inbuff, size_t insz, char *outbuff, size_t outsz, const char *fname, const char *origsfx, const char *sfx);
@@ -556,7 +557,8 @@ compile_ar (compile_t *compile,
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
 
-  compile_display_output (compile, rbuff, retsz, "ar log", rc);
+  rbuff [retsz] = '\0';
+  compile_log_output (compile, rbuff, retsz, "ar log", rc);
 
   tmppath_release (compile->tmppath, cmdstr);
   tmppath_release (compile->tmppath, objfile);
@@ -671,7 +673,8 @@ compile_compile (compile_t *compile, mkc_compiler_t compiler,
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
 
   rbuff [retsz] = '\0';
-  compile_display_output (compile, rbuff, retsz, "compile log", rc);
+  compile_log_output (compile, rbuff, retsz, "compile log", rc);
+  compile_display_output (compile, rbuff, retsz, rc);
 
   tmppath_release (compile->tmppath, tbuff);
   tmppath_release (compile->tmppath, compstr);
@@ -775,7 +778,9 @@ compile_link (compile_t *compile, mkc_compiler_t compiler,
   rc = os_process_pipe (chararr_get_arr (compile->targv),
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
 
-  compile_display_output (compile, rbuff, retsz, "link log", rc);
+  rbuff [retsz] = '\0';
+  compile_log_output (compile, rbuff, retsz, "link log", rc);
+  compile_display_output (compile, rbuff, retsz, rc);
 
   tmppath_release (compile->tmppath, compstr);
   tmppath_release (compile->tmppath, objfile);
@@ -840,7 +845,8 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
 
   rbuff [retsz] = '\0';
-  compile_display_output (compile, rbuff, retsz, "run log", rc);
+  compile_log_output (compile, rbuff, retsz, "run log", rc);
+  compile_display_output (compile, rbuff, retsz, rc);
 
   tmppath_release (compile->tmppath, exefile);
   tmppath_release (compile->tmppath, tbuff);
@@ -933,7 +939,8 @@ compile_winres (compile_t *compile, mkc_compiler_t compiler MKC_UNUSED,
       OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
 
   rbuff [retsz] = '\0';
-  compile_display_output (compile, rbuff, retsz, "winres log", rc);
+  compile_log_output (compile, rbuff, retsz, "windres log", rc);
+  compile_display_output (compile, rbuff, retsz, rc);
 
   tmppath_release (compile->tmppath, fnbuff);
   tmppath_release (compile->tmppath, tbuff);
@@ -1007,7 +1014,7 @@ compile_append_chararr (compile_t *compile, chararr_t *flags)
 }
 
 static void
-compile_display_output (compile_t *compile,
+compile_log_output (compile_t *compile,
     const char *rbuff, size_t retsz, const char *tag, int rc)
 {
   mkc_log (compile->log, MKC_LOG_GENERAL, "--- %s %d (%zd)\n", tag, rc, retsz);
@@ -1026,6 +1033,19 @@ compile_display_output (compile_t *compile,
     mkc_log (compile->log, MKC_LOG_GENERAL, "%s", rbuff);
   }
   mkc_log (compile->log, MKC_LOG_GENERAL, "---\n");
+}
+
+static void
+compile_display_output (compile_t *compile,
+    const char *rbuff, size_t retsz, int rc)
+{
+  if (retsz == 0) {
+    return;
+  }
+  /* no output from checks */
+  if (compile->attr->display_compile_output == false) {
+    return;
+  }
 
   if (rc != 0 || retsz > 0) {
     fprintf (stderr, "%s", rbuff);

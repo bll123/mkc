@@ -173,7 +173,8 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_ICON] = MKC_CONTEXT_PROJECT,
   /* attr-input is valid in configure stmts and windows resources stmts */
 // ### might have to change context-target to more specific values
-  [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET,
+  [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE |
+      MKC_CONTEXT_TARGET | MKC_CONTEXT_TGT_WINRES,
 // ### might have to change context-target to more specific values
   [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET,
   [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET,
@@ -3382,7 +3383,8 @@ process_attr_replace (process_t *process,
     return;
   }
 
-  if (! context_check (process->context, MKC_CONTEXT_CONFIGURE)) {
+  if (! context_check (process->context,
+      MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TGT_WINRES)) {
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -3479,7 +3481,7 @@ process_attr_list_combine (process_t *process, value_t *value,
   }
 
   if (asttype == MKC_T_ATTR_SOURCE) {
-    ctxt = MKC_CONTEXT_TARGET | MKC_CONTEXT_BUILD_FILE;
+    ctxt = MKC_CONTEXT_TARGET | MKC_CONTEXT_BUILD_FILE | MKC_CONTEXT_TGT_WINRES;
     dlist = process->attr.sourcelist;
   }
   if (asttype == MKC_T_ATTR_OBJECTS) {

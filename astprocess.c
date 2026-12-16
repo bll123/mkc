@@ -782,7 +782,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     case MKC_T_STMT_WIN_VERSION: {
       value_t   * valnm;
 
-      context_push (astmain->context, MKC_CONTEXT_TARGET, astmain->mkcerr);
+      context_push (astmain->context, MKC_CONTEXT_TGT_WINRES, astmain->mkcerr);
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);

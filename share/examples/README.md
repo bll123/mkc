@@ -23,8 +23,12 @@
 * 11-shared-library-versioned
   A shared library is used.  The library is versioned.
 * 12-windows-resources
-  Using windows resource files (version, manifest, icon).
-* 13-mixed-languages
+  Using windows resource files (version, manifest, icon) using the.
+  default files.
+* 13-windows-resources-sources
+  Using windows resource files (version, manifest, icon) with the
+  source file and input file specified.
+* 14-mixed-languages
   Three different compilers (C, C++, Objective-C).
   Also validates that the checks are assigned to the correct
   compiler specific profile.
