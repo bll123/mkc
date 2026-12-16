@@ -81,6 +81,8 @@ dodiff () {
       dfile=${rdir}/$bnm.out
       ofile=${odir}/$bnm.out
     fi
+  else
+    diff=T
   fi
 
   if [ ${diff} = T ]; then

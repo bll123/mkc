@@ -4,7 +4,14 @@
 
 .project mkctest;
 
-.set a 1;
+.if (${MKC_PROFILE_NAME} eq 'default') {
+  .print 'default';
+  .set a 2;
+}
+.profile debug {
+  .print 'debug';
+  .set a 1;
+}
 
 .mkcdebug printvar debug;
 .mkcdebug printvar default;

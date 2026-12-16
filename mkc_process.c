@@ -2938,19 +2938,15 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   process_check_mkc_timestamp (process);
   process_clean_check (process);
 
+  if (! process->iswindows) {
+    /* this is a null operation on non-windows machines */
+    process_attr_clear (process);
+    return;
+  }
+
   /* Windows resource files must be processed for substitutions */
   /* and then compiled to object files. */
   /* Windows manifests have an additional dependency. */
-  /*   tmp/.rc depends: .rc */
-  /*   tmp/.xml depends: .xml  (manifest) */
-  /*   object depends: .rc .xml (manifest) .ico (icon) */
-  /* Generate build-file dependencies and object dependencies */
-
-//  if (! process->iswindows) {
-//    /* this is a null operation on non-windows machines */
-//    process_attr_clear (process);
-//    return;
-//  }
 
   sv_value_get_str (process->sv, valnm, nm, sizeof (nm));
 
@@ -2983,7 +2979,7 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
     path_build (MKC_PATH_BLD_SHR_MKC_WIN, rcpath, MKC_PATH_MAX,
         rcnm, process->mkcerr);
     snprintf (tbuff, MKC_PATH_MAX, "%s%s", nm, ".rc");
-    path_build (MKC_PATH_BLD_MKC_F_TMP, nrcpath, MKC_PATH_MAX,
+    path_build (MKC_PATH_BLD_MKC_F_OBJECTS, nrcpath, MKC_PATH_MAX,
         tbuff, process->mkcerr);
   } else {
     listidx_t   siteridx;
@@ -2998,7 +2994,7 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
       tvalue = list_get_by_idx (process->attr.sourcelist, sidx);
       sv_value_get_str (process->sv, tvalue, rcpath, MKC_PATH_MAX);
     }
-    path_build (MKC_PATH_BLD_MKC_F_TMP, nrcpath, MKC_PATH_MAX,
+    path_build (MKC_PATH_BLD_MKC_F_OBJECTS, nrcpath, MKC_PATH_MAX,
         path_filename (rcpath), process->mkcerr);
   }
 
@@ -3066,10 +3062,12 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
 
       if (asttype == MKC_T_STMT_WIN_ICON) {
         target_create_dependency (process->target, objpath, inpath);
+        sv_set_str (process->sv, SV_T_BUILD_DATA, nrcpath, MKC_C_BVAR_INPUT,
+            inpath, MKC_VCTXT_BUILD);
       }
       if (asttype == MKC_T_STMT_WIN_MANIFEST) {
         snprintf (tbuff, MKC_PATH_MAX, "%s%s", nm, ".xml");
-        path_build (MKC_PATH_BLD_MKC_F_TMP, ninpath, MKC_PATH_MAX,
+        path_build (MKC_PATH_BLD_MKC_F_OBJECTS, ninpath, MKC_PATH_MAX,
             tbuff, process->mkcerr);
 
         target_create_target (process->target, ninpath, TGT_T_USER_FILE, NULL);
@@ -5274,6 +5272,7 @@ process_clean_check (process_t *process)
   process->cleaned = true;
 
   if (process->mkcoptions->cleanexit) {
+    mkc_clean_dir_tmp (tbuff, MKC_PATH_MAX, process->mkcerr);
     mkc_error_set (process->mkcerr, MKC_ERR_USER_EXIT, 0, NULL);
   }
 

@@ -891,7 +891,6 @@ compile_winres (compile_t *compile, mkc_compiler_t compiler MKC_UNUSED,
   tbuff = tmppath_get (compile->tmppath);
   outfile = tmppath_get (compile->tmppath);
 
-  /* Get the output filename first. Need this to look up the target name. */
   if (compile->output == NULL) {
     char    * fbuff;
 

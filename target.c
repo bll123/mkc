@@ -58,7 +58,6 @@ typedef enum {
   TGT_ADDITIONAL,
 } tgt_flag_t;
 
-static char const * const MKC_C_T_FILENAME = "MKC_T_FILENAME";
 static char const * const MKC_C_T_INPUT = "MKC_T_INPUT";
 
 static const char * const dependency_delim = " \n\r\\";
@@ -967,15 +966,9 @@ target_build (target_t *target, list_t *blist)
       if (tvalue != NULL) {
         char    * tbuff;
 
-        /* .rc files need the target and input name set */
         tbuff = tmppath_get (target->tmppath);
-        tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
-            MKC_C_BVAR_TARGET);
-        if (tvalue != NULL) {
-          sv_value_get_str (target->sv, tvalue, tbuff, MKC_PATH_MAX);
-          sv_set_str (target->sv, SV_T_INTERNAL, MKC_C_T_FILENAME, NULL, tbuff, MKC_VCTXT_NO_SAVE);
-        }
 
+        /* .rc files need the input name set */
         tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
             MKC_C_BVAR_INPUT);
         if (tvalue != NULL) {

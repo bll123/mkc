@@ -65,6 +65,13 @@ mkc_clean_mkcfiles (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
   dirop_delete (tbuff, DIROP_ALL, mkcerr);
 }
 
+void
+mkc_clean_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
+{
+  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
+  dirop_delete (tbuff, DIROP_ALL, mkcerr);
+}
+
 int
 mkc_create_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 {

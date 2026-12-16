@@ -2,6 +2,8 @@
 #
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 #
+# A very simplistic test to make sure profile selection works.
+#
 
 . ./tests/testutil.sh
 
@@ -21,7 +23,7 @@ rc=$?
 if [ $rc -ne 0 ]; then exit $rc; fi
 testfin
 
-args="-p debug"
+args=""
 dotest ${ddir}/${bnm}.mkc
 rc=$?
 if [ $rc -ne 0 ]; then exit $rc; fi

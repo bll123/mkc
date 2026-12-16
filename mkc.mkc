@@ -298,8 +298,8 @@ sanitize_flags 'sanitize';
 
   .rmdir ${pkgdest};
   .mkdir ${pkgdest};
-  .copy 'tests' 'utils' 'include' 'Makefile' 'mkc.mkc' ${pkgdest};
-  .copy 'share' ${pkgdest};
+  .copy 'Makefile' 'mkc.mkc' ${pkgdest};
+  .copy 'include' 'share' 'tests' 'utils' ${pkgdest};
   .copy_match '.' '\.h$' '\.c$' '\.l$' '\.y$' ${pkgdest};
   .copy_match '.' '\.mk$' '\.md$' '\.txt$' ${pkgdest};
   .remove "${pkgdest}/mkc_config.h";

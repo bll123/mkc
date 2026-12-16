@@ -1,2 +1,6 @@
-== default
+default
+== debug
   a 1
+== default
+  MKC_I_VARIADIC_MACRO 1
+  a 2
