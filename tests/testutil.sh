@@ -86,7 +86,6 @@ dodiff () {
   fi
 
   if [ ${diff} = T ]; then
-    diff=T
     diff -q -w ${dfile} ${ofile} >>${LOG} 2>&1
     trc=$?
 
