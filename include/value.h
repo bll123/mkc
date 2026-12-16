@@ -41,7 +41,6 @@ typedef enum {
   MKC_VCTXT_NO_SAVE,      // do not save
   MKC_VCTXT_RESET,        // internal variable, reset stage on change
   MKC_VCTXT_SYSTEM,       // internal variable, cache invalidation on change
-  MKC_VCTXT_TEMP,
   MKC_VCTXT_UNKNOWN,
   MKC_VCTXT_USER,
   MKC_VCTXT_MAX,

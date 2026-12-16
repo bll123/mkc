@@ -209,7 +209,6 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".do_not_stage"             { return T_ATTR_DO_NOT_STAGE; }
 ".on_failure"               { return T_ATTR_FAILURE; }
 ".header"                   { return T_ATTR_HEADER; }
-".icon"                     { return T_ATTR_ICON; }
 ".input"                    { return T_ATTR_INPUT; }
 ".libraries"                { return T_ATTR_LIBRARIES; }
 ".library_style"            { return T_ATTR_LIBRARY_STYLE; }

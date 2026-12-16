@@ -62,6 +62,7 @@ void compile_usetemplate (compile_t *compile, compile_tmpl_t type);
 void compile_reset (compile_t *compile);
 void compile_append_object (compile_t *compile, const char *objpath);
 void compile_append_flag (compile_t *compile, comp_flag_t ftype, const char *flag);
+void compile_file_sub_copy (compile_t *compile, const char *inbuff, const char *outbuff);
 
 void compile_create_header_var (compile_t *compile);
 int compile_exec (compile_t *compile, comp_type_t ctype, comp_stat_t stype, mkc_compiler_t compiler, const char *fname, char *rbuff, size_t rsz);

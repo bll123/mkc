@@ -38,7 +38,6 @@ static char const * const valuectxtnames [MKC_VCTXT_MAX] = {
   [MKC_VCTXT_NO_SAVE] = "no_save",
   [MKC_VCTXT_RESET] = "reset",
   [MKC_VCTXT_SYSTEM] = "system",
-  [MKC_VCTXT_TEMP] = "temp",
   [MKC_VCTXT_UNKNOWN] = "unknown",
   [MKC_VCTXT_USER] = "user",
 };
@@ -69,7 +68,7 @@ value_init (value_t *value)
 {
   value->vtype = MKC_VT_INVALID;
   value->sval = NULL;
-  value->vctxt = MKC_VCTXT_TEMP;
+  value->vctxt = MKC_VCTXT_NO_SAVE;
   value->vout = MKC_VOUT_DISABLE;
   value->isallocated = false;
 }

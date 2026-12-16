@@ -117,6 +117,7 @@ with the mkc_files directory may be absolute.
   MKC_EXTENSION_LIBRARY_STATIC|string|
   MKC_EXTENSION_OBJECT|string|
   MKC_I_VARIADIC_MACRO|boolean|internal
+  MKC_MS_PROJECT_VERSION|string|microsoft project version used in .rc files
   MKC_PATH|list|from the PATH environment variable
   MKC_PATH_AR|string|path to ar
   MKC_PATH_PKGCONF|string|path to pkgconf

@@ -3,8 +3,10 @@
 
 ### .input (attribute)
 
-The __.input__ attribute is used to specify an input file.
-It is used in the [.configuration_file](StmtConfigure) statement.
+The __.input__ attribute is used to specify an input file. It is used
+in the [.configuration_file](StmtConfigure),
+[.windows_manifest](StmtWindowsResource), and
+[.windows_icon](StmtWindowsResource) statements.
 
     .input <path>;
 

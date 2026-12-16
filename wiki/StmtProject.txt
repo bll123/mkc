@@ -31,7 +31,6 @@ attribute.
       .copyright 'public domain';
       .license 'public domain';
       .description 'test project';
-      .icon 'img/mkctest.ico';
     }
 
 ##### Attributes
@@ -40,7 +39,6 @@ attribute.
 * [.compiler](AttrCompiler)
 * [.copyright](AttrCopyright)
 * [.description](AttrDescription)
-* [.icon](AttrIcon)
 * [.license(AttrLicense)
 * [.version](AttrVersion)
 

@@ -22,6 +22,7 @@
 ^tests/tmp/
 ^topochk$
 ^web/lastwiki\.txt$
+^web/mkc\.ico$
 ^w$
 ^ww$
 ^x/

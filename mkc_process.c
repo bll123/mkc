@@ -218,6 +218,10 @@ typedef struct mkc_prog_chk_t {
 } mkc_prog_chk_t;
 
 /* these are executables that are used by mkc */
+/* ar : used to create static libraries */
+/* pkg-config : get package information */
+/* pkgconf : fallback to get package information */
+/* windres : compiles windows resource files */
 static mkc_prog_chk_t proglist [] = {
   { "ar", false },
   { "pkgconf", false },
@@ -2634,9 +2638,37 @@ process_stmt_project (process_t *process, value_t *valnm)
         MKC_VCTXT_RESET);
   }
   if (process->attr.str [MKC_ATTR_VERSION] != NULL) {
+    int     count;
+    char    msprojvers [40];
+    char    * p;
+
     sv_set_str (process->sv, SV_T_INTERNAL,
         MKC_C_PROJECT_VERS, NULL, process->attr.str [MKC_ATTR_VERSION],
         MKC_VCTXT_RESET);
+
+    count = 0;
+    *msprojvers = '\0';
+
+    stpecpy (msprojvers, msprojvers + sizeof (msprojvers),
+        process->attr.str [MKC_ATTR_VERSION]);
+    /* 1.0 -> 1,0,0,0 */
+    /* 1.0.0 -> 1,0,0,0 */
+    /* 1.0.0.1 -> 1,0,0,1 */
+    for (p = msprojvers; *p; p++) {
+      if (*p == '.') {
+        *p = ',';
+        count += 1;
+      }
+    }
+
+    p = msprojvers + strlen (msprojvers);
+    count = 3 - count;
+    while (count > 0) {
+      p = stpecpy (p, msprojvers + sizeof (msprojvers), ",0");
+      count -= 1;
+    }
+    sv_set_str (process->sv, SV_T_INTERNAL, MKC_C_MS_PROJ_VERSION, NULL,
+        msprojvers, MKC_VCTXT_NO_SAVE);
   }
 
   process_attr_clear (process);
@@ -2890,7 +2922,11 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
     astnode_token_t asttype)
 {
   char            nm [MKC_VNAME_MAX];
+  char            * tbuff = NULL;
   char            * rcpath = NULL;
+  char            * nrcpath = NULL;
+  char            * inpath = NULL;
+  char            * ninpath = NULL;
   char            * objnm = NULL;
   char            * objpath = NULL;
   int             iasttype = asttype;
@@ -2899,6 +2935,16 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   value_t         * tvalue;
   char            * p;
 
+  process_check_mkc_timestamp (process);
+  process_clean_check (process);
+
+  /* Windows resource files must be processed for substitutions */
+  /* and then compiled to object files. */
+  /* Windows manifests have an additional dependency. */
+  /*   tmp/.rc depends: .rc */
+  /*   tmp/.xml depends: .xml  (manifest) */
+  /*   object depends: .rc .xml (manifest) .ico (icon) */
+  /* Generate build-file dependencies and object dependencies */
 
 //  if (! process->iswindows) {
 //    /* this is a null operation on non-windows machines */
@@ -2908,11 +2954,23 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
 
   sv_value_get_str (process->sv, valnm, nm, sizeof (nm));
 
+  /* an icon definition must always have an input attribute */
+  if (asttype == MKC_T_STMT_WIN_ICON &&
+      process->attr.str [MKC_ATTR_INPUT] == NULL) {
+    mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "input");
+    process_attr_clear (process);
+    return;
+  }
+
   mkc_message (MKC_V_BASIC, "-- windows resource: %s\n", nm);
   mkc_log (process->log, MKC_LOG_CHECK, "-- windows resource: %s\n", nm);
 
   rcpath = tmppath_get (process->tmppath);
   *rcpath = '\0';
+  nrcpath = tmppath_get (process->tmppath);
+  *nrcpath = '\0';
+  tbuff = tmppath_get (process->tmppath);
+  *tbuff = '\0';
 
   if (list_size (process->attr.sourcelist) == 0) {
     const char  * rcnm = "version.rc";
@@ -2924,6 +2982,9 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
     }
     path_build (MKC_PATH_BLD_SHR_MKC_WIN, rcpath, MKC_PATH_MAX,
         rcnm, process->mkcerr);
+    snprintf (tbuff, MKC_PATH_MAX, "%s%s", nm, ".rc");
+    path_build (MKC_PATH_BLD_MKC_F_TMP, nrcpath, MKC_PATH_MAX,
+        tbuff, process->mkcerr);
   } else {
     listidx_t   siteridx;
     listidx_t   sidx;
@@ -2937,6 +2998,8 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
       tvalue = list_get_by_idx (process->attr.sourcelist, sidx);
       sv_value_get_str (process->sv, tvalue, rcpath, MKC_PATH_MAX);
     }
+    path_build (MKC_PATH_BLD_MKC_F_TMP, nrcpath, MKC_PATH_MAX,
+        path_filename (rcpath), process->mkcerr);
   }
 
   objnm = tmppath_get (process->tmppath);
@@ -2946,10 +3009,15 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
 
   p = stpecpy (objnm, objnm + MKC_PATH_MAX, nm);
   stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
-//  ### this creates an objnm->objpath entry in paths
+// ### this creates an objnm->objpath entry in paths
+// ### check if .object has the same issue with extra path entries
   process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
 
   sv_set_str (process->sv, SV_T_PATHS, nm, NULL, objpath, MKC_VCTXT_BUILD);
+  target_create_target (process->target, nrcpath, TGT_T_USER_FILE, NULL);
+
+  sv_set_integer (process->sv, SV_T_BUILD_DATA, nrcpath, MKC_C_BVAR_SUB,
+      true, MKC_VCTXT_BUILD);
   target_create_target (process->target, rcpath, TGT_T_SOURCE, NULL);
   target_create_target (process->target, objpath, TGT_T_USER_WINRES_OBJ, NULL);
 
@@ -2963,13 +3031,70 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   }
 
   if (! incache) {
-    target_create_dependency (process->target, objpath, rcpath);
-    sv_set_str (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_SOURCE,
+    /* build-file for rcpath -> nrcpath */
+    target_create_dependency (process->target, nrcpath, rcpath);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, nrcpath, MKC_C_BVAR_SOURCE,
         rcpath, MKC_VCTXT_BUILD);
+    /* the object depends on the built file */
+    target_create_dependency (process->target, objpath, nrcpath);
+    sv_set_str (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_SOURCE,
+        nrcpath, MKC_VCTXT_BUILD);
+  }
+
+  inpath = tmppath_get (process->tmppath);
+  *inpath = '\0';
+  ninpath = tmppath_get (process->tmppath);
+  *ninpath = '\0';
+
+  /* The input attribute specifies the file used as input to the .rc file */
+  /* e.g. the manifest .xml or the icon .ico */
+  /* For a manifest .xml file, create another build-file chain and */
+  /* add the dependency for the object-path */
+  /* For .ico file, just create a dependency for the object-path */
+  if (process->attr.str [MKC_ATTR_INPUT] != NULL) {
+    stpecpy (inpath, inpath + MKC_PATH_MAX, process->attr.str [MKC_ATTR_INPUT]);
+  } else {
+    if (asttype == MKC_T_STMT_WIN_MANIFEST) {
+      path_build (MKC_PATH_BLD_SHR_MKC_WIN, inpath, MKC_PATH_MAX,
+          "manifest.xml", process->mkcerr);
+    }
+  }
+
+  if (*inpath) {
+    if (! incache) {
+      target_create_target (process->target, inpath, TGT_T_SOURCE, NULL);
+
+      if (asttype == MKC_T_STMT_WIN_ICON) {
+        target_create_dependency (process->target, objpath, inpath);
+      }
+      if (asttype == MKC_T_STMT_WIN_MANIFEST) {
+        snprintf (tbuff, MKC_PATH_MAX, "%s%s", nm, ".xml");
+        path_build (MKC_PATH_BLD_MKC_F_TMP, ninpath, MKC_PATH_MAX,
+            tbuff, process->mkcerr);
+
+        target_create_target (process->target, ninpath, TGT_T_USER_FILE, NULL);
+        sv_set_integer (process->sv, SV_T_BUILD_DATA, ninpath, MKC_C_BVAR_SUB,
+            true, MKC_VCTXT_BUILD);
+
+        sv_set_str (process->sv, SV_T_BUILD_DATA, nrcpath, MKC_C_BVAR_INPUT,
+            ninpath, MKC_VCTXT_BUILD);
+
+        /* build-file for .xml : tbuff -> ninpath */
+        target_create_dependency (process->target, ninpath, inpath);
+        sv_set_str (process->sv, SV_T_BUILD_DATA, ninpath, MKC_C_BVAR_SOURCE,
+            inpath, MKC_VCTXT_BUILD);
+        /* the object depends on the new .xml */
+        target_create_dependency (process->target, objpath, ninpath);
+      }
+    }
   }
 
   process_attr_clear (process);
+  tmppath_release (process->tmppath, tbuff);
   tmppath_release (process->tmppath, rcpath);
+  tmppath_release (process->tmppath, nrcpath);
+  tmppath_release (process->tmppath, ninpath);
+  tmppath_release (process->tmppath, inpath);
   tmppath_release (process->tmppath, objnm);
   tmppath_release (process->tmppath, objpath);
 }
@@ -3869,7 +3994,7 @@ process_local_set (process_t *process, value_t *nmval,
   sv_value_get_str (process->sv, nmval, nm, sizeof (nm));
 
   sv_set (process->sv, SV_T_LOCAL, nm, NULL, argval,
-      MKC_VCTXT_TEMP, MKC_VOUT_DISABLE);
+      MKC_VCTXT_NO_SAVE, MKC_VOUT_DISABLE);
 }
 
 int32_t
@@ -5278,7 +5403,6 @@ process_object_dependency (process_t *process, const char *tgtpath)
   while ((sidx = list_iter_next (process->attr.objectlist, &siteridx)) != MKC_ITER_FINISH) {
     value_t     * valobj;
     value_t     * tmpvalue;
-    tgt_type_t  tgttype;
 
     if (mkc_error_chk_err (process->mkcerr)) {
       break;
@@ -5298,15 +5422,6 @@ process_object_dependency (process_t *process, const char *tgtpath)
 
     sv_value_get_str (process->sv, tmpvalue, objpath, MKC_PATH_MAX);
     target_create_dependency (process->target, tgtpath, objpath);
-
-    tmpvalue = sv_get_value (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_TYPE);
-    if (tmpvalue != NULL) {
-      tgttype = sv_value_get_integer (process->sv, tmpvalue);
-      if (tgttype == TGT_T_USER_WINRES_OBJ) {
-        sv_set_str (process->sv, SV_T_BUILD_DATA, objpath, MKC_C_BVAR_TARGET,
-            tgtpath, MKC_VCTXT_BUILD);
-      }
-    }
   }
 
   tmppath_release (process->tmppath, objnm);

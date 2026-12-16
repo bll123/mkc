@@ -58,6 +58,9 @@ typedef enum {
   TGT_ADDITIONAL,
 } tgt_flag_t;
 
+static char const * const MKC_C_T_FILENAME = "MKC_T_FILENAME";
+static char const * const MKC_C_T_INPUT = "MKC_T_INPUT";
+
 static const char * const dependency_delim = " \n\r\\";
 
 static bool target_chk_libpath (target_t *target, const char *str);
@@ -938,25 +941,56 @@ target_build (target_t *target, list_t *blist)
     }
 
     if (tgttype == TGT_T_USER_FILE) {
-      value_t   * cmdval;
+      value_t   * tvalue;
       list_t    * cmdlist;
       listidx_t citeridx;
       listidx_t cidx;
 
-      cmdval = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem, MKC_C_BVAR_COMMANDS);
-      if (cmdval != NULL) {
-        /* cmdval is a list of commands */
-        cmdlist = cmdval->list;
+      tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem, MKC_C_BVAR_COMMANDS);
+      if (tvalue != NULL) {
+        /* tvalue is a list of commands */
+        cmdlist = tvalue->list;
 
         list_iter_start (cmdlist, &citeridx);
         while ((cidx = list_iter_next (cmdlist, &citeridx)) != MKC_ITER_FINISH) {
-          cmdval = list_get_by_idx (cmdlist, cidx);
-          rc = target_run_command (target, cmdval);
+          tvalue = list_get_by_idx (cmdlist, cidx);
+          rc = target_run_command (target, tvalue);
           if (rc != MKC_OK) {
             mkc_error_set (target->mkcerr, MKC_ERR_BUILD_FAILURE, 0, builditem);
           }
         }
         target_update_timestamp (target, builditem);
+      }
+
+      tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
+          MKC_C_BVAR_SUB);
+      if (tvalue != NULL) {
+        char    * tbuff;
+
+        /* .rc files need the target and input name set */
+        tbuff = tmppath_get (target->tmppath);
+        tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
+            MKC_C_BVAR_TARGET);
+        if (tvalue != NULL) {
+          sv_value_get_str (target->sv, tvalue, tbuff, MKC_PATH_MAX);
+          sv_set_str (target->sv, SV_T_INTERNAL, MKC_C_T_FILENAME, NULL, tbuff, MKC_VCTXT_NO_SAVE);
+        }
+
+        tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
+            MKC_C_BVAR_INPUT);
+        if (tvalue != NULL) {
+          sv_value_get_str (target->sv, tvalue, tbuff, MKC_PATH_MAX);
+          sv_set_str (target->sv, SV_T_INTERNAL, MKC_C_T_INPUT, NULL, tbuff, MKC_VCTXT_NO_SAVE);
+        }
+
+        tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, builditem,
+            MKC_C_BVAR_SOURCE);
+        if (tvalue != NULL) {
+          sv_value_get_str (target->sv, tvalue, source, MKC_PATH_MAX);
+          compile_usetemplate (target->compile, COMPILE_TMPL_SUB);
+          compile_file_sub_copy (target->compile, source, builditem);
+        }
+        tmppath_release (target->tmppath, tbuff);
       }
     }
 

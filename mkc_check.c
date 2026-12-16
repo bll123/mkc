@@ -358,7 +358,7 @@ check_arg_count (check_t *check, mkc_compiler_t compiler,
 #endif
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_FUNCTION_NAME", NULL, funcname,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   rbuff = malloc (rsz);
   if (rbuff == NULL) {
@@ -466,7 +466,7 @@ check_const (check_t *check,
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: constant: %s\n", consttxt);
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_CONSTANT", NULL, consttxt,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
@@ -484,7 +484,7 @@ check_define (check_t *check,
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: define: %s\n", def);
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_DEFINE", NULL, def,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
@@ -646,7 +646,7 @@ check_size (check_t *check,
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: size: %s\n", type);
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_SIZE", NULL, type,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
@@ -667,7 +667,7 @@ check_type (check_t *check,
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: type: %s\n", type);
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_TYPE", NULL, type,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
@@ -687,9 +687,9 @@ check_struct_member (check_t *check,
       "== chk: struct member: %s.%s\n", structname, membername);
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_STRUCT_NAME", NULL, structname,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_STRUCT_MEMBER", NULL, membername,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
@@ -708,7 +708,7 @@ check_function (check_t *check, mkc_compiler_t compiler,
       "== chk: function: %s\n", funcname);
 
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_FUNCTION_NAME", NULL, funcname,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK, COMPILE_STAT_CHECK,
@@ -736,7 +736,7 @@ check_header (check_t *check, mkc_compiler_t compiler,
   }
   snprintf (tbuff, sizeof (tbuff), "%c%s%c", bc, header, ec);
   sv_set_str (check->sv, SV_T_LOCAL, "MKC_TV_TEST_HEADER", NULL, tbuff,
-      MKC_VCTXT_TEMP);
+      MKC_VCTXT_NO_SAVE);
 
   compile_set_flags (check->compile, compflags, NULL, NULL);
   compile_usetemplate (check->compile, COMPILE_TMPL_SUB);

@@ -21,10 +21,7 @@ TMP=webtmp
 test -d ${TMP} && rm -rf ${TMP}
 mkdir -p ${TMP}
 
-inkscape web/${project}.svg -w 16 -h 16 -o ${project}-16.png > /dev/null 2>&1
-icotool -c -o favicon.ico ${project}-16.png
-mv favicon.ico ${TMP}
-rm -f ${project}-16.png
+cp mkc.ico ${TMP}/favicon.ico
 inkscape web/${project}.svg -w 128 -h 128 -o ${project}.png > /dev/null 2>&1
 mv ${project}.png ${TMP}
 sed "s/#VERSION#/${VERS}/" web/${project}.html > ${TMP}/index.html
