@@ -9,7 +9,9 @@
 * Bug Fixes:
     * Fix broken tests.
     * Fix mixed language compilation.
-    * Fix per-compiler compiler flags
+    * Fix parse of -MM output.
+    * Fix per-compiler compiler flags.
+    * Split statements and attributes in grammar.
 * New Features:
     * Project Attributes: .copyright, .description, .license, .company
     * Windows Resource Files: .windows_version .windows_manifest .windows_icon

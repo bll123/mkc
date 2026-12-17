@@ -252,12 +252,13 @@
 /* a pathname may be a path, a string or ${variable} */
 %type <astnode> pathname pathlist
 %type <astnode> expr
-%type <astnode> stmtblock_or_semi stmtblock stmtlist stmt
+%type <astnode> stmtblock stmtlist stmt
 %type <astnode> unassocstringlist unassocvalue unassocstring
 
 // program control
-%type <astnode> ifexpr stmt_if elseif elseclause loopcontrol
-%type <astnode> stmt_exit stmt_foreach stmt_function funcreturn
+%type <astnode> flow_control jumpstmt loopcontrol
+%type <astnode> ifexpr stmt_if elseif elseclause
+%type <astnode> stmt_exit stmt_foreach stmt_function func_return
 %type <astnode> stmt_function_call stmt_while
 // statements
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
@@ -275,7 +276,9 @@
 %type <astnode> chk_define chk_function chk_header chk_library chk_linkflag
 %type <astnode> chk_member chk_package chk_shell_extract chk_size chk_type
 // attributes
-%type <astnode> attr attr_alternate attr_company attr_compiler
+%type <astnode> attrblock_or_semi attrblock attrlist attribute
+%type <astnode> attr_if attr_elseif attr_elseclause
+%type <astnode> attr_alternate attr_company attr_compiler
 %type <astnode> attr_compilerflags attr_copyright attr_define_false
 %type <astnode> attr_description attr_do_not_stage attr_failure attr_header
 %type <astnode> attr_input attr_libraries
@@ -307,21 +310,8 @@ mkc:
     }
   ;
 
-stmt[v]:
-    T_SEMICOLON
-    {
-      $v = NULL;
-    }
-// control statements
-  | stmt_exit[a]
-    {
-      $v = $a;
-    }
-  | stmtblock[a]
-    {
-      $v = $a;
-    }
-  | stmt_if[a]
+flow_control[v]:
+    stmt_if[a]
     {
       $v = $a;
     }
@@ -333,7 +323,46 @@ stmt[v]:
     {
       $v = $a;
     }
+  ;
+
+jumpstmt[v]:
+    func_return[a]
+    {
+      $v = $a;
+    }
+  | loopcontrol[a]
+    {
+      $v = $a;
+    }
+  ;
+
+stmt[v]:
+    T_SEMICOLON
+    {
+      $v = NULL;
+    }
+  | flow_control[a]
+    {
+      $v = $a;
+    }
+// attr_compiler is used as a statement in profile statements...
+  | attr_compiler[a]
+    {
+      $v = $a;
+    }
+  | stmt_exit[a]
+    {
+      $v = $a;
+    }
+  | stmtblock[a]
+    {
+      $v = $a;
+    }
   | stmt_function[a]
+    {
+      $v = $a;
+    }
+  | jumpstmt[a]
     {
       $v = $a;
     }
@@ -468,23 +497,74 @@ stmt[v]:
     {
       $v = $a;
     }
-// attributes and other statements internal to statement blocks
-  | attr[a]
+  ;
+
+checkcommand[v]:
+    chk_argcount[a]
     {
       $v = $a;
     }
-  | funcreturn[a]
+  | chk_compflag[a]
     {
       $v = $a;
     }
-  | loopcontrol[a]
+  | chk_const[a]
+    {
+      $v = $a;
+    }
+  | chk_define[a]
+    {
+      $v = $a;
+    }
+  | chk_header[a]
+    {
+      $v = $a;
+    }
+  | chk_function[a]
+    {
+      $v = $a;
+    }
+  | chk_library[a]
+    {
+      $v = $a;
+    }
+  | chk_linkflag[a]
+    {
+      $v = $a;
+    }
+  | chk_package[a]
+    {
+      $v = $a;
+    }
+  | chk_shell_extract[a]
+    {
+      $v = $a;
+    }
+  | chk_size[a]
+    {
+      $v = $a;
+    }
+  | chk_member[a]
+    {
+      $v = $a;
+    }
+  | chk_type[a]
     {
       $v = $a;
     }
   ;
 
-attr[v]:
-    attr_alternate[a]
+attribute[v]:
+    // commands can also be attributes...
+    stmt_command[a]
+    {
+      $v = $a;
+    }
+  | attr_if[a]
+    {
+      $v = $a;
+    }
+  | attr_alternate[a]
     {
       $v = $a;
     }
@@ -606,7 +686,7 @@ attr[v]:
     }
   ;
 
-funcreturn[v]:
+func_return[v]:
     T_RETURN T_SEMICOLON
     {
       $v = ast_mk_func_return (ast,
@@ -627,61 +707,6 @@ loopcontrol[v]:
     }
   ;
 
-checkcommand[v]:
-    chk_argcount[a]
-    {
-      $v = $a;
-    }
-  | chk_compflag[a]
-    {
-      $v = $a;
-    }
-  | chk_const[a]
-    {
-      $v = $a;
-    }
-  | chk_define[a]
-    {
-      $v = $a;
-    }
-  | chk_header[a]
-    {
-      $v = $a;
-    }
-  | chk_function[a]
-    {
-      $v = $a;
-    }
-  | chk_library[a]
-    {
-      $v = $a;
-    }
-  | chk_linkflag[a]
-    {
-      $v = $a;
-    }
-  | chk_package[a]
-    {
-      $v = $a;
-    }
-  | chk_shell_extract[a]
-    {
-      $v = $a;
-    }
-  | chk_size[a]
-    {
-      $v = $a;
-    }
-  | chk_member[a]
-    {
-      $v = $a;
-    }
-  | chk_type[a]
-    {
-      $v = $a;
-    }
-  ;
-
 /* a statement-block may contain either statements or attribute statements */
 stmtblock[v]:
     T_LEFT_BRACE T_RIGHT_BRACE
@@ -694,23 +719,46 @@ stmtblock[v]:
     }
   ;
 
-stmtblock_or_semi[v]:
-    T_SEMICOLON
-    {
-      $v = NULL;
-    }
-  | stmtblock[a]
-    {
-      $v = $a;
-    }
-  ;
-
 stmtlist[v]:
     stmt[a]
     {
       $v = ast_mk_stmtlist (ast, NULL, $a, yylloc.first_line, yylloc.first_column);
     }
   | stmtlist[a] stmt[b]
+    {
+      $v = ast_mk_stmtlist (ast, $a, $b, yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+/* an attribute-block may contain attributes */
+attrblock[v]:
+    T_LEFT_BRACE T_RIGHT_BRACE
+    {
+      $v = NULL;
+    }
+  | T_LEFT_BRACE attrlist[a] T_RIGHT_BRACE
+    {
+      $v = $a;
+    }
+  ;
+
+attrblock_or_semi[v]:
+    T_SEMICOLON
+    {
+      $v = NULL;
+    }
+  | attrblock[a]
+    {
+      $v = $a;
+    }
+  ;
+
+attrlist[v]:
+    attribute[a]
+    {
+      $v = ast_mk_stmtlist (ast, NULL, $a, yylloc.first_line, yylloc.first_column);
+    }
+  | attrlist[a] attribute[b]
     {
       $v = ast_mk_stmtlist (ast, $a, $b, yylloc.first_line, yylloc.first_column);
     }
@@ -813,6 +861,54 @@ stmt_function[v]:
     }
   ;
 
+// if statement for attributes
+// uses 'attrblock' rather than 'stmtblock'
+
+attr_if[v]:
+    ifexpr[a] attrblock[b] attr_elseclause[c]
+    {
+      $v = ast_mk_if (ast, $a, $b, NULL, $c,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | ifexpr[a] attrblock[b] attr_elseif[c] attr_elseclause[d]
+    {
+      $v = ast_mk_if (ast, $a, $b, $c, $d,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_elseif[v]:
+    T_STMT_ELSE ifexpr[a] attrblock[b]
+    {
+      astnode_t   *elseif;
+
+      elseif = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_ELSEIF,
+          yylloc.first_line, yylloc.first_column);
+      $v = ast_mk_stmtlist (ast, NULL, elseif,
+          yylloc.first_line, yylloc.first_column);
+    }
+  | attr_elseif[l] T_STMT_ELSE ifexpr[b] attrblock[c]
+    {
+      astnode_t   *elseif;
+
+      elseif = ast_mk_stmt_val_stmtblock (ast, $b, $c, MKC_T_STMT_ELSEIF,
+          yylloc.first_line, yylloc.first_column);
+      $v = ast_mk_stmtlist (ast, $l, elseif,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+attr_elseclause[v]:
+    %empty
+    {
+      $v = NULL;
+    }
+  | T_STMT_ELSE attrblock[a]
+    {
+      $v = $a;
+    }
+  ;
+
 // statements
 
 stmt_autobuild[v]:
@@ -832,7 +928,7 @@ stmt_build[v]:
   ;
 
 stmt_chk_inc_compile[v]:
-    T_STMT_CHK_INC_COMPILE stmtblock[a]
+    T_STMT_CHK_INC_COMPILE attrblock[a]
     {
       $v = ast_mk_stmt_stmtblock (ast, $a, MKC_T_STMT_CHK_INC_COMPILE,
           yylloc.first_line, yylloc.first_column);
@@ -840,7 +936,7 @@ stmt_chk_inc_compile[v]:
   ;
 
 stmt_chk_inc_deps[v]:
-    T_STMT_CHK_INC_DEPS stmtblock[a]
+    T_STMT_CHK_INC_DEPS attrblock[a]
     {
       $v = ast_mk_stmt_stmtblock (ast, $a, MKC_T_STMT_CHK_INC_DEPS,
           yylloc.first_line, yylloc.first_column);
@@ -848,7 +944,7 @@ stmt_chk_inc_deps[v]:
   ;
 
 stmt_chk_inc_guards[v]:
-    T_STMT_CHK_INC_GUARDS stmtblock[a]
+    T_STMT_CHK_INC_GUARDS attrblock[a]
     {
       $v = ast_mk_stmt_stmtblock (ast, $a, MKC_T_STMT_CHK_INC_GUARDS,
           yylloc.first_line, yylloc.first_column);
@@ -864,7 +960,7 @@ stmt_command[v]:
   ;
 
 stmt_configure[v]:
-    T_STMT_CONFIGURE stmtblock[a]
+    T_STMT_CONFIGURE attrblock[a]
     {
       $v = ast_mk_stmt_stmtblock (ast, $a, MKC_T_STMT_CONFIGURE,
           yylloc.first_line, yylloc.first_column);
@@ -888,7 +984,7 @@ stmt_copy_match[v]:
   ;
 
 stmt_build_file[v]:
-    T_STMT_BUILD_FILE pathlist[l] stmtblock[b]
+    T_STMT_BUILD_FILE pathlist[l] attrblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $l, $b, MKC_T_STMT_BUILD_FILE,
           yylloc.first_line, yylloc.first_column);
@@ -896,7 +992,7 @@ stmt_build_file[v]:
   ;
 
 stmt_executable[v]:
-    T_STMT_EXECUTABLE varname[a] stmtblock[b]
+    T_STMT_EXECUTABLE varname[a] attrblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_EXECUTABLE,
           yylloc.first_line, yylloc.first_column);
@@ -928,7 +1024,7 @@ stmt_include:
   ;
 
 stmt_library[v]:
-    T_STMT_LIBRARY varname[a] stmtblock[b]
+    T_STMT_LIBRARY varname[a] attrblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_LIBRARY,
           yylloc.first_line, yylloc.first_column);
@@ -960,7 +1056,7 @@ stmt_move[v]:
   ;
 
 stmt_object[v]:
-    T_STMT_OBJECT varname[a] stmtblock[b]
+    T_STMT_OBJECT varname[a] attrblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_OBJECT,
           yylloc.first_line, yylloc.first_column);
@@ -984,7 +1080,7 @@ stmt_profile[v]:
   ;
 
 stmt_project[v]:
-    T_STMT_PROJECT varname[a] stmtblock_or_semi[b]
+    T_STMT_PROJECT varname[a] attrblock_or_semi[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_PROJECT,
           yylloc.first_line, yylloc.first_column);
@@ -1009,12 +1105,12 @@ stmt_rmdir[v]:
   ;
 
 stmt_set[v]:
-    T_STMT_SET varname[a] varvalue[b] stmtblock_or_semi[c]
+    T_STMT_SET varname[a] varvalue[b] attrblock_or_semi[c]
     {
       $v = ast_mk_set (ast, $a, $b, $c, false,
           yylloc.first_line, yylloc.first_column);
     }
-  | T_STMT_SET T_LOCAL varname[a] varvalue[b] stmtblock_or_semi[c]
+  | T_STMT_SET T_LOCAL varname[a] varvalue[b] attrblock_or_semi[c]
     {
       $v = ast_mk_set (ast, $a, $b, $c, true,
           yylloc.first_line, yylloc.first_column);
@@ -1043,7 +1139,7 @@ stmt_task[v]:
   ;
 
 stmt_win_icon[v]:
-    T_STMT_WIN_ICON varname[a] stmtblock[b]
+    T_STMT_WIN_ICON varname[a] attrblock[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_ICON,
           yylloc.first_line, yylloc.first_column);
@@ -1051,12 +1147,7 @@ stmt_win_icon[v]:
   ;
 
 stmt_win_manifest[v]:
-    T_STMT_WIN_MANIFEST varname[a] T_SEMICOLON
-    {
-      $v = ast_mk_stmt_val_stmtblock (ast, $a, NULL, MKC_T_STMT_WIN_MANIFEST,
-          yylloc.first_line, yylloc.first_column);
-    }
-  | T_STMT_WIN_MANIFEST varname[a] stmtblock[b]
+    T_STMT_WIN_MANIFEST varname[a] attrblock_or_semi[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_MANIFEST,
           yylloc.first_line, yylloc.first_column);
@@ -1064,12 +1155,7 @@ stmt_win_manifest[v]:
   ;
 
 stmt_win_version[v]:
-    T_STMT_WIN_VERSION varname[a] T_SEMICOLON
-    {
-      $v = ast_mk_stmt_val_stmtblock (ast, $a, NULL, MKC_T_STMT_WIN_VERSION,
-          yylloc.first_line, yylloc.first_column);
-    }
-  | T_STMT_WIN_VERSION varname[a] stmtblock[b]
+    T_STMT_WIN_VERSION varname[a] attrblock_or_semi[b]
     {
       $v = ast_mk_stmt_val_stmtblock (ast, $a, $b, MKC_T_STMT_WIN_VERSION,
           yylloc.first_line, yylloc.first_column);
@@ -1102,7 +1188,7 @@ directive[v]:
 // checks
 
 chk_argcount[v]:
-    T_CHK_ARG_COUNT varany[a] stmtblock_or_semi[b]
+    T_CHK_ARG_COUNT varany[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_ARG_COUNT,
           yylloc.first_line, yylloc.first_column);
@@ -1110,12 +1196,12 @@ chk_argcount[v]:
   ;
 
 chk_compflag[v]:
-    T_ADD_COMP_FLAG varvalue[a] stmtblock_or_semi[b]
+    T_ADD_COMP_FLAG varvalue[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check_flag (ast, $a, $b, MKC_ADD, MKC_T_CHK_COMP_FLAG,
           yylloc.first_line, yylloc.first_column);
     }
-  | T_CHK_COMP_FLAG varvalue[a] stmtblock_or_semi[b]
+  | T_CHK_COMP_FLAG varvalue[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check_flag (ast, $a, $b, MKC_CHK, MKC_T_CHK_COMP_FLAG,
           yylloc.first_line, yylloc.first_column);
@@ -1123,7 +1209,7 @@ chk_compflag[v]:
   ;
 
 chk_const[v]:
-    T_CHK_CONST varany[a] stmtblock_or_semi[b]
+    T_CHK_CONST varany[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_CONST,
           yylloc.first_line, yylloc.first_column);
@@ -1131,7 +1217,7 @@ chk_const[v]:
   ;
 
 chk_define[v]:
-    T_CHK_DEFINE varany[a] stmtblock_or_semi[b]
+    T_CHK_DEFINE varany[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_DEFINE,
           yylloc.first_line, yylloc.first_column);
@@ -1139,7 +1225,7 @@ chk_define[v]:
   ;
 
 chk_header[v]:
-    T_CHK_HEADER pathname[a] stmtblock_or_semi[b]
+    T_CHK_HEADER pathname[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_HEADER,
           yylloc.first_line, yylloc.first_column);
@@ -1147,7 +1233,7 @@ chk_header[v]:
   ;
 
 chk_library[v]:
-    T_ADD_LIBRARY_FLAG valuelist[a] stmtblock_or_semi[b]
+    T_ADD_LIBRARY_FLAG valuelist[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check_flag (ast, $a, $b, MKC_ADD, MKC_T_CHK_LIBRARY,
           yylloc.first_line, yylloc.first_column);
@@ -1155,12 +1241,12 @@ chk_library[v]:
   ;
 
 chk_linkflag[v]:
-    T_ADD_LINK_FLAG valuelist[a] stmtblock_or_semi[b]
+    T_ADD_LINK_FLAG valuelist[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check_flag (ast, $a, $b, MKC_ADD, MKC_T_CHK_LINK_FLAG,
           yylloc.first_line, yylloc.first_column);
     }
-  | T_CHK_LINK_FLAG valuelist[a] stmtblock_or_semi[b]
+  | T_CHK_LINK_FLAG valuelist[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check_flag (ast, $a, $b, MKC_CHK, MKC_T_CHK_LINK_FLAG,
           yylloc.first_line, yylloc.first_column);
@@ -1168,7 +1254,7 @@ chk_linkflag[v]:
   ;
 
 chk_package[v]:
-    T_CHK_PACKAGE varany[a] stmtblock_or_semi[b]
+    T_CHK_PACKAGE varany[a] attrblock_or_semi[b]
     {
       $v = ast_mk_chk_package (ast, $a, $b,
           yylloc.first_line, yylloc.first_column);
@@ -1176,7 +1262,7 @@ chk_package[v]:
   ;
 
 chk_size[v]:
-    T_CHK_SIZE varany[a] stmtblock_or_semi[b]
+    T_CHK_SIZE varany[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_SIZE,
           yylloc.first_line, yylloc.first_column);
@@ -1184,7 +1270,7 @@ chk_size[v]:
   ;
 
 chk_type[v]:
-    T_CHK_TYPE varany[a] stmtblock_or_semi[b]
+    T_CHK_TYPE varany[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_TYPE,
           yylloc.first_line, yylloc.first_column);
@@ -1192,7 +1278,7 @@ chk_type[v]:
   ;
 
 chk_member[v]:
-    T_CHK_STRUCT_MEMBER varany[a] varany[b] stmtblock_or_semi[c]
+    T_CHK_STRUCT_MEMBER varany[a] varany[b] attrblock_or_semi[c]
     {
       $v = ast_mk_chk_struct_member (ast, $a, $b, $c,
           yylloc.first_line, yylloc.first_column);
@@ -1200,7 +1286,7 @@ chk_member[v]:
   ;
 
 chk_function[v]:
-    T_CHK_FUNCTION varname[a] stmtblock_or_semi[b]
+    T_CHK_FUNCTION varname[a] attrblock_or_semi[b]
     {
       $v = ast_mk_check (ast, $a, $b, MKC_T_CHK_FUNCTION,
           yylloc.first_line, yylloc.first_column);
@@ -1218,7 +1304,7 @@ chk_shell_extract[v]:
 // attributes
 
 attr_alternate[v]:
-    T_ATTR_ALTERNATE stmtblock[a]
+    T_ATTR_ALTERNATE attrblock[a]
     {
       $v = ast_mk_attr_stmtblock (ast, $a, MKC_T_ATTR_ALTERNATE,
           yylloc.first_line, yylloc.first_column);
