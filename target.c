@@ -297,7 +297,7 @@ target_get_dependencies (target_t *target,
   char            * tokstr;
   char            * p;
   bool            skipself = true;
-  bool            first = true;
+  bool            src_located = false;
   mstime_t        starttm;
 
   mstimestart (&starttm);
@@ -370,23 +370,26 @@ target_get_dependencies (target_t *target,
       mkc_log (target->log, MKC_LOG_TARGET, "  %s\n", p);
       sv_append_str_list (target->sv, svtype,
           tgtname, MKC_C_BVAR_DEPENDENCY, p, MKC_VCTXT_BUILD);
-      if (first) {
+      if (! src_located) {
         const char      * sfx;
         mkc_compiler_t  compiler;
 
-
         /* there are assumptions about the format of the -MM output */
-        target_set_type (target, svtype, p, TGT_T_SOURCE);
+        /* on macos (clang 21.0.0), a .json file can appear first */
+        /* skip it */
         sfx = path_extension (p);
-        compiler = compiler_by_suffix (sfx);
-        if (compiler == MKC_COMPILER_UNKNOWN) {
-          compiler = target->attr->currcompiler;
+        if (strcmp (sfx, ".json") != 0) {
+          target_set_type (target, svtype, p, TGT_T_SOURCE);
+          compiler = compiler_by_suffix (sfx);
+          if (compiler == MKC_COMPILER_UNKNOWN) {
+            compiler = target->attr->currcompiler;
+          }
+          target_set_compiler (target, svtype, p, compiler);
+          src_located = true;
         }
-        target_set_compiler (target, svtype, p, compiler);
       } else {
         target_set_type (target, svtype, p, TGT_T_INCLUDE);
       }
-      first = false;
     }
     p = str_token (NULL, dependency_delim, &tokstr);
   }
@@ -1444,7 +1447,7 @@ target_set_compiler (target_t *target, sv_type_t svtype,
 
   /* only set the compiler if it is not already in the build-data */
   if (tmpvalue == NULL) {
-    mkc_message (MKC_V_WTMI, "target: %d %s\n", compiler, tgtname);
+    mkc_message (MKC_V_WTMI, "target: %s %s\n", compiler_get_name (compiler), tgtname);
     sv_set_integer (target->sv, SV_T_BUILD_DATA, tgtname, MKC_C_BVAR_COMPILER,
         compiler, MKC_VCTXT_BUILD);
   }
