@@ -52,6 +52,8 @@ values, and therefore do not have a leading period (.).
       * [.profile](StmtProfile)
       * [.set](StmtSet)
       * [.task](StmtTask)
+      * [Windows Resource Files](StmtWinResource)
+        .windows_version .windows_manifest .windows_icon
   * [Check Statements](Check)
       * [.check_arg_count](CheckArgCount)
       * [.check_compiler_flag](CheckCompilerFlag)
@@ -75,6 +77,7 @@ values, and therefore do not have a leading period (.).
       * [.compiler](AttrCompiler)
       * [.copyright](AttrCopyright)
       * [.description](AttrDescription)
+      * [.do_not_stage](AttrDoNotStage)
       * [.header](AttrHeader)
       * [.input](AttrInput)
       * [.libraries](AttrLibraries)

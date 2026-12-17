@@ -10,7 +10,8 @@ for the [.project](StmtProject) statement.
 
 The __.description__ attribute defines a short description for the project.
 
-The description string is used when populating Windows manifest files.
+The description string is used when populating [Windows resource
+files](StmtWinResource).
 
 Repeatable: __no__
 

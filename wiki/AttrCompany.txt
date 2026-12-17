@@ -10,7 +10,8 @@ for the [.project](StmtProject) statement.
 
 The __.company__ attribute defines the company name for the project.
 
-The company name is used when populating Windows _version_ files.
+The company name is used when populating [Windows version
+files](StmtWinResource).
 
 Repeatable: __no__
 

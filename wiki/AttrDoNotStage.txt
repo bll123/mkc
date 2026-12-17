@@ -1,0 +1,12 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .do_not_stage (attribute)
+
+The __.do_not_stage__ attribute is an attribute for
+[.library](StmtLibrary) statements.
+
+    .do_not_stage;
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

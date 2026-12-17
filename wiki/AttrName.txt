@@ -6,7 +6,7 @@
 The __.name__ attribute is an attribute for [check](Check)
 statements, and [.alternate](AttrAlternate) attributes.
 
-    name <name>;
+    .name <name>;
 
 For [check](Check) statements, the __.name__ attribute replaces
 the generated name of the [check](Check) with _name_.

@@ -13,6 +13,7 @@
     * Fix per-compiler compiler flags.
     * Split statements and attributes in grammar.
 * New Features:
+    * .do_not_stage
     * Project Attributes: .copyright, .description, .license, .company
     * Windows Resource Files: .windows_version .windows_manifest .windows_icon
 

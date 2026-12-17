@@ -6,9 +6,9 @@
     .source 'file.c' ['file2.c' ...];
 
 The __.source__ attribute is used with a
-[.executable](StmtExecutable) statement, a
-[.build_file](StmtBuildFile) or with an
-[.library](StmtLibrary) statement.
+[.executable](StmtExecutable), [.build_file](StmtBuildFile),
+[.library](StmtLibrary), and [Windows Resource Files](StmtWinResource)
+statements.
 
 Repeatable: __yes__
 

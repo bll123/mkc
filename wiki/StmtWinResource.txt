@@ -1,0 +1,99 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+[TOC]
+
+### Windows Resource Files
+
+Windows resource file statements are declarative, not imperative.
+These statements will be processed when a [.build](StmtBuild) or
+[.auto_build](StmtBuild) statement is executed.
+
+There is no need to wrap the Windows resource file statements, or
+the associated objects in an
+
+    .if (${MKC_SYS_WINDOWS}) { ... }
+
+statement.  The declaration is ignored, and the objects will not be
+processed on non-Windows systems.
+
+##### .windows_version
+
+    .windows_version <resource-name>;
+    .windows_version <resource-name> <attribute-list>;
+
+__.windows\_version__ builds a _VERSIONINFO_ resource file.  The first
+form above uses the default _version.rc_ file shipped with _mkc_.
+
+Specify an alternate .rc file using the [.source](AttrSource) statement.
+
+The appropriate attributes should be defined in the
+[.project](StmtProject) statement.
+
+##### .windows_manifest
+
+    .windows_manifest <resource-name>;
+    .windows_manifest <resource-name> <attribute-list>;
+
+__.windows\_manifest__ builds a manifest resource file.  The first
+form above uses the default _manifest.rc_ file and the default
+_manifest.xml_ file shipped with _mkc_.
+
+The default _manifest.xml_ file supports Windows 10 and 11, long
+path names and DPI awareness.
+
+Specify an alternate .rc file using the [.source](AttrSource) statement.
+
+Specify an alternate .xml file using the [.input](AttrInput) statement.
+
+The project [.description](AttrDescription) should be defined in the
+[.project](StmtProject) statement.
+
+##### .windows_icon
+
+    .windows_icon <resource-name> <attribute-list>;
+
+__.windows\_icon__ builds a icon resource file.  If no
+[.source](AttrSource) is specified, the default _icon.rc_ file shipped
+with _mkc_ is used. The [.input](AttrInput) attribute is required.
+
+##### Examples
+
+    # Using the default version.rc, manifest.rc, manifest.xml and
+    # icon.rc files.
+    .windows_version 'mkctest-version';
+    .windows_manifest 'mkctest-manifest';
+    .windows_icon 'mkctest-icon' {
+      .input 'mkctest.ico';
+    }
+    .executable mkctest {
+      .source mkctest.c;
+      # Note that on non-Windows platforms, these objects are ignored.
+      .objects 'mkctest-version' 'mkctest-manifest' 'mkctest-icon';
+    }
+
+    # Specifying your own instances of the .rc and .xml files.
+    .windows_version 'mkctest-version' {
+      .source 'mkctest-version.rc';
+    }
+    .windows_manifest 'mkctest-manifest' {
+      .source 'mkctest-manifest.rc';
+      .input 'mkctest-manifest.xml';
+    }
+    .windows_icon 'mkctest-icon' {
+      .source 'mkctest-icon.rc';
+      .input 'mkctest.ico';
+    }
+    .executable mkctest {
+      .source mkctest.c;
+      # Note that on non-Windows platforms, these objects are ignored.
+      .objects 'mkctest-version' 'mkctest-manifest' 'mkctest-icon';
+    }
+
+##### Attributes
+
+[.input](AttrInput)
+[.source](AttrSource)
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
