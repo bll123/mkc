@@ -5028,14 +5028,11 @@ process_valuelist_to_list (process_t *process, value_t *value,
 {
   listidx_t   iteridx;
   listidx_t   lidx;
-  char        * tbuff;
 
   if (value == NULL || nlist == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_NULL_ARGUMENT, 0, NULL);
     return;
   }
-
-  tbuff = tmppath_get (process->tmppath);
 
   list_iter_start (value->list, &iteridx);
   while ((lidx = list_iter_next (value->list, &iteridx)) != MKC_ITER_FINISH) {
@@ -5068,11 +5065,17 @@ process_valuelist_to_list (process_t *process, value_t *value,
       mkc_error_set (process->mkcerr, MKC_ERR_UNEXPECTED_VALUE_TYPE, 0, NULL);
     }
 
-    sv_value_get_str (process->sv, &lretvalue, tbuff, MKC_PATH_MAX);
+#if 0
+    {
+      char        * tbuff;
+
+      tbuff = tmppath_get (process->tmppath);
+      sv_value_get_str (process->sv, &lretvalue, tbuff, MKC_PATH_MAX);
+      tmppath_release (process->tmppath, tbuff);
+    }
+#endif
     list_set (nlist, &lretvalue);
   }
-
-  tmppath_release (process->tmppath, tbuff);
 }
 
 static void

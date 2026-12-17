@@ -4,22 +4,24 @@
 
 <!--
 
-**0.12 2026-----**
+**0.12 2026-12-17**
+
+-->
+
+pre-alpha
+
+**0.12 2026-12-17**
 
 * Bug Fixes:
     * Fix broken tests.
     * Fix mixed language compilation.
-    * Fix parse of -MM output.
+    * Fix parse of -MM output (MacOS Tahoe).
     * Fix per-compiler compiler flags.
     * Split statements and attributes in grammar.
 * New Features:
     * .do_not_stage
     * Project Attributes: .copyright, .description, .license, .company
     * Windows Resource Files: .windows_version .windows_manifest .windows_icon
-
--->
-
-pre-alpha
 
 **0.11 2026-12-10**
 
