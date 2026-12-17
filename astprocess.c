@@ -976,6 +976,13 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t     *val;
       mkc_ctxt_val_t  ctxt = MKC_CONTEXT_CHECK;
 
+      /* These are statements, not attributes. */
+      /* If within a target, these are not allowed. */
+      if (context_check (astmain->context, MKC_CONTEXT_TARGET)) {
+        mkc_error_set (astmain->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
+        break;
+      }
+
       if (astnode->asttype == MKC_T_CHK_COMP_FLAG) {
         ctxt = MKC_CONTEXT_COMP_FLAG;
       }
