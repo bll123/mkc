@@ -1,11 +1,9 @@
 == profiles
   internal internal
-  curr_prof default
+  dflt_prof default
+  local local-0
   curr_prof_compiler default c
   curr_prof_compiler default c++
-  timestamp timestamps
-  dependencies dependencies
-  paths paths
 == default
   e 'dflt-general'
 == default c

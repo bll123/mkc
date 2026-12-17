@@ -82,6 +82,7 @@ dodiff () {
       ofile=${odir}/$bnm.out
     fi
   else
+    # the caller is specifying their own paths.
     diff=T
   fi
 

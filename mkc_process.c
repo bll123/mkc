@@ -2119,6 +2119,7 @@ process_stmt_library (process_t *process, value_t *valnm)
       }
     }
   }
+
   if (process->attr.library_name_style == MKC_LIB_SFX_TRAILING) {
     /* avoid gcc format-truncation warnings */
     if (*libvers &&
@@ -2140,10 +2141,14 @@ process_stmt_library (process_t *process, value_t *valnm)
   libpath = tmppath_get (process->tmppath);
   *libpath = '\0';
 
-  if (isshared) {
-    path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+  if (! process->attr.stage_target) {
+    path_build (MKC_PATH_BLD_MKC_F_OBJECTS, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
   } else {
-    path_build (MKC_PATH_BLD_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+    if (isshared) {
+      path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+    } else {
+      path_build (MKC_PATH_BLD_STAGE_LIB, libpath, MKC_PATH_MAX, libnm, process->mkcerr);
+    }
   }
   sv_set_str (process->sv, SV_T_PATHS, nm, NULL, libpath, MKC_VCTXT_BUILD);
 

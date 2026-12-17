@@ -42,6 +42,7 @@ mkc_regex_init (const char *pattern, mkc_regex_opt_t opts, mkc_error_t *mkcerr)
   int           perrcode;
   size_t        perroffset;
   int           rc;
+  uint32_t      jit_avail = 0;
 
   if (pattern == NULL) {
     return NULL;
@@ -70,9 +71,16 @@ mkc_regex_init (const char *pattern, mkc_regex_opt_t opts, mkc_error_t *mkcerr)
     return NULL;
   }
 
-  rc = pcre2_jit_compile (regex, PCRE2_JIT_COMPLETE);
-  if (rc == 0) {
-    rx->jit = true;
+  /* reset options */
+  /* the multiline option is only valid during compilation (apparently) */
+  rx->opt = 0;
+
+  pcre2_config (PCRE2_CONFIG_JIT, &jit_avail);
+  if (jit_avail) {
+    rc = pcre2_jit_compile (regex, PCRE2_JIT_COMPLETE);
+    if (rc == 0) {
+      rx->jit = true;
+    }
   }
   rx->regex = regex;
   return rx;
