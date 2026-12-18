@@ -42,7 +42,7 @@ int check_getconf (check_t *check);
 
 /* user checks */
 int check_arg_count (check_t *check, mkc_compiler_t compiler, const char *funcname);
-int check_compiler_flag (check_t *check, mkc_compiler_t compiler, const char *flag, bool negate);
+int check_compiler_flag (check_t *check, mkc_compiler_t compiler, const char *flag, bool negate, compile_tmpl_t tmpltype);
 int check_const (check_t *check, mkc_compiler_t compiler, const char *consttxt);
 int check_define (check_t *check, mkc_compiler_t compiler, const char *def);
 int check_function (check_t *check, mkc_compiler_t compiler, const char *funcname);

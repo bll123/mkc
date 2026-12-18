@@ -1226,7 +1226,7 @@ target_create_stage_bin (target_t *target)
   }
 
   tbuff = tmppath_get (target->tmppath);
-  path_build (MKC_PATH_BLD_STAGE_BIN, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
+  path_build (MKC_PATHBLD_STAGE_BIN, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
   dirop_make (tbuff, target->mkcerr);
   target->create_stage_bin = true;
   tmppath_release (target->tmppath, tbuff);
@@ -1242,9 +1242,9 @@ target_create_stage_lib (target_t *target)
   }
 
   tbuff = tmppath_get (target->tmppath);
-  path_build (MKC_PATH_BLD_STAGE_LIB, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
+  path_build (MKC_PATHBLD_STAGE_LIB, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
   dirop_make (tbuff, target->mkcerr);
-  path_build (MKC_PATH_BLD_STAGE_LIB_SHARED, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
+  path_build (MKC_PATHBLD_STAGE_LIB_SHARED, tbuff, MKC_PATH_MAX, NULL, target->mkcerr);
   dirop_make (tbuff, target->mkcerr);
   target->create_stage_lib = true;
   tmppath_release (target->tmppath, tbuff);

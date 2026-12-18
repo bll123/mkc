@@ -130,7 +130,7 @@ check_compiler_works (check_t *check, mkc_compiler_t compiler)
   /* c++ or objective-c */
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: compiler-works\n");
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   nodeprecateflag =
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_WARN_NO_DEPRECATE);
   if (*nodeprecateflag) {
@@ -149,7 +149,7 @@ check_header_modern (check_t *check, mkc_compiler_t compiler)
   int         rc;
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: header-modern\n");
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "int-header-modern", NULL, 0);
   compile_reset (check->compile);
@@ -168,14 +168,14 @@ check_system_type (check_t *check, mkc_compiler_t compiler)
 
   inc = tmppath_get (check->tmppath);
   *inc = '\0';
-  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATHBLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
 
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-system", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -200,13 +200,13 @@ check_system_id (check_t *check, mkc_compiler_t compiler)
   inc = tmppath_get (check->tmppath);
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: system-id\n");
-  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATHBLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-sysid", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -226,7 +226,7 @@ check_variadic_macro (check_t *check, mkc_compiler_t compiler)
   int         rc;
 
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: variadic-macro\n");
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   rc = compile_exec (check->compile, COMPILE_COMPILE, COMPILE_STAT_CHECK,
       compiler, "int-variadic-macro", NULL, 0);
   compile_reset (check->compile);
@@ -247,13 +247,13 @@ check_library_location (check_t *check, mkc_compiler_t compiler)
 
   inc = tmppath_get (check->tmppath);
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: lib-location\n");
-  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATHBLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-libname", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -277,13 +277,13 @@ check_compiler_id (check_t *check, mkc_compiler_t compiler)
 
   inc = tmppath_get (check->tmppath);
   mkc_log (check->log, MKC_LOG_CHECK, "== chk: compiler-id\n");
-  path_build (MKC_PATH_BLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
+  path_build (MKC_PATHBLD_SHR_MKC_INCLUDE, inc, MKC_PATH_MAX, NULL, check->mkcerr);
   chararr_append (check->flags,
       compiler_get_flag (check->attr->compid, MKC_COMP_FLAG_INCLUDE));
   chararr_append (check->flags, inc);
   chararr_append (check->flags, NULL);
   compile_set_flags (check->compile, check->flags, NULL, NULL);
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, COMPILE_TMPL_INTERNAL);
   rc = compile_exec (check->compile, COMPILE_COMPILE_LINK_RUN, COMPILE_STAT_CHECK,
       compiler, "int-compid", rbuff, sizeof (rbuff));
   if (rc == 0 && *rbuff) {
@@ -420,7 +420,7 @@ check_arg_count (check_t *check, mkc_compiler_t compiler,
 int
 check_compiler_flag (check_t *check,
     mkc_compiler_t compiler,
-    const char *flag, bool negate)
+    const char *flag, bool negate, compile_tmpl_t tmpltype)
 {
   int               rc;
   char              tbuff [MKC_VNAME_MAX];
@@ -444,7 +444,8 @@ check_compiler_flag (check_t *check,
   }
 
   compile_set_flags (check->compile, NULL, NULL, NULL);
-  compile_usetemplate (check->compile, COMPILE_TMPL_ONLY);
+  compile_usetemplate (check->compile, tmpltype);
+
   compile_append_flag (check->compile, COMP_COMPFLAGS, tbuff);
   /* need to promote unknown warnings to errors */
   compile_append_flag (check->compile, COMP_COMPFLAGS,

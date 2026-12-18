@@ -54,21 +54,10 @@ mkc_flag_is_lib (mkc_compiler_id_t compid, const char *str)
   return false;
 }
 
-/* only cleans the <project>/obj and <project>/stage directories */
-void
-mkc_clean_mkcfiles (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
-{
-  /* clean out the obj/ and stage/ directory trees */
-  path_build (MKC_PATH_BLD_MKC_F_OBJECTS, tbuff, tsz, NULL, mkcerr);
-  dirop_delete (tbuff, DIROP_ALL, mkcerr);
-  path_build (MKC_PATH_BLD_MKC_F_STAGE, tbuff, tsz, NULL, mkcerr);
-  dirop_delete (tbuff, DIROP_ALL, mkcerr);
-}
-
 void
 mkc_clean_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 {
-  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATHBLD_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
   dirop_delete (tbuff, DIROP_ALL, mkcerr);
 }
 
@@ -78,10 +67,28 @@ mkc_create_dir_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
   int     rc;
 
   /* create the mkc_files temporary directory tree */
-  path_build (MKC_PATH_BLD_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATHBLD_MKC_F_TMP, tbuff, tsz, NULL, mkcerr);
   rc = dirop_make (tbuff, mkcerr);
 
   return rc;
+}
+
+/* cleans the <project>/obj and <project>/stage directories */
+void
+mkc_clean_project (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
+{
+  /* clean out the obj/ and stage/ directory trees */
+  path_build (MKC_PATHBLD_PROJECT_OBJECTS, tbuff, tsz, NULL, mkcerr);
+  dirop_delete (tbuff, DIROP_ALL, mkcerr);
+  path_build (MKC_PATHBLD_PROJECT_STAGE, tbuff, tsz, NULL, mkcerr);
+  dirop_delete (tbuff, DIROP_ALL, mkcerr);
+}
+
+void
+mkc_clean_project_tmp (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
+{
+  path_build (MKC_PATHBLD_PROJECT_TMP, tbuff, tsz, NULL, mkcerr);
+  dirop_delete (tbuff, DIROP_ALL, mkcerr);
 }
 
 int
@@ -89,12 +96,17 @@ mkc_create_project_dir (char *tbuff, size_t tsz, mkc_error_t *mkcerr)
 {
   int     rc;
 
-  path_build (MKC_PATH_BLD_MKC_F_OBJECTS, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATHBLD_PROJECT_OBJECTS, tbuff, tsz, NULL, mkcerr);
   rc = dirop_make (tbuff, mkcerr);
   if (rc != 0) {
     return rc;
   }
-  path_build (MKC_PATH_BLD_MKC_F_STAGE, tbuff, tsz, NULL, mkcerr);
+  path_build (MKC_PATHBLD_PROJECT_STAGE, tbuff, tsz, NULL, mkcerr);
+  rc = dirop_make (tbuff, mkcerr);
+  if (rc != 0) {
+    return rc;
+  }
+  path_build (MKC_PATHBLD_PROJECT_TMP, tbuff, tsz, NULL, mkcerr);
   rc = dirop_make (tbuff, mkcerr);
 
   return rc;

@@ -45,6 +45,7 @@ typedef enum {
 } comp_flag_t;
 
 typedef enum {
+  COMPILE_TMPL_INTERNAL,
   COMPILE_TMPL_NONE,
   COMPILE_TMPL_ONLY,
   COMPILE_TMPL_SUB,
