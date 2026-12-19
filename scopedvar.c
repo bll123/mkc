@@ -1755,7 +1755,7 @@ sv_get_variable_str (scopedvar_t *sv, value_t *value,
     return;
   }
   if (tvalue == NULL) {
-    mkc_error_set (sv->mkcerr, MKC_ERR_UNKNOWN_VARIABLE, 0, NULL);
+    mkc_error_set (sv->mkcerr, MKC_ERR_UNKNOWN_VARIABLE, 0, value->sval);
     return;
   }
 

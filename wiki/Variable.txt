@@ -16,6 +16,21 @@ No escapes are implemented.
 Unless you are embedding a variable, it is recommended that single
 quoted strings always be used as they are more efficient.
 
+##### Environment variables
+
+    .set home $ENV{HOME};
+
+##### Values
+
+Variable values are enclosed with braces ${...}.  Variables names may
+contain other variables.
+
+    .set aaa 123;
+    .set bbb ${aaa};
+    .set b 2;
+    .set d2 5;
+    .set stuff ${d${b}};
+
 ##### Double Quoted
 
 Single-character escapes are recognized (bfnrtv"). A backslash before
@@ -33,6 +48,12 @@ Double quoted strings may contain embedded variables.
     .set b1 c;
     .set m "b${a}: ${b${a}}";
 
+If you need the __${__ sequence in your string, set a singled quoted
+string to that value, then use it in a double quoted string.
+
+    .set a '${myvar}';
+    .set b "junk=${a}";
+
 ##### Path Names
 
 Path names may be left unquoted in many (but not all) cases.  Path
@@ -42,21 +63,6 @@ names with embedded spaces must be quoted.
       .header stdint.h;
       .header /opt/local/include/stuff.h;
     }
-
-##### Values
-
-Variable values are enclosed with braces ${...}.  Variables names may
-contain other variables.
-
-    .set aaa 123;
-    .set bbb ${aaa};
-    .set b 2;
-    .set d2 5;
-    .set stuff ${d${b}};
-
-##### Environment variables
-
-    .set home $ENV{HOME};
 
 #### Lists
 

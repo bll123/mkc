@@ -110,10 +110,10 @@ ast_mk_value (astmain_t *astmain,
     astnode_token_t asttype, char *str,
     int32_t lineno, int colno)
 {
-  astnode_t     *astnode = NULL;
-  ast_value_t   *astvalue;
-  value_t       *value;
-  int               iasttype = asttype;
+  astnode_t     * astnode = NULL;
+  ast_value_t   * astvalue;
+  value_t       * value;
+  int           iasttype = asttype;
 
   mkc_log_loc (astmain->log, MKC_LOG_AST, lineno, colno, -1,
       "ast-mk: mk-value\n");

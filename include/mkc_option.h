@@ -18,16 +18,19 @@ extern "C" {
 typedef struct mkc_option_t {
   char          mkc_filename [MKC_PATH_MAX];
   char          * currprofile;
-  const char    * stage;
+  char          * lib_method;
+  char          * lib_runpath;
   const char    * prefix;
+  char          * runpath;
+  const char    * stage;
   chararr_t     * tasklist;
   int32_t       loglevel;
   log_verbose_t verbose;
   bool          clean;
   bool          cleancache;
   bool          cleanexit;
-  bool          retest;
   bool          parsedebug;
+  bool          retest;
   bool          vtimestamp;
   /* other shared information */
   bool          cache_loaded;

@@ -9,13 +9,44 @@
 
 The first form adds _taskname_ to the task list.
 
-A task cannot be executed unless it appears
+A task cannot be processed unless it appears
 after the point where the task was added to the task list.
 
 In the second form, if _taskname_ was specified on the command line,
 or added to the task list using the first form, then the statements in
-_statement-list_ will be executed. The tasks are specified on the
-command line using the __&#8209;&#8209;task__ command line argument.
+_statement-list_ will be processed.
+
+The tasks are specified on the
+command line using the __&#8209;&#8209;task__ command line argument,
+or within the .mkc file using the first form.
+
+Note that the first form only adds the task name to the list of tasks
+to be run.
+
+    .set .local mydir "${MKC_PATH_HOME}/mydir";
+    .task all {
+      # adds 'create_dirs' to the list of tasks to be processed.
+      .task create_dirs;
+      # this will not work, 'create_dirs' has not yet been processed.
+      .copy 'myfile' ${mydir};
+    }
+    .task create_dirs {
+      .mkdir ${mydir};
+    }
+
+Instead use:
+
+    .set .local mydir "${MKC_PATH_HOME}/mydir";
+    .task all {
+      .task create_dirs;
+      .task copy_files;
+    }
+    .task create_dirs {
+      .mkdir ${mydir};
+    }
+    .task copy_files {
+      .copy 'myfile' ${mydir};
+    }
 
 
 ##### Examples
@@ -47,7 +78,7 @@ command line using the __&#8209;&#8209;task__ command line argument.
     }
 
     .task ng {
-      # task 'a' will not be run, as it does not appear after this task.
+      # task 'a' will not be processed, as it does not appear after this task.
       .task a;
     }
 

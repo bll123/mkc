@@ -129,6 +129,9 @@ static mkcpathdata_t mkcpathdata [MKC_PATHBLD_BUILD_MAX] = {
   [MKC_PATHBLD_STAGE_LIB] = {
       "MKC_PATH_STAGE_LIB", MKC_VCTXT_RESET,
   },
+  [MKC_PATHBLD_STAGE_MANUAL] = {
+      "MKC_PATH_STAGE_MANUAL", MKC_VCTXT_RESET,
+  },
   [MKC_PATHBLD_STAGE_PKGCONFIG] = {
       "MKC_PATH_STAGE_PKGCONFIG", MKC_VCTXT_RESET,
   },
@@ -295,6 +298,12 @@ path_build (mkc_path_t pathtype, char *buff, size_t sz,
     }
     case MKC_PATHBLD_STAGE_LIB_SHARED: {
       p = path_build_stage_dir (buff, sz, mkc_dirs [MKC_IDIR_LIB_SHARED], NULL);
+      break;
+    }
+    case MKC_PATHBLD_STAGE_MANUAL: {
+// ### this is going to change depending on the system...
+      p = path_build_stage_dir (buff, sz, "share", NULL);
+      p = stpecpy (p, buff + sz, "/man");
       break;
     }
     case MKC_PATHBLD_STAGE_PKGCONFIG: {

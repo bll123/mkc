@@ -45,6 +45,7 @@ typedef enum {
   MKC_PATHBLD_STAGE_LIB,         /* ${MKC_PATHBLD_STAGE}/lib (or lib64) */
   MKC_PATHBLD_STAGE_LIB_SHARED,  /* ${MKC_PATHBLD_STAGE}/lib (or lib64) */
                                  /* Windows: bin */
+  MKC_PATHBLD_STAGE_MANUAL,      /* ${MKC_PATHBLD_STAGE_SHARE}/man */
   MKC_PATHBLD_STAGE_PKGCONFIG,   /* ${MKC_PATHBLD_STAGE_LIB}/pkgconfig (or lib64) */
   MKC_PATHBLD_STAGE_SHARE,       /* ${MKC_PATHBLD_STAGE}/share */
   MKC_PATHBLD_BUILD_MAX,

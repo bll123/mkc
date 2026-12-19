@@ -176,14 +176,14 @@
 .check_compile_flag '-Wextra';
 .check_compile_flag '-Wdeprecated-declarations';
 .check_compile_flag '-Wformat';
-.if (${MKC_COMP_ID_CLANG}) {
+#.if (${MKC_COMP_ID_CLANG}) {
   .check_compile_flag '-Wformat-security';
   .check_compile_flag '-Werror=format-security';
-}
-.if (${MKC_COMP_ID_GCC}) {
+#}
+#.if (${MKC_COMP_ID_GCC}) {
   .check_compile_flag '-Wmaybe-uninitialized';
   .check_compile_flag '-Wdiscarded-qualifiers';
-}
+#}
 
 .include sanitize_flags.mkc;
 # sanitize flags are only used when the 'sanitize' profile is active

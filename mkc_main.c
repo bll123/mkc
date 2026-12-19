@@ -73,6 +73,9 @@ main (int argc, char *argv [])
   int             fnidx;
 
   mkcoptions.currprofile = strdup (MKC_C_PROF_NAME_DEFAULT);
+  mkcoptions.lib_method = NULL;
+  mkcoptions.lib_runpath = NULL;
+  mkcoptions.runpath = NULL;
   *mkcoptions.mkc_filename = '\0';
   mkcoptions.stage = NULL;
   mkcoptions.prefix = NULL;
@@ -309,6 +312,9 @@ mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
   cleanargs (argcopy);
   mkc_log_free (log);
   datafree (mkcoptions->currprofile);
+  datafree (mkcoptions->lib_method);
+  datafree (mkcoptions->lib_runpath);
+  datafree (mkcoptions->runpath);
   chararr_free (mkcoptions->tasklist);
 
   mkc_error_print (mkcerr);
@@ -394,6 +400,8 @@ main_process_arguments (mkc_option_t *mkcoptions,
     { "clean",                no_argument,        NULL, 4   },
     { "clean-cache",          no_argument,        NULL, 1   },
     { "exit",                 no_argument,        NULL, 7   },
+    { "lib-method",           required_argument,  NULL, 12  },
+    { "lib-runpath",          required_argument,  NULL, 10  },
     { "loglevel",             required_argument,  NULL, 3   },
     { "mkc-dir",              required_argument,  NULL, 5   },
     { "parsedebug",           no_argument,        NULL, 2   },
@@ -401,6 +409,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
     { "profile",              required_argument,  NULL, 'p' },
     { "quiet",                no_argument,        NULL, 'q' },
     { "retest",               no_argument,        NULL, 'r' },
+    { "runpath",              required_argument,  NULL, 11  },
     { "task",                 required_argument,  NULL, 't' },
     { "timestamp",            no_argument,        NULL, 9   },
     { "verbose",              no_argument,        NULL, 'v' },
@@ -497,6 +506,27 @@ main_process_arguments (mkc_option_t *mkcoptions,
       }
       case 9: {
         mkcoptions->vtimestamp = true;
+        break;
+      }
+      case 10: {
+        if (optarg != NULL) {
+          datafree (mkcoptions->lib_runpath);
+          mkcoptions->lib_runpath = strdup (optarg);
+        }
+        break;
+      }
+      case 11: {
+        if (optarg != NULL) {
+          datafree (mkcoptions->runpath);
+          mkcoptions->runpath = strdup (optarg);
+        }
+        break;
+      }
+      case 12: {
+        if (optarg != NULL) {
+          datafree (mkcoptions->lib_method);
+          mkcoptions->lib_method = strdup (optarg);
+        }
         break;
       }
       default: {

@@ -171,16 +171,12 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_COPYRIGHT] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_DESCRIPTION] = MKC_CONTEXT_PROJECT,
   /* attr-input is valid in configure stmts and windows resources stmts */
-// ### might have to change context-target to more specific values
-  [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE |
-      MKC_CONTEXT_TARGET | MKC_CONTEXT_TGT_WINRES,
-// ### might have to change context-target to more specific values
-  [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET,
-  [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET,
+  [MKC_ATTR_INPUT] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TGT_WINRES,
+  [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB,
+  [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_LICENSE] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_MATCH] = MKC_CONTEXT_CHK_INC,
-// ### might have to change context-target to more specific values
-  [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET,
+  [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_NAMESPACE] = MKC_CONTEXT_SET,
   [MKC_ATTR_OUTPUT] = MKC_CONTEXT_CONFIGURE,
   [MKC_ATTR_VCONTEXT] = MKC_CONTEXT_SET,
@@ -589,7 +585,7 @@ process_num_op (process_t *process, astnode_token_t asttype,
 }
 
 int32_t
-process_str_op (process_t *process, astnode_token_t asttype,
+process_str_cmp (process_t *process, astnode_token_t asttype,
     value_t *vala, value_t *valb)
 {
   int32_t     result = 0;
@@ -617,7 +613,7 @@ process_str_op (process_t *process, astnode_token_t asttype,
   if (mkc_error_chk_err (process->mkcerr)) {
     return 0;
   }
-  mkc_log (process->log, MKC_LOG_PROCESS, "  p-str-op: |%s|%s|\n",
+  mkc_log (process->log, MKC_LOG_PROCESS, "  p-str-cmp: |%s|%s|\n",
       stra, strb);
 
   switch (iasttype) {
@@ -654,14 +650,13 @@ process_str_op (process_t *process, astnode_token_t asttype,
         break;
       }
       result = 0;
-#if ! _have_regex
-    mkc_message (MKC_V_BASIC, "-- regex disabled\n");
-#endif
 #if _have_regex
       result = mkc_regex_match (urx->rx, stra);
       if (asttype == MKC_T_OP_STR_NE_REGEX) {
         result = ! result;
       }
+#else
+    mkc_message (MKC_V_BASIC, "-- regex disabled\n");
 #endif
       break;
     }
@@ -2050,6 +2045,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   const char      * picflag;
   bool            incache = false;
   char            * p;
+  const char      * method;
 
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
@@ -2057,12 +2053,16 @@ process_stmt_library (process_t *process, value_t *valnm)
     return;
   }
 
+  method = process->attr.str [MKC_ATTR_METHOD];
+  if (process->mkcoptions->lib_method != NULL) {
+    method = process->mkcoptions->lib_method;
+  }
   picflag = compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_PIC);
 
-  if (strcmp (process->attr.str [MKC_ATTR_METHOD], "shared") == 0) {
+  if (strcmp (method, "shared") == 0) {
     libext = process->ext_lib_shared;
     isshared = true;
-  } else if (strcmp (process->attr.str [MKC_ATTR_METHOD], "static") == 0) {
+  } else if (strcmp (method, "static") == 0) {
     libext = process->ext_lib_static;
     libtgttype = TGT_T_USER_LIBRARY_STATIC;
   } else {
@@ -3122,12 +3122,14 @@ process_attribute (process_t *process, value_t *valname,
       break;
     }
     case MKC_T_ATTR_DO_NOT_STAGE: {
-      ctxt = MKC_CONTEXT_TARGET;
+      ctxt = MKC_CONTEXT_TARGET_LIB;
       break;
     }
     case MKC_T_ATTR_NAME: {
       ctxt = MKC_CONTEXT_CHECK | MKC_CONTEXT_COMP_FLAG |
-          MKC_CONTEXT_ALTERNATE | MKC_CONTEXT_TARGET;
+          MKC_CONTEXT_ALTERNATE |
+          MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB |
+          MKC_CONTEXT_TARGET_OBJ;
       break;
     }
     case MKC_T_ATTR_NEGATE: {
@@ -3261,7 +3263,8 @@ process_attr_comp_flags (process_t *process, value_t *value)
 
   if (! context_check (process->context,
       MKC_CONTEXT_CHECK | MKC_CONTEXT_ALTERNATE | MKC_CONTEXT_CHK_INC |
-      MKC_CONTEXT_TARGET)) {
+      MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB |
+      MKC_CONTEXT_TARGET_OBJ)) {
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -3314,7 +3317,8 @@ process_attr_link_flags (process_t *process, value_t *value)
   }
 
   if (! context_check (process->context,
-      MKC_CONTEXT_CHECK | MKC_CONTEXT_ALTERNATE | MKC_CONTEXT_TARGET)) {
+      MKC_CONTEXT_CHECK | MKC_CONTEXT_ALTERNATE |
+      MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB)) {
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -3333,7 +3337,9 @@ process_attr_libraries (process_t *process, value_t *value)
   }
 
   if (! context_check (process->context,
-      MKC_CONTEXT_CHECK | MKC_CONTEXT_ALTERNATE | MKC_CONTEXT_TARGET)) {
+      MKC_CONTEXT_CHECK | MKC_CONTEXT_ALTERNATE |
+      MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB |
+      MKC_CONTEXT_TARGET_OBJ)) {
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -3372,7 +3378,8 @@ process_attr_runpath (process_t *process,
     return;
   }
 
-  if (! context_check (process->context, MKC_CONTEXT_TARGET)) {
+  if (! context_check (process->context, MKC_CONTEXT_TARGET_EXEC |
+      MKC_CONTEXT_TARGET_LIB)) {
     mkc_error_set (process->mkcerr, MKC_ERR_STMT_NOT_ALLOWED, 0, NULL);
     return;
   }
@@ -3441,14 +3448,16 @@ process_attr_list_combine (process_t *process, value_t *value,
   listidx_t       iteridx;
   listidx_t       lidx;
   list_t          * dlist = NULL;
-  mkc_ctxt_val_t  ctxt = MKC_CONTEXT_TARGET;
+  mkc_ctxt_val_t  ctxt;
 
   if (process == NULL) {
     return;
   }
 
+  ctxt = MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB |
+      MKC_CONTEXT_TARGET_OBJ;
   if (asttype == MKC_T_ATTR_SOURCE) {
-    ctxt = MKC_CONTEXT_TARGET | MKC_CONTEXT_BUILD_FILE | MKC_CONTEXT_TGT_WINRES;
+    ctxt |= MKC_CONTEXT_BUILD_FILE | MKC_CONTEXT_TGT_WINRES;
     dlist = process->attr.sourcelist;
   }
   if (asttype == MKC_T_ATTR_OBJECTS) {
@@ -5270,6 +5279,7 @@ process_init_build_vars (process_t *process)
 static void
 process_set_runpath (process_t *process, const char *tgtpath)
 {
+  const char  * runpath_override = NULL;
   char        * runpath;
   char        * tbuff;
   char        * mkc_prefix;
@@ -5285,10 +5295,37 @@ process_set_runpath (process_t *process, const char *tgtpath)
     return;
   }
 
+  if (context_check (process->context, MKC_CONTEXT_TARGET_EXEC)) {
+    if (process->mkcoptions->runpath != NULL) {
+      runpath_override = process->mkcoptions->runpath;
+    }
+  }
+  if (context_check (process->context, MKC_CONTEXT_TARGET_LIB)) {
+    if (process->mkcoptions->lib_runpath != NULL) {
+      runpath_override = process->mkcoptions->lib_runpath;
+    }
+  }
+
   runpathtype = process->attr.str [MKC_ATTR_LIB_RUNPATH];
   runpathstr = process->attr.str [MKC_ATTR_LIB_RUNPATH_PATH];
   if (runpathtype == NULL) {
     return;
+  }
+
+  if (runpath_override != NULL) {
+// ### what about ${ORIGIN} '../lib' to override
+//      somebody's hard-coded 'absolute'?
+//      how is this specified on the command line?
+//      just: '${ORIGIN}/../lib' ?
+    if (strcmp (runpath_override, "absolute") == 0 ||
+        strcmp (runpath_override, "loader_path") == 0) {
+      runpathtype = runpath_override;
+      runpathtype = runpath_override;
+    } else {
+      /* must be an actual path */
+      runpathtype = "absolute";
+      runpathstr = runpath_override;
+    }
   }
 
   mkc_prefix = tmppath_get (process->tmppath);

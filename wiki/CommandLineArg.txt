@@ -11,6 +11,12 @@ line options.
   Remove the cache for the project.
 * --exit
   Exit after performing any clean operations.
+* --lib-method _method_
+  Override the .mkc file .method for libraries.
+  Set this to 'shared' or 'static';
+* --lib-runpath _runpath_
+  Override the .mkc file .runpath for libraries.
+  Set this to 'absolute', 'loader_path', or a particular path.
 * --loglevel &lt;level&gt;|all
   Select the loglevel.
 * --mkc-dir _mkc-dir_
@@ -25,6 +31,9 @@ line options.
   Set the verbosity level to 0.
 * --retest (-r)
   The cache will be loaded, but checks that failed will be re-run.
+* --runpath _runpath_
+  Override the .mkc file .runpath for executables.
+  Set this to 'absolute', or a particular path.
 * --task (-t)
   The specified tasks will be processed.  Multiple tasks may be
   separated by commas.  May be repeated.

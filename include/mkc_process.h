@@ -36,7 +36,7 @@ void process_free (process_t *process);
 void process_range_init (process_t *process, value_t *value, value_t *beg, value_t *end, value_t *incr);
 int32_t process_condition (process_t *process, value_t *value);
 int32_t process_num_op (process_t *process, astnode_token_t type, value_t *vala, value_t *valb);
-int32_t process_str_op (process_t *process, astnode_token_t type, value_t *stra, value_t *strb);
+int32_t process_str_cmp (process_t *process, astnode_token_t type, value_t *stra, value_t *strb);
 int32_t process_unary_op (process_t *process, astnode_token_t type, value_t *vala);
 int32_t process_other_op (process_t *process, astnode_token_t type, value_t *vala);
 int32_t process_binary_op (process_t *process, astnode_token_t type, value_t *vala, value_t *valb);
