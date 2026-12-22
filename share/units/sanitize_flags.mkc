@@ -31,4 +31,6 @@
     }
   }
 
+  # The sanitize_flags function is not run automatically.
+  # It must be passed a profile name.
 }

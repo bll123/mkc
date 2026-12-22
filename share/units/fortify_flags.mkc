@@ -10,6 +10,8 @@
 #   set from MKC_FORTIFY, otherwise the fortification level is set
 #   from the fortify-level passed to the function.
 #
+#   Notably, the 'sanitize_flags' unit will set MKC_FORTIFY to 0.
+#
 
 {
   .function fortify_flags (fortify_level) {
@@ -20,13 +22,14 @@
         .set fortify_level ${MKC_FORTIFY};
       }
       .if (${fortify_level} > 0) {
+        .check_compile_flag '-fstack-protector-strong';
         .check_compile_flag '-fstack-protector-all';
-      } .else {
-        .add_compile_flag '-U_FORTIFY_SOURCE';
       }
+      .add_compile_flag '-U_FORTIFY_SOURCE';
       .add_compile_flag "-D_FORTIFY_SOURCE=${fortify_level}";
     }
   }
 
-  fortify_flags 3;
+  # default to level 2
+  fortify_flags 2;
 }

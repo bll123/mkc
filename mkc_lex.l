@@ -108,6 +108,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 "&&"            { return T_OP_AND; }
 "||"            { return T_OP_OR; }
 "!"             { return T_OP_NOT; }
+".not"          { return T_OP_NOT; }
 "/"             { return T_OP_DIVIDE; }
 "-"             { return T_OP_MINUS; }
 "%"             { return T_OP_MODULO; }
@@ -121,6 +122,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 "is_folder"     { return T_OP_IS_DIRECTORY; }
 "is_list"       { return T_OP_IS_LIST; }
 "is_newer"      { return T_OP_IS_NEWER; }
+"is_task_set"   { return T_OP_IS_TASK_SET; }
 "{"             { return T_LEFT_BRACE; }
 "}"             { return T_RIGHT_BRACE; }
 "["             { return T_LEFT_BRACKET; }
@@ -165,6 +167,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".copy"                       { return T_STMT_COPY; }
 ".copy_match"                 { return T_STMT_COPY_MATCH; }
+".create_install_file"        { return T_STMT_CREATE_INSTALL_FILE; }
 ".build_file"                 { return T_STMT_BUILD_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".include"                    { return T_STMT_INCLUDE; }

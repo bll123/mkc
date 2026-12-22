@@ -17,6 +17,80 @@
   .version ${VERSION};
 }
 
+# parse source files
+# define these so that packaging will work
+
+.build_file mkc_lex.c mkc_lex.h {
+  .source mkc_lex.l;
+  .command echo 'build-file-lex';
+  .command flex --header-file=mkc_lex.h -o mkc_lex.c mkc_lex.l;
+}
+
+.build_file mkc_grammar.c mkc_grammar.h {
+  .source mkc_grammar.y;
+  .command echo 'build-file-bison';
+  .command bison -o mkc_grammar.c --defines=mkc_grammar.h mkc_grammar.y;
+  .command sed -e 's,yynerrs = 0;,yynerrs YY_ATTRIBUTE_UNUSED = 0;,'
+      mkc_grammar.c > mkc_grammar.c.n;
+  .command mv mkc_grammar.c.n mkc_grammar.c;
+}
+
+# packaging
+#   Do this before the build process, but after the lexical and grammar
+#   files have been built.
+
+.task package {
+  .print '-- create source package';
+
+  .task build_parse_source;
+  .task update_version_file;
+  .task package_files;
+  .task package_exit;
+}
+
+.task build_parse_source {
+  .build 'mkc_grammar.c' 'mkc_grammar.h' 'mkc_lex.c' 'mkc_lex.h';
+}
+
+.task update_version_file {
+  .set .local verfile 'VERSION.txt';
+  .set .local verfiletmp "${verfile}.n";
+
+  # update the VERSION.txt file with the new build number and build date.
+  .set .local nbuild ${BUILD} + 1;
+  .command date '+%Y-%m-%d';
+  .set .local dt ${MKC_COMMAND_OUTPUT};
+  .command sed -e "s,BUILD=.*,BUILD=${nbuild},"
+      -e "s,BUILDDATE=.*,BUILDDATE=${dt},"
+      ${verfile} > ${verfiletmp};
+  .move ${verfiletmp} ${verfile};
+}
+
+.task package_files {
+  .set .local rtag '';
+  .if (${RELEASELEVEL} ne 'production') {
+    .set rtag "-${RELEASELEVEL}";
+  }
+  .set .local suffix "${VERSION}${rtag}";
+  .set .local pkgdest "mkc-${suffix}";
+  .set .local tarnm "mkc-src-${suffix}.tar.gz";
+
+  .rmdir ${pkgdest};
+  .mkdir ${pkgdest};
+  .copy 'Makefile' 'mkc.mkc' ${pkgdest};
+  .copy 'include' 'share' 'tests' 'utils' ${pkgdest};
+  .copy_match '.' '\.h$' '\.c$' '\.l$' '\.y$' ${pkgdest};
+  .copy_match '.' '\.mk$' '\.md$' '\.txt$' ${pkgdest};
+  .remove "${pkgdest}/mkc_config.h";
+
+  .command tar -c -z -f ${tarnm} ${pkgdest};
+  .rmdir ${pkgdest};
+}
+
+.task package_exit {
+  .exit 0 'package';
+}
+
 # configure
 
 .check_package 'libpcre2-8' {
@@ -176,18 +250,17 @@
 .check_compile_flag '-Wextra';
 .check_compile_flag '-Wdeprecated-declarations';
 .check_compile_flag '-Wformat';
-#.if (${MKC_COMP_ID_CLANG}) {
-  .check_compile_flag '-Wformat-security';
-  .check_compile_flag '-Werror=format-security';
-#}
-#.if (${MKC_COMP_ID_GCC}) {
-  .check_compile_flag '-Wmaybe-uninitialized';
-  .check_compile_flag '-Wdiscarded-qualifiers';
-#}
+.check_compile_flag '-Wformat-security';
+.check_compile_flag '-Werror=format-security';
+.check_compile_flag '-Wmaybe-uninitialized';
+.check_compile_flag '-Wdiscarded-qualifiers';
 
 .include sanitize_flags.mkc;
 # sanitize flags are only used when the 'sanitize' profile is active
 sanitize_flags 'sanitize';
+.if (${MKC_PROFILE_NAME} eq 'debug') {
+  .set MKC_FORTIFY 3;
+}
 .include fortify_flags.mkc;
 
 .add_compile_flag '-Iinclude';
@@ -196,11 +269,11 @@ sanitize_flags 'sanitize';
   .add_compile_flag ${pcre_COMPFLAGS};
 }
 
-# share/ setup
+# share/ directory setup
 
 # The share/include files are used during initial setup.
 # These are not end-user include files.
-# This task is only done during development.
+# This process is only done during development.
 # To that end, check and see if the share/ directory exists.
 
 .if (is_directory ('share')) {
@@ -214,19 +287,6 @@ sanitize_flags 'sanitize';
 }
 
 # build
-
-.build_file mkc_lex.c mkc_lex.h {
-  .source mkc_lex.l;
-  .command flex --header-file=mkc_lex.h -o mkc_lex.c mkc_lex.l;
-}
-
-.build_file mkc_grammar.c mkc_grammar.h {
-  .source mkc_grammar.y;
-  .command bison -o mkc_grammar.c --defines=mkc_grammar.h mkc_grammar.y;
-  .command sed -e 's,yynerrs = 0;,yynerrs YY_ATTRIBUTE_UNUSED = 0;,'
-      mkc_grammar.c > mkc_grammar.c.n;
-  .command mv mkc_grammar.c.n mkc_grammar.c;
-}
 
 .windows_version 'mkc-version';
 .windows_manifest 'mkc-manifest';
@@ -251,14 +311,11 @@ sanitize_flags 'sanitize';
 
 .auto_build;
 
-# packaging
+# testing
 
-.task package {
-  .print '-- create source package';
-
+.task test {
   .task include_checks;
-  .task update_version_file;
-  .task package_files;
+  .task run_tests;
 }
 
 .task include_checks {
@@ -273,50 +330,32 @@ sanitize_flags 'sanitize';
   }
 }
 
-.task update_version_file {
-  .set .local verfile 'VERSION.txt';
-  .set .local verfiletmp "${verfile}.n";
-
-  # update the VERSION.txt file with the new build number and build date.
-  .set .local nbuild ${BUILD} + 1;
-  .command date '+%Y-%m-%d';
-  .set .local dt ${MKC_COMMAND_OUTPUT};
-  .command sed -e "s,BUILD=.*,BUILD=${nbuild},"
-      -e "s,BUILDDATE=.*,BUILDDATE=${dt},"
-      ${verfile} > ${verfiletmp};
-  .move ${verfiletmp} ${verfile};
-}
-
-.task package_files {
-  .set .local rtag '';
-  .if (${RELEASELEVEL} ne 'production') {
-    .set rtag "-${RELEASELEVEL}";
-  }
-  .set .local suffix "${VERSION}${rtag}";
-  .set .local pkgdest "mkc-${suffix}";
-  .set .local tarnm "mkc-src-${suffix}.tar.gz";
-
-  .rmdir ${pkgdest};
-  .mkdir ${pkgdest};
-  .copy 'Makefile' 'mkc.mkc' ${pkgdest};
-  .copy 'include' 'share' 'tests' 'utils' ${pkgdest};
-  .copy_match '.' '\.h$' '\.c$' '\.l$' '\.y$' ${pkgdest};
-  .copy_match '.' '\.mk$' '\.md$' '\.txt$' ${pkgdest};
-  .remove "${pkgdest}/mkc_config.h";
-
-  .command tar -c -z -f ${tarnm} ${pkgdest};
-  .rmdir ${pkgdest};
+.task run_tests {
+  .command 'tests/runtests.sh';
 }
 
 # installation
 
 .task install {
   .task stage;
-# TBD create install script
+  .task create_install_script;
 }
 
 .task stage {
   # finish setting up the staging directory
+  # clean out any possible old files in share/ first
   .rmdir ${MKC_PATH_STAGE_SHARE};
+  .mkdir ${MKC_PATH_STAGE_SHARE};
   .copy 'share' ${MKC_PATH_STAGE_SHARE};
+
+  # manual page
+  .rmdir ${MKC_PATH_STAGE_MANUAL};
+  .mkdir ${MKC_PATH_STAGE_MANUAL};
+  .copy man/mkc.1 ${MKC_PATH_STAGE_MANUAL};
+}
+
+.task create_install_script {
+  .create_install_file {
+    .method shell;
+  }
 }

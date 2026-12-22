@@ -1,4 +1,9 @@
 # Copyright 2026 Brad Lanam Pleasant Hill CA
+#
+# Not a great test, as it requires libz-dev to be installed.
+# Is there some other library that has the dev files installed?
+# pcre2 probably exists as it is required for mkc
+#
 
 .project mkctest;
 

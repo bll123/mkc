@@ -51,11 +51,12 @@ int process_stmt_chk_inc_deps (process_t *process);
 int process_stmt_chk_inc_guards (process_t *process);
 void process_stmt_autobuild (process_t *process);
 void process_stmt_build (process_t *process, value_t *vallist);
+void process_stmt_build_file (process_t *process, value_t *value);
 void process_stmt_command (process_t *process, value_t *val);
 void process_stmt_configure (process_t *process);
 void process_stmt_copy (process_t *process, value_t *vala, value_t *valb);
 void process_stmt_copy_match (process_t *process, value_t *valdir, value_t *valmatch, value_t *valtgt);
-void process_stmt_build_file (process_t *process, value_t *value);
+void process_stmt_create_install_file (process_t *process);
 int process_stmt_debug (process_t *process, value_t *value, value_t *subvalue);
 void process_stmt_executable (process_t *process, value_t *valnm);
 void process_stmt_function_call (process_t *process, value_t *valparams, value_t *valfuncargs);
@@ -102,6 +103,7 @@ char * process_get_cache_name (process_t *process, value_t *name);
 void process_free_cache_name (process_t *process, char *cachefn);
 void process_set_project_name (process_t *process, const char *nm);
 bool process_check_task_list (process_t *process, value_t *valtask);
+void process_stmt_task (process_t *process, value_t *valtask);
 void process_add_task (process_t *process, value_t *valtask);
 
 #if defined (__cplusplus) || defined (c_plusplus)

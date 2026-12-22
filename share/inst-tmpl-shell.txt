@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+#
+# This script is used when the user specifies
+#   .method shell
+# in their .create_install_script statement block.
+#
+
+case $# in
+  1)  ;;
+  2)  ;;
+  *)
+    echo "Usage: $0 <project-name> <mkc-files-directory>"
+    exit 1
+    ;;
+esac
+
+project=$1
+
+if [ $# -eq 2 ]; then
+  mkcfiledir=$2
+  if [ ! -d ${mkcfiledir} ]; then
+    echo "No such directory: ${mkcfiledir}"
+    exit 2
+  fi
+else
+  mkcfiledir=mkc_files
+fi
+
+projdir="${mkcfiledir}/${project}"
+stagedir="${projdir}/stage"
+
+if [ ! -d ${stagedir} ]; then
+  echo "Staging directory not found: ${stagedir}"
+  exit 3
+fi
+
+rcp=`which cp`
+rc=$?
+if [ \( $rc != 0 \) -o \( ! -x "${rcp}" \) ]; then
+  rcp=/usr/bin/cp
+fi
+
+echo "Installing ${project} from ${stagedir}"
+${rcp} -r ${stagedir}/* /
+exit $?

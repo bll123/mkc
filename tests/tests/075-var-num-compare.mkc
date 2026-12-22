@@ -1,0 +1,112 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+# numeric comparisons using variablse
+# transient bug 2026-12-20 from leftover test code.
+
+.set a 0;
+.set b 1;
+
+# ==
+.if (0 == ${a}) {
+  .print '  ok ==';
+} .else {
+  .print '  fail-a ==';
+}
+
+.if (0 == ${b}) {
+  .print '  fail-b ==';
+} .else {
+  .print '  ok ==';
+}
+
+# !=
+.if (0 != ${a}) {
+  .print '  fail-a !=';
+} .else {
+  .print '  ok !=';
+}
+
+.if (0 != ${b}) {
+  .print '  ok !=';
+} .else {
+  .print '  fail-b !=';
+}
+
+# <
+.if (0 < ${a}) {
+  .print '  fail-a <';
+} .else {
+  .print '  ok <';
+}
+
+.if (0 < ${b}) {
+  .print '  ok <';
+} .else {
+  .print '  fail-b <';
+}
+
+.if (1 < ${a}) {
+  .print '  fail-c <';
+} .else {
+  .print '  ok <';
+}
+
+# <=
+.if (0 <= ${a}) {
+  .print '  ok <=';
+} .else {
+  .print '  fail-a <=';
+}
+
+.if (0 <= ${b}) {
+  .print '  ok <=';
+} .else {
+  .print '  fail-b <=';
+}
+
+.if (1 <= ${a}) {
+  .print '  fail-c <=';
+} .else {
+  .print '  ok <=';
+}
+
+# >
+.if (0 > ${a}) {
+  .print '  fail-a >';
+} .else {
+  .print '  ok >';
+}
+
+.if (0 > ${b}) {
+  .print '  fail-b >';
+} .else {
+  .print '  ok >';
+}
+
+.if (1 > ${a}) {
+  .print '  ok >';
+} .else {
+  .print '  fail-c >';
+}
+
+# >=
+.if (0 >= ${a}) {
+  .print '  ok >=';
+} .else {
+  .print '  fail-a >=';
+}
+
+.if (0 >= ${b}) {
+  .print '  fail-b >=';
+} .else {
+  .print '  ok >=';
+}
+
+.if (1 >= ${a}) {
+  .print '  ok >=';
+} .else {
+  .print '  fail-c >=';
+}
+

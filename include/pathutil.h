@@ -33,8 +33,8 @@ typedef enum {
   MKC_PATHBLD_PROJECT_OBJECTS,   /* mkc_files/<proj>/obj/ */
   MKC_PATHBLD_PROJECT_STAGE,     /* mkc_files/<proj>/stage/ (no prefix) */
   MKC_PATHBLD_PROJECT_TMP,       /* mkc_files/<proj>/tmp/ */
-  MKC_PATHBLD_SHARE_MKC,         /* .../share/mkc */
   MKC_PATHBLD_SHARE,             /* .../share */
+  MKC_PATHBLD_SHARE_MKC,         /* .../share/mkc */
   MKC_PATHBLD_SHR_MKC_INCLUDE,   /* .../share/mkc/include */
   MKC_PATHBLD_SHR_MKC_TEMPLATES, /* .../share/mkc/templates */
   MKC_PATHBLD_SHR_MKC_UNITS,     /* .../share/mkc/units */

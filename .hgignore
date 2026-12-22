@@ -7,6 +7,7 @@
 ^btest\.log$
 ^dev
 ^mkc$
+^mkc-inst\.sh$
 ^mkc-tmp/
 ^mkc_1$
 ^mkc_2$

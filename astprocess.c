@@ -263,6 +263,20 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_BUILD_FILE: {
+      value_t   * value;
+
+      if (astnode->stmt_val_stmtblock.stmtblock != NULL) {
+        context_push (astmain->context, MKC_CONTEXT_BUILD_FILE, astmain->mkcerr);
+        ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
+            ifcond, stmtcontrol, funcret, depth + 1);
+        context_pop (astmain->context);
+      }
+      value = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+      process_stmt_build_file (astmain->process, value);
+      break;
+    }
+
     case MKC_T_STMT_CHK_INC_COMPILE:
     case MKC_T_STMT_CHK_INC_DEPS:
     case MKC_T_STMT_CHK_INC_GUARDS: {
@@ -328,17 +342,13 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
-    case MKC_T_STMT_BUILD_FILE: {
-      value_t   * value;
+    case MKC_T_STMT_CREATE_INSTALL_FILE: {
+      context_push (astmain->context, MKC_CONTEXT_CREATE_INST_FILE, astmain->mkcerr);
+      ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
+          ifcond, stmtcontrol, funcret, depth + 1);
+      context_pop (astmain->context);
 
-      if (astnode->stmt_val_stmtblock.stmtblock != NULL) {
-        context_push (astmain->context, MKC_CONTEXT_BUILD_FILE, astmain->mkcerr);
-        ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
-            ifcond, stmtcontrol, funcret, depth + 1);
-        context_pop (astmain->context);
-      }
-      value = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_build_file (astmain->process, value);
+      process_stmt_create_install_file (astmain->process);
       break;
     }
 
@@ -622,10 +632,13 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
         break;
       }
 
+      process_stmt_task (astmain->process, valtask);
+
       context_push (astmain->context, MKC_CONTEXT_TASK, astmain->mkcerr);
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);
+
       break;
     }
 
@@ -1150,12 +1163,9 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      if (vala.vtype == MKC_VT_INTEGER &&
-          valb.vtype == MKC_VT_INTEGER) {
-        astproc->value.ival = process_num_op (astmain->process,
-            astnode->asttype, &vala, &valb);
-        astproc->value.vtype = MKC_VT_INTEGER;
-      }
+      astproc->value.ival = process_num_op (astmain->process,
+          astnode->asttype, &vala, &valb);
+      astproc->value.vtype = MKC_VT_INTEGER;
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -1202,7 +1212,8 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     case MKC_T_OP_IS_DEFINED:
     case MKC_T_OP_IS_DICTIONARY:
     case MKC_T_OP_IS_DIRECTORY:
-    case MKC_T_OP_IS_LIST: {
+    case MKC_T_OP_IS_LIST:
+    case MKC_T_OP_IS_TASK_SET: {
       ast_process (astmain, astproc, astnode->unary_op.vala,
           ifcond, stmtcontrol, funcret, depth);
       astproc->value.ival = process_other_op (astmain->process, astnode->asttype, &astproc->value);

@@ -18,6 +18,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <time.h>
+#include <sys/stat.h>
 
 #include "alternate.h"
 #include "asttoken.h"
@@ -176,9 +177,10 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_LICENSE] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_MATCH] = MKC_CONTEXT_CHK_INC,
-  [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET_LIB,
+  [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET_LIB |
+        MKC_CONTEXT_CREATE_INST_FILE,
   [MKC_ATTR_NAMESPACE] = MKC_CONTEXT_SET,
-  [MKC_ATTR_OUTPUT] = MKC_CONTEXT_CONFIGURE,
+  [MKC_ATTR_OUTPUT] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_CREATE_INST_FILE,
   [MKC_ATTR_VCONTEXT] = MKC_CONTEXT_SET,
   [MKC_ATTR_VOUTPUT] = MKC_CONTEXT_SET,
   [MKC_ATTR_VERSION] = MKC_CONTEXT_PROJECT,
@@ -259,6 +261,8 @@ static void process_object_name_from_source (process_t *process, const char *src
 static void process_append_flag (process_t *process, const char *vname, const char *tag, mkc_compiler_flag_t compflag, const char *arg);
 static void process_get_object_path (process_t *process, const char *objnm, char *objpath, size_t opsz);
 static void process_set_project_var (process_t *process, mkc_attr_type_t attr, const char *varname);
+static void process_create_inst_file_shell (process_t *process, const char *outfile);
+static void process_create_inst_file_mkc (process_t *process, const char *outfile);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -336,17 +340,17 @@ process_init (scopedvar_t *sv,
   process->attr.library_name_style = MKC_LIB_SFX_LEADING;
   process->attr.library_embedded_version = MKC_LIB_EMBED_VERS_SONAME;
 
-  process->mkc_ts = 0;
-  process->cleaned = false;
   process->cache_status = MKC_CACHE_OK;
+  process->cleaned = false;
   process->inloadcache = false;
   process->ismacos = false;
   process->iswindows = false;
   process->mkc_changed = false;
-  process->mkc_ts_checked = false;
-  process->reset_build = false;
-  process->reset_build_data = false;
   process->mkcerr = mkcerr;
+  process->mkc_ts = 0;
+  process->mkc_ts_checked = false;
+  process->reset_build_data = false;
+  process->reset_build = false;
 
   process->systype = MKC_ISYS_UNKNOWN;
   process->sysid = MKC_ISYS_ID_NOTSET;
@@ -761,6 +765,10 @@ process_other_op (process_t *process, astnode_token_t asttype,
       result = sv_var_is_list (process->sv, tbuff);
       break;
     }
+    case MKC_T_OP_IS_TASK_SET: {
+      result = process_check_task_list (process, vala);
+      break;
+    }
     default: {
       result = 0;
       mkc_error_set (process->mkcerr, MKC_ERR_INVALID_OP, 0, NULL);
@@ -997,6 +1005,74 @@ process_stmt_foreach_finish (process_t *process MKC_UNUSED,
 }
 
 /* statements */
+
+void
+process_stmt_build_file (process_t *process, value_t *value)
+{
+  list_t    * flist;
+  listidx_t fiteridx;
+  listidx_t fidx;
+  listidx_t siteridx;
+  listidx_t sidx;
+  char      * filepath;
+  char      * srcpath;
+  bool      changed;
+
+  process_check_mkc_timestamp (process);
+  process_clean_check (process);
+
+  value = sv_value_get_list_value (process->sv, value);
+  flist = value->list;
+
+  srcpath = tmppath_get (process->tmppath);
+  *srcpath = '\0';
+  filepath = tmppath_get (process->tmppath);
+  *filepath = '\0';
+
+  changed = process->mkc_changed;
+
+  list_iter_start (flist, &fiteridx);
+  while ((fidx = list_iter_next (flist, &fiteridx)) != MKC_ITER_FINISH) {
+    value_t   * file;
+
+    file = list_get_by_idx (flist, fidx);
+    sv_value_get_str (process->sv, file, filepath, MKC_PATH_MAX);
+    target_create_target (process->target, filepath, TGT_T_USER_FILE, NULL);
+
+    if (! changed &&
+        sv_is_defined (process->sv, SV_T_BUILD_DATA,
+            filepath, MKC_C_BVAR_DEPENDENCY)) {
+      continue;
+    }
+
+    list_iter_start (process->attr.sourcelist, &siteridx);
+    while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
+      value_t     *valsrc;
+
+      if (mkc_error_chk_err (process->mkcerr)) {
+        break;
+      }
+
+      valsrc = list_get_by_idx (process->attr.sourcelist, sidx);
+      sv_value_get_str (process->sv, valsrc, srcpath, MKC_PATH_MAX);
+
+      target_create_target (process->target, srcpath, TGT_T_SOURCE, NULL);
+      target_create_dependency (process->target, filepath, srcpath);
+    }
+
+    if (list_size (process->attr.commandlist) > 0) {
+      sv_set_list (process->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_COMMANDS,
+          process->attr.commandlist, MKC_VCTXT_BUILD);
+    }
+  }
+
+  target_build (process->target, flist);
+
+  process_attr_clear (process);
+  tmppath_release (process->tmppath, srcpath);
+  tmppath_release (process->tmppath, filepath);
+  return;
+}
 
 int
 process_stmt_chk_inc_compile (process_t *process)
@@ -1737,71 +1813,44 @@ process_stmt_copy_match (process_t *process,
 }
 
 void
-process_stmt_build_file (process_t *process, value_t *value)
+process_stmt_create_install_file (process_t *process)
 {
-  list_t    * flist;
-  listidx_t fiteridx;
-  listidx_t fidx;
-  listidx_t siteridx;
-  listidx_t sidx;
-  char      * filepath;
-  char      * srcpath;
-  bool      changed;
+  char    *outfile = NULL;
+  bool    useshell = false;
+  bool    usemkc = false;
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
-
-  value = sv_value_get_list_value (process->sv, value);
-  flist = value->list;
-
-  srcpath = tmppath_get (process->tmppath);
-  *srcpath = '\0';
-  filepath = tmppath_get (process->tmppath);
-  *filepath = '\0';
-
-  changed = process->mkc_changed;
-
-  list_iter_start (flist, &fiteridx);
-  while ((fidx = list_iter_next (flist, &fiteridx)) != MKC_ITER_FINISH) {
-    value_t   * file;
-
-    file = list_get_by_idx (flist, fidx);
-    sv_value_get_str (process->sv, file, filepath, MKC_PATH_MAX);
-    target_create_target (process->target, filepath, TGT_T_USER_FILE, NULL);
-
-    if (! changed &&
-        sv_is_defined (process->sv, SV_T_BUILD_DATA,
-            filepath, MKC_C_BVAR_DEPENDENCY)) {
-      continue;
-    }
-
-    list_iter_start (process->attr.sourcelist, &siteridx);
-    while ((sidx = list_iter_next (process->attr.sourcelist, &siteridx)) != MKC_ITER_FINISH) {
-      value_t     *valsrc;
-
-      if (mkc_error_chk_err (process->mkcerr)) {
-        break;
-      }
-
-      valsrc = list_get_by_idx (process->attr.sourcelist, sidx);
-      sv_value_get_str (process->sv, valsrc, srcpath, MKC_PATH_MAX);
-
-      target_create_target (process->target, srcpath, TGT_T_SOURCE, NULL);
-      target_create_dependency (process->target, filepath, srcpath);
-    }
-
-    if (list_size (process->attr.commandlist) > 0) {
-      sv_set_list (process->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_COMMANDS,
-          process->attr.commandlist, MKC_VCTXT_BUILD);
-    }
+  if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
+    mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "method");
+    process_attr_clear (process);
+    return;
   }
 
-  target_build (process->target, flist);
+  if (strcmp (process->attr.str [MKC_ATTR_METHOD], "shell") == 0) {
+    useshell = true;
+  } else if (strcmp (process->attr.str [MKC_ATTR_METHOD], "mkc") == 0) {
+    usemkc = true;
+  } else {
+    mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
+    process_attr_clear (process);
+    return;
+  }
 
-  process_attr_clear (process);
-  tmppath_release (process->tmppath, srcpath);
-  tmppath_release (process->tmppath, filepath);
-  return;
+  outfile = tmppath_get (process->tmppath);
+
+  if (process->attr.str [MKC_ATTR_OUTPUT] == NULL) {
+    snprintf (outfile, MKC_PATH_MAX, "%s-inst.sh", process->projectname);
+  }
+fprintf (stderr, "p: cif: method: %s\n", process->attr.str [MKC_ATTR_METHOD]);
+fprintf (stderr, "p: cif: outfile: %s\n", outfile);
+
+  if (useshell) {
+    process_create_inst_file_shell (process, outfile);
+  }
+  if (usemkc) {
+    process_create_inst_file_mkc (process, outfile);
+  }
+
+  tmppath_release (process->tmppath, outfile);
 }
 
 int
@@ -2050,6 +2099,7 @@ process_stmt_library (process_t *process, value_t *valnm)
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
+    process_attr_clear (process);
     return;
   }
 
@@ -2671,14 +2721,15 @@ process_stmt_remove (process_t *process, value_t *val)
     haserr = true;
   }
 
-  if (! haserr && ! fileop_exists (path)) {
-    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, path);
-    haserr = true;
-  }
-
   if (! haserr && path_is_absolute (path)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, path);
     haserr = true;
+  }
+
+  if (! haserr && ! fileop_exists (path)) {
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, path);
+    return;
   }
 
   if (! haserr && (strcmp (path, ".") == 0 ||
@@ -4159,7 +4210,6 @@ process_check_task_list (process_t *process, value_t *valtask)
     task = tasks [count];
     if (strcmp (task, target_task) == 0) {
       tmppath_release (process->tmppath, target_task);
-      mkc_message (MKC_V_BASIC, "-- task: %s\n", target_task);
       return true;
     }
     count += 1;
@@ -4167,6 +4217,17 @@ process_check_task_list (process_t *process, value_t *valtask)
 
   tmppath_release (process->tmppath, target_task);
   return false;
+}
+
+void
+process_stmt_task (process_t *process, value_t *valtask)
+{
+  char          * target_task;
+
+  target_task = tmppath_get (process->tmppath);
+  sv_value_get_str (process->sv, valtask, target_task, MKC_PATH_MAX);
+  mkc_message (MKC_V_BASIC, "-- task: %s\n", target_task);
+  tmppath_release (process->tmppath, target_task);
 }
 
 void
@@ -5142,6 +5203,13 @@ process_save_cache_profile (process_t *process, FILE *fh,
       continue;
     }
 
+    if (value->vtype == MKC_VT_INVALID) {
+      /* do not save invalid values to the cache */
+      mkc_log (process->log, MKC_LOG_GENERAL,
+          "save-cache: invalid value: %s\n", nm);
+      continue;
+    }
+
     value_to_str (value, tbuff, tbuffsz, 0, flag);
 
     if (value_is_string_type (value)) {
@@ -5646,6 +5714,33 @@ process_set_project_var (process_t *process, mkc_attr_type_t attr,
   }
 }
 
+static void
+process_create_inst_file_shell (process_t *process MKC_UNUSED,
+    const char *outfile)
+{
+  char    *tbuff = NULL;
+
+  tbuff = tmppath_get (process->tmppath);
+
+  path_build (MKC_PATHBLD_SHARE_MKC, tbuff, MKC_PATH_MAX,
+      "inst-tmpl-shell.txt", process->mkcerr);
+  fileop_file_copy (tbuff, outfile, process->mkcerr);
+  if (mkc_error_chk_err (process->mkcerr)) {
+    return;
+  }
+  chmod (outfile, S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IWGRP | S_IXGRP);
+  mkc_message (MKC_V_BASIC, "-- created install script %s\n", outfile);
+
+  tmppath_release (process->tmppath, tbuff);
+}
+
+static void
+process_create_inst_file_mkc (process_t *process MKC_UNUSED,
+    const char *outfile MKC_UNUSED)
+{
+  return;
+}
+
 /* debug processing */
 
 static void
@@ -5823,4 +5918,3 @@ process_dbg_print_info (process_t *process MKC_UNUSED)
   fprintf (stdout, "  int %zd\n", sizeof (int));
   fprintf (stdout, "  time_t %zd\n", sizeof (time_t));
 }
-
