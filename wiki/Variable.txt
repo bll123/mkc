@@ -37,7 +37,7 @@ Single-character escapes are recognized (bfnrtv"). A backslash before
 any other character will return that character. Octal, hex and unicode
 escapes are not recognized.
 
-    .set junk "my stuff";
+    .set junk "my stuff\r\n";
 
 Double quoted strings may contain embedded variables.
 
@@ -48,7 +48,7 @@ Double quoted strings may contain embedded variables.
     .set b1 c;
     .set m "b${a}: ${b${a}}";
 
-If you need the __${__ sequence in your string, set a singled quoted
+If you need the `${` sequence in your string, set a singled quoted
 string to that value, then use it in a double quoted string.
 
     .set a '${myvar}';

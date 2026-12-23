@@ -23,6 +23,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_ATTR_LIBRARY_VERSION] = "attr_library_version",
   [MKC_T_ATTR_LICENSE] = "attr_license",
   [MKC_T_ATTR_LINK_FLAGS] = "attr_link_flags",
+  [MKC_T_ATTR_LINK_METHOD] = "attr_link_method",
   [MKC_T_ATTR_MATCH] = "attr_match",
   [MKC_T_ATTR_METHOD] = "attr_method",
   [MKC_T_ATTR_NAME] = "attr_name",

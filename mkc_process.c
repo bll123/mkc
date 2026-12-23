@@ -176,6 +176,7 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_LIB_RUNPATH] = MKC_CONTEXT_TARGET_EXEC | MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_LIB_VERSION] = MKC_CONTEXT_PROJECT | MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_LICENSE] = MKC_CONTEXT_PROJECT,
+  [MKC_ATTR_LINK_METHOD] = MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_MATCH] = MKC_CONTEXT_CHK_INC,
   [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET_LIB |
         MKC_CONTEXT_CREATE_INST_FILE,
@@ -3150,6 +3151,7 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_INPUT:        { attrtype = MKC_ATTR_INPUT; break; }
     case MKC_T_ATTR_LIBRARY_VERSION: { attrtype = MKC_ATTR_LIB_VERSION; break; }
     case MKC_T_ATTR_LICENSE:      { attrtype = MKC_ATTR_LICENSE; break; }
+    case MKC_T_ATTR_LINK_METHOD:  { attrtype = MKC_ATTR_LINK_METHOD; break; }
     case MKC_T_ATTR_MATCH:        { attrtype = MKC_ATTR_MATCH; break; }
     case MKC_T_ATTR_METHOD:       { attrtype = MKC_ATTR_METHOD; break; }
     case MKC_T_ATTR_NAMESPACE:    { attrtype = MKC_ATTR_NAMESPACE; break; }
@@ -3166,6 +3168,7 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_LICENSE:
+    case MKC_T_ATTR_LINK_METHOD:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:
     case MKC_T_ATTR_NAMESPACE:
@@ -3219,6 +3222,7 @@ process_attribute (process_t *process, value_t *valname,
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_LICENSE:
+    case MKC_T_ATTR_LINK_METHOD:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:
     case MKC_T_ATTR_NAMESPACE:
@@ -3263,6 +3267,15 @@ process_attribute (process_t *process, value_t *valname,
     *p = strdup (nm);
     if (*p == NULL) {
       mkc_error_set (process->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+    }
+  }
+
+  if (asttype == MKC_T_ATTR_LINK_METHOD) {
+    /* As link-method is currently only used for .library, */
+    /* the override can be applied here. */
+    if (process->mkcoptions->lib_link_method != NULL) {
+      datafree (*p);
+      *p = strdup (nm);
     }
   }
 }

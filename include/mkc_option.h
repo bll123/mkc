@@ -18,6 +18,7 @@ extern "C" {
 typedef struct mkc_option_t {
   char          mkc_filename [MKC_PATH_MAX];
   char          * currprofile;
+  char          * lib_link_method;
   char          * lib_method;
   char          * lib_runpath;
   const char    * prefix;

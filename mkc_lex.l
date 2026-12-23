@@ -219,6 +219,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".library_version"          { return T_ATTR_LIBRARY_VERSION; }
 ".license"                  { return T_ATTR_LICENSE; }
 ".link_flags"               { return T_ATTR_LINK_FLAGS; }
+".link_method"              { return T_ATTR_LINK_METHOD; }
 ".match"                    { return T_ATTR_MATCH; }
 ".method"                   { return T_ATTR_METHOD; }
 ".name"                     { return T_ATTR_NAME; }

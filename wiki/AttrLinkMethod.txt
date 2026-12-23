@@ -1,0 +1,16 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### .link_method (attribute)
+
+The __.link\_method__ attribute is used to specify the method of linking
+versioned libraries in the [.library](StmtLibrary) statement.
+
+    .link_method <link-method>;
+
+_link-method_ may be one of _hard_ or _symbolic_.
+
+Repeatable: __no__
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

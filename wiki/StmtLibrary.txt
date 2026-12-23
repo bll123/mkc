@@ -23,6 +23,7 @@ statement.
     .library libworld {
       .method shared;
       .source 'world.c';
+      .link_method hard;
     }
 
 ##### Attributes
@@ -30,6 +31,7 @@ statement.
 * [.source](AttrSource)
 * [.compiler_flags](AttrCompileFlag)
 * [.link_flags](AttrLinkFlag)
+* [.link_method](AttrLinkMethod)
 * [.libraries](AttrLibraries)
 * [.objects](SyntaxAttrObjects)
 * [.runpath](SyntaxAttrRunpath)

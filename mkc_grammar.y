@@ -210,6 +210,7 @@
 %token T_ATTR_LIBRARY_VERSION ".library_version"
 %token T_ATTR_LICENSE         ".license"
 %token T_ATTR_LINK_FLAGS      ".link_flags"
+%token T_ATTR_LINK_METHOD     ".link_method"
 %token T_ATTR_MATCH           ".match"
 %token T_ATTR_METHOD          ".method"
 %token T_ATTR_NAME            ".name"
@@ -287,7 +288,7 @@
 %type <astnode> attr_description attr_do_not_stage attr_failure attr_header
 %type <astnode> attr_input attr_libraries
 %type <astnode> attr_librunpath attr_libstyle attr_libversion
-%type <astnode> attr_license attr_linkflags
+%type <astnode> attr_license attr_linkflags attr_link_method
 %type <astnode> attr_match attr_method attr_name attr_negate attr_objects
 %type <astnode> attr_output attr_path attr_replace attr_source
 %type <astnode> attr_success attr_vcontext attr_version attr_voutput
@@ -642,6 +643,10 @@ attribute[v]:
       $v = $a;
     }
   | attr_linkflags[a]
+    {
+      $v = $a;
+    }
+  | attr_link_method[a]
     {
       $v = $a;
     }
@@ -1475,6 +1480,15 @@ attr_linkflags[v]:
     T_ATTR_LINK_FLAGS valuelist[l] T_SEMICOLON
     {
       $v = ast_mk_attr_nodelist (ast, $l, MKC_T_ATTR_LINK_FLAGS,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+/* link method for libraries */
+attr_link_method[v]:
+    T_ATTR_LINK_METHOD varany[a] T_SEMICOLON
+    {
+      $v = ast_mk_attribute (ast, $a, MKC_T_ATTR_LINK_METHOD,
           yylloc.first_line, yylloc.first_column);
     }
   ;

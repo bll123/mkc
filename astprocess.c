@@ -885,6 +885,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     case MKC_T_ATTR_DESCRIPTION:
     case MKC_T_ATTR_LIBRARY_VERSION:
     case MKC_T_ATTR_LICENSE:
+    case MKC_T_ATTR_LINK_METHOD:
     case MKC_T_ATTR_INPUT:
     case MKC_T_ATTR_MATCH:
     case MKC_T_ATTR_METHOD:

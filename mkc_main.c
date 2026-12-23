@@ -73,6 +73,7 @@ main (int argc, char *argv [])
   int             fnidx;
 
   mkcoptions.currprofile = strdup (MKC_C_PROF_NAME_DEFAULT);
+  mkcoptions.lib_link_method = NULL;
   mkcoptions.lib_method = NULL;
   mkcoptions.lib_runpath = NULL;
   mkcoptions.runpath = NULL;
@@ -312,6 +313,7 @@ mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
   cleanargs (argcopy);
   mkc_log_free (log);
   datafree (mkcoptions->currprofile);
+  datafree (mkcoptions->lib_link_method);
   datafree (mkcoptions->lib_method);
   datafree (mkcoptions->lib_runpath);
   datafree (mkcoptions->runpath);
@@ -400,6 +402,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
     { "clean",                no_argument,        NULL, 4   },
     { "clean-cache",          no_argument,        NULL, 1   },
     { "exit",                 no_argument,        NULL, 7   },
+    { "lib-link-method",      required_argument,  NULL, 13  },
     { "lib-method",           required_argument,  NULL, 12  },
     { "lib-runpath",          required_argument,  NULL, 10  },
     { "loglevel",             required_argument,  NULL, 3   },
@@ -526,6 +529,13 @@ main_process_arguments (mkc_option_t *mkcoptions,
         if (optarg != NULL) {
           datafree (mkcoptions->lib_method);
           mkcoptions->lib_method = strdup (optarg);
+        }
+        break;
+      }
+      case 13: {
+        if (optarg != NULL) {
+          datafree (mkcoptions->lib_link_method);
+          mkcoptions->lib_link_method = strdup (optarg);
         }
         break;
       }

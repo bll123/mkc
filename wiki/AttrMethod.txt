@@ -3,13 +3,17 @@
 
 ### .method (attribute)
 
-The __.method__ attribute is used to specify the processing method. It is
-used in the [.configuration_file](StmtConfigure) statement.
+The __.method__ attribute is used to specify the processing method. It
+is used in the [.configuration_file](StmtConfigure) and
+[.library](StmtLibrary) statements.
 
-    method <method>;
+    .method <method>;
 
 For a [.configuration_file](StmtConfigure) statement, _method_
 may be one of _auto_ or _manual_.
+
+For a [.library](StmtLibrary) statement, _method_
+may be one of _static_ or _shared_.
 
 Repeatable: __no__
 
