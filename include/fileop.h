@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Brad Lanam Pleasant Hill CA
  */
+
 #ifndef INC_FILEOP_H
 #define INC_FILEOP_H
 
@@ -16,6 +17,11 @@
 extern "C" {
 #endif
 
+enum {
+  FILEOP_HARDLINK,
+  FILEOP_SYMLINK,
+};
+
 MKC_NODISCARD FILE * fileop_open (const char *fname, const char *mode);
 bool fileop_exists (const char *fname);
 int64_t fileop_modtime (const char *fname);
@@ -28,13 +34,17 @@ int fileop_file_move (const char *fname, const char *nfn);
 int64_t fileop_tell (FILE *fh);
 int fileop_seek (FILE *fh, int64_t offset, int whence);
 int fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr);
-int fileop_link_copy (const char *path, const char *name, mkc_error_t *mkcerr);
+int fileop_link_copy (const char *path, const char *name, int type, mkc_error_t *mkcerr);
 void fileop_display_path (char *path, size_t sz);
 void fileop_normalize_path (char *path, size_t sz);
 
 #if _function_symlink || (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
-int fileop_link_create (const char *target, const char *linkpath);
+int fileop_symlink_create (const char *target, const char *linkpath);
 #endif /* _function_symlink*/
+
+#if _function_link || (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
+int fileop_hardlink_create (const char *target, const char *linkpath);
+#endif  /* _function_link */
 
 bool fileop_is_directory (const char *fname);
 

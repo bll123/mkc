@@ -1466,7 +1466,7 @@ target_create_links (target_t *target, const char *builditem)
     /* fedora does not use a plain .so symlink, this can be null */
     sv_value_get_str (target->sv, tvalue, tpath, MKC_PATH_MAX);
 
-    fileop_link_copy (tpath, tname, target->mkcerr);
+    fileop_link_copy (tpath, tname, FILEOP_SYMLINK, target->mkcerr);
   }
 
   tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
@@ -1474,7 +1474,7 @@ target_create_links (target_t *target, const char *builditem)
   if (tvalue != NULL) {
     sv_value_get_str (target->sv, tvalue, tpath, MKC_PATH_MAX);
 
-    fileop_link_copy (tpath, tname, target->mkcerr);
+    fileop_link_copy (tpath, tname, FILEOP_SYMLINK, target->mkcerr);
   }
 
   tmppath_release (target->tmppath, tname);

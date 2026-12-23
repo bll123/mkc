@@ -153,6 +153,7 @@
 %token T_STMT_BUILD_FILE      ".build_file"
 %token T_STMT_DEBUG           ".mkcdebug"
 %token T_STMT_EXECUTABLE      ".executable"
+%token T_STMT_HARDLINK        ".hardlink"
 %token T_STMT_INCLUDE         ".include"
 %token T_STMT_LIBRARY         ".library"
 %token T_STMT_LOADCACHE       ".load_cache"
@@ -267,12 +268,13 @@
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_copy_match
 %type <astnode> stmt_create_install_file stmt_build_file stmt_executable
+%type <astnode> stmt_hardlink
 %type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_move stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
 %type <astnode> stmt_set stmt_symlink stmt_task stmt_win_icon
 %type <astnode> stmt_win_manifest stmt_win_version
 // other statements
-%type <astnode> directive stmt_loadcache
+%type <astnode> directive stmt_include stmt_loadcache
 // checks
 %type <astnode> checkcommand chk_argcount chk_compflag chk_const
 %type <astnode> chk_define chk_function chk_header chk_library chk_linkflag
@@ -428,6 +430,10 @@ stmt[v]:
       $v = $a;
     }
   | stmt_function_call[a]
+    {
+      $v = $a;
+    }
+  | stmt_hardlink[a]
     {
       $v = $a;
     }
@@ -1024,6 +1030,14 @@ stmt_function_call[v]:
   | varname[a] valuelist[l] T_SEMICOLON
     {
       $v = ast_mk_stmt_val2 (ast, $a, $l, MKC_T_STMT_FUNCTION_CALL,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_hardlink[v]:
+    T_STMT_HARDLINK pathname[a] pathname[b] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val2 (ast, $a, $b, MKC_T_STMT_HARDLINK,
           yylloc.first_line, yylloc.first_column);
     }
   ;

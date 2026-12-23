@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 #
 # Copyright 2026 Brad Lanam Pleasant Hill CA
 #
@@ -11,7 +11,7 @@ case $# in
   1)  ;;
   2)  ;;
   *)
-    echo "Usage: $0 <project-name> <mkc-files-directory>"
+    echo "Usage: $0 <project-name> [<mkc_files-directory>]"
     exit 1
     ;;
 esac
@@ -20,12 +20,13 @@ project=$1
 
 if [ $# -eq 2 ]; then
   mkcfiledir=$2
-  if [ ! -d ${mkcfiledir} ]; then
-    echo "No such directory: ${mkcfiledir}"
-    exit 2
-  fi
 else
   mkcfiledir=mkc_files
+fi
+
+if [ ! -d ${mkcfiledir} ]; then
+  echo "No such directory: ${mkcfiledir}"
+  exit 2
 fi
 
 projdir="${mkcfiledir}/${project}"
@@ -42,6 +43,19 @@ if [ \( $rc != 0 \) -o \( ! -x "${rcp}" \) ]; then
   rcp=/usr/bin/cp
 fi
 
+dest=/
+if [ "${DESTDIR}" != "" ]; then
+  # mkc files are pre-staged, but
+  # there is infrastructure that will stage things anyways.
+  if [ ! -d ${DESTDIR} ]; then
+    echo "DESTDIR is not a directory: ${DESTDIR}"
+    exit 4
+  fi
+  dest=${DESTDIR}
+fi
+
 echo "Installing ${project} from ${stagedir}"
-${rcp} -r ${stagedir}/* /
-exit $?
+${rcp} -r ${stagedir}/* ${dest}
+rc=$?
+
+exit ${rc}

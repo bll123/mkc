@@ -43,6 +43,7 @@ values, and therefore do not have a leading period (.).
         .if, .exit, .while, .foreach
       * [.function and Function Calls](StmtFunction)
       * [.include](StmtInclude)
+      * [.hardlink](StmtLink)
       * [.library](StmtLibrary)
       * [.mark](StmtMark)
       * [.move](StmtMove)
@@ -51,6 +52,7 @@ values, and therefore do not have a leading period (.).
       * [.project](StmtProject)
       * [.profile](StmtProfile)
       * [.set](StmtSet)
+      * [.symlink](StmtLink)
       * [.task](StmtTask)
       * [Windows Resource Files](StmtWinResource)
         .windows_version .windows_manifest .windows_icon

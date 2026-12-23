@@ -2908,10 +2908,12 @@ process_stmt_set (process_t *process,
 }
 
 void
-process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
+process_stmt_link (process_t *process, value_t *vala, value_t *valb,
+    astnode_token_t asttype)
 {
   char        * from = NULL;
   char        * target = NULL;
+  int         type = FILEOP_SYMLINK;
 
   from = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, vala, from, MKC_PATH_MAX);
@@ -2932,7 +2934,13 @@ process_stmt_symlink (process_t *process, value_t *vala, value_t *valb)
     return;
   }
 
-  fileop_link_copy (from, target, process->mkcerr);
+  if (asttype == MKC_T_STMT_HARDLINK) {
+    type = FILEOP_HARDLINK;
+    if (strstr (target, "/") != NULL) {
+      type = FILEOP_SYMLINK;
+    }
+  }
+  fileop_link_copy (from, target, type, process->mkcerr);
 
   process_attr_clear (process);
   tmppath_release (process->tmppath, target);

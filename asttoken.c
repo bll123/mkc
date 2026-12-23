@@ -107,6 +107,7 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_STMT_FOREACH] = "stmt_foreach",
   [MKC_T_STMT_FUNCTION_CALL] = "stmt_function_call",
   [MKC_T_STMT_FUNCTION] = "stmt_function",
+  [MKC_T_STMT_HARDLINK] = "stmt_hardlink",
   [MKC_T_STMT_IF] = "stmt_if",
   [MKC_T_STMTLIST] = "stmtlist",
   [MKC_T_STMT_LIBRARY] = "stmt_library",

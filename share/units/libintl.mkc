@@ -152,11 +152,5 @@
     .mark _function_libintl_bindtextdomain disable;
   }
 
-  .profile mkc_test_libintl {
-    .check_libintl;
-    .mkcdebug printvar test;
-    .exit 0;
-  }
-
   check_libintl;
 }

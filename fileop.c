@@ -435,20 +435,34 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
 /* requires a proper path for the link */
 /* windows has had symlinks for ages, but they require either */
 /* admin permission, or have the machine in developer mode */
-/* shell links would be fine probably, but creating them is a hassle */
+/* shell links would possibly be fine, but creating them is a hassle */
 int
 fileop_link_copy (const char *path, const char *name,
-    mkc_error_t *mkcerr)
+    int type, mkc_error_t *mkcerr)
 {
   int       rc = -1;
 
+  if (type == FILEOP_HARDLINK) {
+#if _function_link
+    rc = fileop_hardlink_create (path, name);
+    if (rc != 0) {
+      mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, path);
+    }
+#endif
+  }
+  if (type == FILEOP_SYMLINK) {
 #if _function_symlink
-  rc = fileop_link_create (path, name);
+    rc = fileop_symlink_create (path, name);
+    if (rc != 0) {
+      mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, path);
+    }
+#endif
+  }
+#if ! _function_symlink && ! _function_link
+  rc = fileop_file_copy (path, name, mkcerr);
   if (rc != 0) {
     mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, path);
   }
-#else
-  rc = fileop_file_copy (path, name, mkcerr);
 #endif
   return rc;
 }
@@ -491,11 +505,24 @@ fileop_normalize_path (char *path MKC_UNUSED,
 #if _function_symlink
 
 int
-fileop_link_create (const char *path, const char *name)
+fileop_symlink_create (const char *path, const char *name)
 {
   int rc;
 
   rc = symlink (name, path);
+  return rc;
+}
+
+#endif /* lib_symlink */
+
+#if _function_link
+
+int
+fileop_hardlink_create (const char *path, const char *name)
+{
+  int rc;
+
+  rc = link (name, path);
   return rc;
 }
 

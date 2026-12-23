@@ -170,6 +170,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".create_install_file"        { return T_STMT_CREATE_INSTALL_FILE; }
 ".build_file"                 { return T_STMT_BUILD_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
+".hardlink"                   { return T_STMT_HARDLINK; }
 ".include"                    { return T_STMT_INCLUDE; }
 ".library"                    { return T_STMT_LIBRARY; }
 ".load_cache"                 { return T_STMT_LOADCACHE; }

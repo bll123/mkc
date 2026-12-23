@@ -93,6 +93,8 @@
 
 # configure
 
+.include commonpaths.mkc;
+
 .check_package 'libpcre2-8' {
   .name pcre;
 }
@@ -104,6 +106,9 @@
   .header unistd.h;
 }
 .check_function fork {
+  .header unistd.h;
+}
+.check_function link {
   .header unistd.h;
 }
 .check_function localtime_r {
@@ -213,8 +218,8 @@
 }
 .mark _have_regex enable;
 
-# make interanl variables available to the program.
 .mark MKC_SYS_WINDOWS enable;
+# the path prefix will be used to locate the locale files.
 .mark MKC_PATH_PREFIX enable;
 
 # configure

@@ -742,13 +742,14 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_HARDLINK:
     case MKC_T_STMT_SYMLINK: {
       value_t *vala;
       value_t *valb;
 
       vala = ast_get_value (astmain, astnode->stmt_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val.valb);
-      process_stmt_symlink (astmain->process, vala, valb);
+      process_stmt_link (astmain->process, vala, valb, astnode->asttype);
       break;
     }
 

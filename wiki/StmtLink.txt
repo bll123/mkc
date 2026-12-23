@@ -1,0 +1,21 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .hardlink .symlink
+
+    .symlink <source> <path>;
+    .hardlink <source> <path>;
+
+__.symlink__ and __.hardlink__ link _source_ to _target_ using
+symbolic links and hard links respectively.
+
+If the _path_ supplied to __.hardlink__ contains a slash character,
+the link type is automatically promoted to a symbolic link.
+
+##### Examples
+
+      TBD
+
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
