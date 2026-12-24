@@ -149,6 +149,41 @@ fileop_modtime (const char *fname)
   return tm;
 }
 
+mode_t
+fileop_perms (const char *fname)
+{
+  mode_t    mode = 0;
+
+#if _function__wstat64 || \
+    (! defined (__CYGWIN__) && MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
+  {
+    struct __stat64   statbuf;
+    wchar_t           * tfname = NULL;
+    int               rc;
+
+    tfname = str_towide (fname);
+    if (tfname != NULL) {
+      rc = _wstat64 (tfname, &statbuf);
+      if (rc == 0) {
+        mode = statbuf.st_mode;
+      }
+      free (tfname);
+    }
+  }
+#else
+  {
+    int rc;
+    struct stat statbuf;
+
+    rc = stat (fname, &statbuf);
+    if (rc == 0) {
+      mode = statbuf.st_mode;
+    }
+  }
+#endif
+  return mode;
+}
+
 ssize_t
 fileop_size (const char *fname)
 {
@@ -255,6 +290,30 @@ fileop_read_file (const char *fn, size_t *sz, mkc_error_t *mkcerr)
 }
 
 int
+fileop_chmod (const char *fname, mode_t mode)
+{
+  int   rc = 0;
+
+#if _function__wchmod || \
+    (! defined (__CYGWIN__) && MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
+  {
+    wchar_t           * tfname = NULL;
+
+    tfname = str_towide (fname);
+    if (tfname != NULL) {
+      rc = _wchmod (tfname, (int) mode);
+      free (tfname);
+    }
+  }
+#else
+  {
+    rc = chmod (fname, mode);
+  }
+#endif
+  return rc;
+}
+
+int
 fileop_file_delete (const char *fname)
 {
   int     rc = -1;
@@ -319,6 +378,8 @@ fileop_tell (FILE *fh)
 {
 #if _function_ftello
   return ftello (fh);
+#elif _function__ftelli64
+  return _fseeki64 (fh);
 #else
   return ftell (fh);
 #endif
@@ -329,6 +390,8 @@ fileop_seek (FILE *fh, int64_t offset, int whence)
 {
 #if _function_fseeko
   return fseeko (fh, offset, whence);
+#elif _function__fseeki64
+  return _fseeki64 (fh, offset, whence);
 #else
   return fseek (fh, (long) offset, whence);
 #endif
@@ -436,6 +499,8 @@ fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr)
 /* windows has had symlinks for ages, but they require either */
 /* admin permission, or have the machine in developer mode */
 /* shell links would possibly be fine, but creating them is a hassle */
+/* 'path' is the path to the target file. */
+/* 'name' is the name the symlink points to (which may be a path). */
 int
 fileop_link_copy (const char *path, const char *name,
     int type, mkc_error_t *mkcerr)
@@ -504,6 +569,8 @@ fileop_normalize_path (char *path MKC_UNUSED,
 
 #if _function_symlink
 
+/* 'path' is the target path */
+/* 'name' is the name/path the target points to */
 int
 fileop_symlink_create (const char *path, const char *name)
 {
@@ -517,12 +584,26 @@ fileop_symlink_create (const char *path, const char *name)
 
 #if _function_link
 
+/* 'path' is the target path */
+/* 'name' is name the link points to */
 int
 fileop_hardlink_create (const char *path, const char *name)
 {
-  int rc;
+  int   rc;
+  char  srcpath [MKC_PATH_MAX];
+  char  * p = srcpath;
+  char  * tp;
 
-  rc = link (name, path);
+  /* the source path must be constructed given the target path */
+  p = stpecpy (srcpath, srcpath + MKC_PATH_MAX, path);
+  tp = strrchr (srcpath, '/');
+  if (tp != NULL) {
+    p = tp;
+    p += 1;
+    *p = '\0';
+  }
+  p = stpecpy (p, srcpath + MKC_PATH_MAX, name);
+  rc = link (srcpath, path);
   return rc;
 }
 

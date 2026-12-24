@@ -517,7 +517,7 @@ dirop_makedir (const char *dirname, mkc_error_t *mkcerr)
   rc = _wmkdir (tdirname);
   free (tdirname);
 #endif
-#if (_arg_count_mkdir == 2 && _define_S_IRWXU) || \
+#if (_arg_count_mkdir == 2 && defined (S_IRWXU)) || \
     (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
   rc = mkdir (dirname, S_IRWXU);
 #endif

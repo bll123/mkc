@@ -164,6 +164,15 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".check_include_compile"      { return T_STMT_CHK_INC_COMPILE; }
 ".check_include_dependencies" { return T_STMT_CHK_INC_DEPS; }
 ".check_include_guards"       { return T_STMT_CHK_INC_GUARDS; }
+".chmod" {
+    BEGIN(COMMAND);
+    return T_STMT_CHMOD;
+  }
+".command" {
+    // .command is also an attribute... the parsing process determines this.
+    BEGIN(COMMAND);
+    return T_STMT_COMMAND;
+  }
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".copy"                       { return T_STMT_COPY; }
 ".copy_match"                 { return T_STMT_COPY_MATCH; }
@@ -229,10 +238,6 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".path"                     { return T_ATTR_PATH; }
 ".replace"                  { return T_ATTR_REPLACE; }
 ".runpath"                  { return T_ATTR_LIBRARY_RUNPATH; }
-".command" {
-    BEGIN(COMMAND);
-    return T_STMT_COMMAND;
-  }
 ".on_success"               { return T_ATTR_SUCCESS; }
 ".vcontext"                 { return T_ATTR_VCONTEXT; }
 ".version"                  { return T_ATTR_VERSION; }

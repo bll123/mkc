@@ -52,6 +52,7 @@ int process_stmt_chk_inc_guards (process_t *process);
 void process_stmt_autobuild (process_t *process);
 void process_stmt_build (process_t *process, value_t *vallist);
 void process_stmt_build_file (process_t *process, value_t *value);
+void process_stmt_chmod (process_t *process, value_t *val);
 void process_stmt_command (process_t *process, value_t *val);
 void process_stmt_configure (process_t *process);
 void process_stmt_copy (process_t *process, value_t *vala, value_t *valb);

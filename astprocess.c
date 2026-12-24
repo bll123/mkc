@@ -301,6 +301,14 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_CHMOD: {
+      value_t   *val;
+
+      val = ast_get_value (astmain, astnode->attr_list.list);
+      process_stmt_chmod (astmain->process, val);
+      break;
+    }
+
     case MKC_T_STMT_COMMAND: {
       value_t   *val;
 

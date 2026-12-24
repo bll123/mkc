@@ -14,6 +14,7 @@ char const * const MKC_C_BVAR_COMPILER = "cmp";
 char const * const MKC_C_BVAR_DEPENDENCY = "dep";
 char const * const MKC_C_BVAR_INPUT = "in";
 char const * const MKC_C_BVAR_LIBS = "lib";
+char const * const MKC_C_BVAR_LIB_LINK_METHOD = "lnktyp";
 char const * const MKC_C_BVAR_LIB_LINK_NAME = "lnknm";
 char const * const MKC_C_BVAR_LIB_NAME_VERSION = "nvers";
 char const * const MKC_C_BVAR_LIB_PATH_BASE = "pbase";

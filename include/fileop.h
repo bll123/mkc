@@ -25,10 +25,12 @@ enum {
 MKC_NODISCARD FILE * fileop_open (const char *fname, const char *mode);
 bool fileop_exists (const char *fname);
 int64_t fileop_modtime (const char *fname);
+mode_t fileop_perms (const char *fname);
 ssize_t fileop_size (const char *fname);
 bool fileop_is_link (const char *fname);
 
 MKC_NODISCARD char * fileop_read_file (const char *fn, size_t *sz, mkc_error_t *mkcerr);
+int fileop_chmod (const char *fname, mode_t mode);
 int fileop_file_delete (const char *fname);
 int fileop_file_move (const char *fname, const char *nfn);
 int64_t fileop_tell (FILE *fh);

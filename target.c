@@ -1447,7 +1447,7 @@ target_create_links (target_t *target, const char *builditem)
   value_t     * tvalue;
   char        * tname;
   char        * tpath;
-  const char  * linkmethod = NULL;
+  char        * linkmethod = NULL;
   int         linktype = FILEOP_SYMLINK;
 
 
@@ -1460,11 +1460,17 @@ target_create_links (target_t *target, const char *builditem)
 
   tname = tmppath_get (target->tmppath);
   tpath = tmppath_get (target->tmppath);
+  linkmethod = tmppath_get (target->tmppath);
+  *linkmethod = '\0';
   sv_value_get_str (target->sv, tvalue, tname, MKC_PATH_MAX);
 
-  linkmethod = target->attr->str [MKC_ATTR_LINK_METHOD];
-  if (linkmethod != NULL && strcmp (linkmethod, "hard") == 0) {
-    linktype = FILEOP_HARDLINK;
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
+      builditem, MKC_C_BVAR_LIB_LINK_METHOD);
+  if (tvalue != NULL) {
+    sv_value_get_str (target->sv, tvalue, linkmethod, MKC_PATH_MAX);
+    if (strcmp (linkmethod, "hard") == 0) {
+      linktype = FILEOP_HARDLINK;
+    }
   }
 
   tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
@@ -1486,4 +1492,5 @@ target_create_links (target_t *target, const char *builditem)
 
   tmppath_release (target->tmppath, tname);
   tmppath_release (target->tmppath, tpath);
+  tmppath_release (target->tmppath, linkmethod);
 }

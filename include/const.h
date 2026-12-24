@@ -17,6 +17,7 @@ extern char const * const MKC_C_BVAR_COMPILER;
 extern char const * const MKC_C_BVAR_DEPENDENCY;
 extern char const * const MKC_C_BVAR_INPUT;
 extern char const * const MKC_C_BVAR_LIBS;
+extern char const * const MKC_C_BVAR_LIB_LINK_METHOD;
 extern char const * const MKC_C_BVAR_LIB_LINK_NAME;
 extern char const * const MKC_C_BVAR_LIB_NAME_VERSION;
 extern char const * const MKC_C_BVAR_LIB_PATH_BASE;

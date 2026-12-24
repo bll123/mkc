@@ -108,6 +108,10 @@
 .check_function fork {
   .header unistd.h;
 }
+.check_function _fseeki64;
+.check_function fseeko;
+.check_function _ftelli64;
+.check_function ftello;
 .check_function link {
   .header unistd.h;
 }
@@ -165,6 +169,9 @@
 #  .header windows.h;
 #}
 
+.check_function _wchmod {
+  .header sys/stat.h;
+}
 .check_function _wgetcwd {
   .header wchar.h;
 }
@@ -188,9 +195,6 @@
 
 # mkdir() differs on unix and windows
 .check_arg_count mkdir {
-  .header sys/stat.h;
-}
-.check_define S_IRWXU {
   .header sys/stat.h;
 }
 .check_struct_member 'struct stat' st_mtim {

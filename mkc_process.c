@@ -52,6 +52,18 @@
 #include "value.h"
 #include "var.h"      // for debugging
 
+/* These are not available on windows. */
+/* Set these to some value that will be false. */
+#if ! defined (S_ISUID)
+# define S_ISUID 0xffff
+#endif
+#if ! defined (S_ISGID)
+# define S_ISGID 0xffff
+#endif
+#if ! defined (S_ISVTX)
+# define S_ISVTX 0xffff
+#endif
+
 enum {
   MKC_AUTO_DEFINE_FALSE,
   MKC_AUTO_SKIP_FALSE,
@@ -264,6 +276,9 @@ static void process_get_object_path (process_t *process, const char *objnm, char
 static void process_set_project_var (process_t *process, mkc_attr_type_t attr, const char *varname);
 static void process_create_inst_file_shell (process_t *process, const char *outfile);
 static void process_create_inst_file_mkc (process_t *process, const char *outfile);
+static int process_chmod (process_t *process, value_t *arglist);
+static char * process_perm_disp (char *buff, size_t bsz, mode_t mode, mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm, mode_t stickyperm);
+static mode_t process_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o);
 
 static void process_dbg_print_var (process_t *process, const char *pname);
 static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
@@ -454,7 +469,6 @@ process_free (process_t *process)
   list_free (process->attr.commandlist);
   list_free (process->attr.sourcelist);
   list_free (process->attr.objectlist);
-
   if (process->rxshellvar != NULL) {
 #if _have_regex
     mkc_regex_free (process->rxshellvar);
@@ -1561,6 +1575,15 @@ process_stmt_build (process_t *process, value_t *vallist)
 }
 
 void
+process_stmt_chmod (process_t *process, value_t *val)
+{
+  if (process == NULL || val == NULL) {
+    return;
+  }
+  process_chmod (process, val);
+}
+
+void
 process_stmt_command (process_t *process, value_t *val)
 {
   if (process == NULL || val == NULL) {
@@ -2096,6 +2119,7 @@ process_stmt_library (process_t *process, value_t *valnm)
   bool            incache = false;
   char            * p;
   const char      * method;
+  const char      * linkmethod;
 
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
@@ -2107,6 +2131,10 @@ process_stmt_library (process_t *process, value_t *valnm)
   method = process->attr.str [MKC_ATTR_METHOD];
   if (process->mkcoptions->lib_method != NULL) {
     method = process->mkcoptions->lib_method;
+  }
+  linkmethod = process->attr.str [MKC_ATTR_LINK_METHOD];
+  if (process->mkcoptions->lib_link_method != NULL) {
+    linkmethod = process->mkcoptions->lib_link_method;
   }
   picflag = compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_PIC);
 
@@ -2304,6 +2332,12 @@ process_stmt_library (process_t *process, value_t *valnm)
     process_object_dependency (process, libpath);
   }
   process_library_dependency (process, libpath, incache);
+  if (process->attr.library_version_style != MKC_LIB_VERS_NONE) {
+    if (linkmethod != NULL) {
+      sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
+          MKC_C_BVAR_LIB_LINK_METHOD, linkmethod, MKC_VCTXT_BUILD);
+    }
+  }
 
   process_set_runpath (process, libpath);
 
@@ -2935,6 +2969,8 @@ process_stmt_link (process_t *process, value_t *vala, value_t *valb,
     return;
   }
 
+fprintf (stderr, "p: link-copy: from: %s\n", from);
+fprintf (stderr, "p: link-copy: target: %s\n", target);
   if (asttype == MKC_T_STMT_HARDLINK) {
     type = FILEOP_HARDLINK;
     if (strstr (target, "/") != NULL) {
@@ -3267,15 +3303,6 @@ process_attribute (process_t *process, value_t *valname,
     *p = strdup (nm);
     if (*p == NULL) {
       mkc_error_set (process->mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    }
-  }
-
-  if (asttype == MKC_T_ATTR_LINK_METHOD) {
-    /* As link-method is currently only used for .library, */
-    /* the override can be applied here. */
-    if (process->mkcoptions->lib_link_method != NULL) {
-      datafree (*p);
-      *p = strdup (nm);
     }
   }
 }
@@ -5739,7 +5766,8 @@ static void
 process_create_inst_file_shell (process_t *process MKC_UNUSED,
     const char *outfile)
 {
-  char    *tbuff = NULL;
+  char    * tbuff = NULL;
+  mode_t  mode;
 
   tbuff = tmppath_get (process->tmppath);
 
@@ -5749,7 +5777,8 @@ process_create_inst_file_shell (process_t *process MKC_UNUSED,
   if (mkc_error_chk_err (process->mkcerr)) {
     return;
   }
-  chmod (outfile, S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IWGRP | S_IXGRP);
+  mode = S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IWGRP | S_IXGRP;
+  fileop_chmod (outfile, mode);
   mkc_message (MKC_V_BASIC, "-- created install script %s\n", outfile);
 
   tmppath_release (process->tmppath, tbuff);
@@ -5760,6 +5789,189 @@ process_create_inst_file_mkc (process_t *process MKC_UNUSED,
     const char *outfile MKC_UNUSED)
 {
   return;
+}
+
+static int
+process_chmod (process_t *process, value_t *arglist)
+{
+  list_t            * alist;
+  listidx_t         aiteridx;
+  listidx_t         aidx;
+  listidx_t         asz;
+  int               rc = MKC_ERR_FAILURE;
+  char              * arg;
+  char              * outfile;
+  mode_t            chmod_mode = 0;
+  mkc_user_regex_t  * rxchmod;
+  value_t           * valarg;
+
+  if (arglist == NULL) {
+    process_attr_clear (process);
+    return rc;
+  }
+  if (arglist->vtype != MKC_VT_LIST) {
+    process_attr_clear (process);
+    return rc;
+  }
+
+  alist = arglist->list;
+  asz = list_size (alist);
+  /* one argument: just the filename, print the permissions */
+  if (asz < 1) {
+    mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
+    process_attr_clear (process);
+    return rc;
+  }
+
+  outfile = tmppath_get (process->tmppath);
+  *outfile = '\0';
+  arg = tmppath_get (process->tmppath);
+  *arg = '\0';
+
+  valarg = list_get_by_idx (alist, asz - 1);
+  sv_value_get_str (process->sv, valarg, outfile, MKC_PATH_MAX);
+
+  if (path_is_absolute (outfile)) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, outfile);
+    process_attr_clear (process);
+    tmppath_release (process->tmppath, outfile);
+    tmppath_release (process->tmppath, arg);
+    return rc;
+  }
+
+  if (asz == 1) {
+    char    * p;
+
+    chmod_mode = fileop_perms (outfile);
+    p = arg;
+
+    if ((chmod_mode & S_IFMT) == S_IFDIR) {
+      p = stpecpy (p, p + MKC_PATH_MAX, "d");
+#if defined (S_IFLNK)
+    } else if ((chmod_mode & S_IFMT) == S_IFLNK) {
+      p = stpecpy (p, p + MKC_PATH_MAX, "l");
+#endif
+    } else {
+      p = stpecpy (p, p + MKC_PATH_MAX, "-");
+    }
+    p = process_perm_disp (p, MKC_PATH_MAX, chmod_mode,
+        S_IRUSR, S_IWUSR, S_ISUID, S_IXUSR, 0);
+    p = process_perm_disp (p, MKC_PATH_MAX, chmod_mode,
+        S_IRGRP, S_IWGRP, S_ISGID, S_IXGRP, 0);
+    p = process_perm_disp (p, MKC_PATH_MAX, chmod_mode,
+        S_IROTH, S_IWOTH, 0, S_IXOTH, S_ISVTX);
+
+    mkc_message (MKC_V_BASIC, "permissions: %s %s\n", arg, outfile);
+    tmppath_release (process->tmppath, outfile);
+    tmppath_release (process->tmppath, arg);
+    return MKC_OK;
+  }
+
+  /* multiple arguments: set the permissions */
+
+  /* regex from the manual page */
+  rxchmod = process_user_regex_init (process,
+      "([ugoa]+)=([rwx]*)");
+  if (rxchmod == NULL) {
+    return rc;
+  }
+
+  list_iter_start (alist, &aiteridx);
+  while ((aidx = list_iter_next (alist, &aiteridx)) != MKC_ITER_FINISH) {
+    mode_t    arg_mode;
+    int       matchcount;
+    char      ** match = NULL;
+
+    if (aidx == asz - 1) {
+      break;
+    }
+
+    valarg = list_get_by_idx (alist, aidx);
+    sv_value_get_str (process->sv, valarg, arg, MKC_PATH_MAX);
+
+    mkc_regex_get_reset (rxchmod->rx);
+    match = mkc_regex_get (rxchmod->rx, arg, &matchcount);
+    if (matchcount != 3) {
+      mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, arg);
+      rc = MKC_ERR_FAILURE;
+      tmppath_release (process->tmppath, outfile);
+      tmppath_release (process->tmppath, arg);
+      return rc;
+    }
+
+    /* first create the bit mask */
+    /* do this in a verbose fashion so that there are no assumptions */
+    /* about bit values */
+    arg_mode = 0;
+    for (char *t = match [1]; *t; ++t) {
+      for (char *p = match [2]; *p; ++p) {
+        switch (*p) {
+          case 'x': {
+            arg_mode = process_perm_set (arg_mode, *t, S_IXUSR, S_IXGRP, S_IXOTH);
+            break;
+          }
+          case 'r': {
+            arg_mode = process_perm_set (arg_mode, *t, S_IRUSR, S_IRGRP, S_IROTH);
+            break;
+          }
+          case 'w': {
+            arg_mode = process_perm_set (arg_mode, *t, S_IWUSR, S_IWGRP, S_IWOTH);
+            break;
+          }
+        } /* switch permission value */
+      } /* for each permission value */
+    } /* for each access type */
+
+    mkc_regex_get_free (match);
+    chmod_mode |= arg_mode;
+  } /* for each argument */
+
+  fileop_chmod (outfile, chmod_mode);
+
+  tmppath_release (process->tmppath, arg);
+  return rc;
+}
+
+static char *
+process_perm_disp (char *p, size_t bsz, mode_t mode,
+    mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm,
+    mode_t stickyperm)
+{
+  if ((mode & rperm) == rperm) {
+    p = stpecpy (p, p + bsz, "r");
+  } else {
+    p = stpecpy (p, p + bsz, "-");
+  }
+
+  if ((mode & wperm) == wperm) {
+    p = stpecpy (p, p + bsz, "w");
+  } else {
+    p = stpecpy (p, p + bsz, "-");
+  }
+
+  if (setperm != 0 && (mode & setperm) == setperm) {
+    p = stpecpy (p, p + bsz, "s");
+  } else if (stickyperm != 0 && (mode & stickyperm) == stickyperm) {
+    p = stpecpy (p, p + bsz, "T");
+  } else if ((mode & xperm) == xperm) {
+    p = stpecpy (p, p + bsz, "x");
+  } else {
+    p = stpecpy (p, p + bsz, "-");
+  }
+  return p;
+}
+
+static mode_t
+process_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o)
+{
+  switch (type) {
+    case 'u': { mode |= u; break; }
+    case 'g': { mode |= g; break; }
+    case 'o': { mode |= o; break; }
+    case 'a': { mode |= u | g | o; break; }
+  }
+
+  return mode;
 }
 
 /* debug processing */
@@ -5939,3 +6151,4 @@ process_dbg_print_info (process_t *process MKC_UNUSED)
   fprintf (stdout, "  int %zd\n", sizeof (int));
   fprintf (stdout, "  time_t %zd\n", sizeof (time_t));
 }
+
