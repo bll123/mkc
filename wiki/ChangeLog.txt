@@ -4,7 +4,16 @@
 
 <!--
 
-**0.12 2026-12-17**
+**0.13 2026-12-17**
+
+* Bug Fixes:
+* Changes:
+* New Features:
+    * .chmod
+    * .create_install_script
+    * .hardlink
+    * .if: is_task_set
+    * .library: .link_method attribute.
 
 -->
 

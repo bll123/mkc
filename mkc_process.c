@@ -1837,7 +1837,7 @@ process_stmt_copy_match (process_t *process,
 }
 
 void
-process_stmt_create_install_file (process_t *process)
+process_stmt_create_install_script (process_t *process)
 {
   char    *outfile = NULL;
   bool    useshell = false;

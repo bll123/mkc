@@ -364,7 +364,7 @@ sanitize_flags 'sanitize';
 }
 
 .task create_install_script {
-  .create_install_file {
+  .create_install_script {
     .method shell;
   }
 }

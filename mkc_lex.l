@@ -176,7 +176,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".copy"                       { return T_STMT_COPY; }
 ".copy_match"                 { return T_STMT_COPY_MATCH; }
-".create_install_file"        { return T_STMT_CREATE_INSTALL_FILE; }
+".create_install_script"      { return T_STMT_CREATE_INSTALL_SCRIPT; }
 ".build_file"                 { return T_STMT_BUILD_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".hardlink"                   { return T_STMT_HARDLINK; }

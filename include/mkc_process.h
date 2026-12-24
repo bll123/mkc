@@ -57,7 +57,7 @@ void process_stmt_command (process_t *process, value_t *val);
 void process_stmt_configure (process_t *process);
 void process_stmt_copy (process_t *process, value_t *vala, value_t *valb);
 void process_stmt_copy_match (process_t *process, value_t *valdir, value_t *valmatch, value_t *valtgt);
-void process_stmt_create_install_file (process_t *process);
+void process_stmt_create_install_script (process_t *process);
 int process_stmt_debug (process_t *process, value_t *value, value_t *subvalue);
 void process_stmt_executable (process_t *process, value_t *valnm);
 void process_stmt_function_call (process_t *process, value_t *valparams, value_t *valfuncargs);

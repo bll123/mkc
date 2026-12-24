@@ -350,13 +350,13 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       break;
     }
 
-    case MKC_T_STMT_CREATE_INSTALL_FILE: {
+    case MKC_T_STMT_CREATE_INSTALL_SCRIPT: {
       context_push (astmain->context, MKC_CONTEXT_CREATE_INST_FILE, astmain->mkcerr);
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);
 
-      process_stmt_create_install_file (astmain->process);
+      process_stmt_create_install_script (astmain->process);
       break;
     }
 
