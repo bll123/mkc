@@ -23,7 +23,7 @@
 #include "mkc_nodiscard.h"
 #include "mkc_option.h"
 #include "os_process.h"
-#include "mkc_process.h"
+#include "procstmt.h"
 #include "strutil.h"
 #include "var.h"
 #include "scopedvar.h"
@@ -60,7 +60,7 @@ ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
     return NULL;
   }
 
-  astmain->process = process_init (astmain->sv, log,
+  astmain->process = procstmt_init (astmain->sv, log,
       astmain->context, mkcoptions, mkcerr);
   if (astmain->process == NULL) {
     ast_free (astmain);
@@ -92,7 +92,7 @@ ast_free (astmain_t *astmain)
     free (astmain->nodelist);
   }
   if (astmain->process != NULL) {
-    process_free (astmain->process);
+    procstmt_free (astmain->process);
   }
   if (astmain->sv != NULL) {
     sv_free (astmain->sv);
@@ -291,7 +291,7 @@ ast_mk_value_range (astmain_t *astmain,
   astvalue = &incr->value;
   valincr = &astvalue->value;
 
-  process_range_init (astmain->process, value, valbeg, valend, valincr);
+  procstmt_range_init (astmain->process, value, valbeg, valend, valincr);
   return astnode;
 }
 
@@ -562,7 +562,7 @@ ast_process_include (astmain_t *astmain,
   }
   valfn = &fn->value.value;
 
-  process_include (astmain->process, valpath, valfn, tbuff, sz);
+  procstmt_include (astmain->process, valpath, valfn, tbuff, sz);
   if (mkc_error_chk_err (astmain->mkcerr)) {
     return;
   }
@@ -838,7 +838,7 @@ ast_get_cache_name (astmain_t *astmain, astnode_t *name)
   }
 
   value = &name->value.value;
-  cachefn = process_get_cache_name (astmain->process, value);
+  cachefn = procstmt_get_cache_name (astmain->process, value);
   return cachefn;
 }
 
@@ -849,7 +849,7 @@ ast_free_cache_name (astmain_t *astmain, char *cachefn)
     return;
   }
 
-  process_free_cache_name (astmain->process, cachefn);
+  procstmt_free_cache_name (astmain->process, cachefn);
 }
 
 void

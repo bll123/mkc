@@ -16,7 +16,7 @@
 #include "list.h"
 #include "mkc_error.h"
 #include "mkc_log.h"
-#include "mkc_process.h"
+#include "procstmt.h"
 #include "scopedvar.h"
 #include "value.h"
 
@@ -34,7 +34,7 @@ enum {
   MKC_DELAY_STACK_SZ = 2,
 };
 
-typedef struct astprocess_t {
+typedef struct astprocstmt_t {
   astnode_t         * delay_stack [MKC_DELAY_STACK_SZ];
   list_t            * funclist;
   value_t           value;
@@ -46,13 +46,13 @@ typedef struct astprocess_t {
   int               rdepth;
   bool              stopprocess;
   bool              successfail;
-} astprocess_t;
+} astprocstmt_t;
 
-static int32_t ast_process (astmain_t *, astprocess_t *astproc, astnode_t *astnode, int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth);
+static int32_t ast_process (astmain_t *, astprocstmt_t *astproc, astnode_t *astnode, int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth);
 static value_t *ast_get_value (astmain_t *astmain, astnode_t *astnode);
-static void ast_delay (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode);
-static void ast_set_successfail (astprocess_t *astproc, astnode_token_t asttype);
-static void ast_process_delay_stack (astmain_t *astmain, astprocess_t *astproc, int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth);
+static void ast_delay (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode);
+static void ast_set_successfail (astprocstmt_t *astproc, astnode_token_t asttype);
+static void ast_process_delay_stack (astmain_t *astmain, astprocstmt_t *astproc, int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth);
 static int ast_func_compare (void *a, void *b);
 
 int32_t
@@ -61,7 +61,7 @@ ast_start (astmain_t *astmain)
   int32_t       ifcond = false;
   int           stmtcontrol = MKC_LOOP_RUN;
   bool          funcret = true;
-  astprocess_t  astproc;
+  astprocstmt_t  astproc;
 
   astproc.delaystacksz = 0;
   astproc.depth = 0;
@@ -79,7 +79,7 @@ ast_start (astmain_t *astmain)
 
   ast_process (astmain, &astproc, astmain->mainnode, &ifcond, &stmtcontrol,
       &funcret, 0);
-  process_save_cache (astmain->process, NULL,
+  procstmt_save_cache (astmain->process, NULL,
       MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
 
   list_free (astproc.funclist);
@@ -95,7 +95,7 @@ ast_start (astmain_t *astmain)
 /* depth is the indentation-depth */
 /* astproc->rdepth is the recursion-depth */
 static int32_t
-ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
+ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
     int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth)
 {
   if (astmain == NULL) {
@@ -244,9 +244,9 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     /* statements */
 
     case MKC_T_STMT_AUTOBUILD: {
-      process_save_cache (astmain->process, NULL,
+      procstmt_save_cache (astmain->process, NULL,
           MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
-      process_stmt_autobuild (astmain->process);
+      procstmt_stmt_autobuild (astmain->process);
       break;
     }
 
@@ -257,9 +257,9 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_save_cache (astmain->process, NULL,
+      procstmt_save_cache (astmain->process, NULL,
           MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
-      process_stmt_build (astmain->process, val);
+      procstmt_stmt_build (astmain->process, val);
       break;
     }
 
@@ -273,7 +273,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
         context_pop (astmain->context);
       }
       value = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_build_file (astmain->process, value);
+      procstmt_stmt_build_file (astmain->process, value);
       break;
     }
 
@@ -286,15 +286,15 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       context_pop (astmain->context);
       switch (astnode->asttype) {
         case MKC_T_STMT_CHK_INC_COMPILE: {
-          process_stmt_chk_inc_compile (astmain->process);
+          procstmt_stmt_chk_inc_compile (astmain->process);
           break;
         }
         case MKC_T_STMT_CHK_INC_DEPS: {
-          process_stmt_chk_inc_deps (astmain->process);
+          procstmt_stmt_chk_inc_deps (astmain->process);
           break;
         }
         case MKC_T_STMT_CHK_INC_GUARDS: {
-          process_stmt_chk_inc_guards (astmain->process);
+          procstmt_stmt_chk_inc_guards (astmain->process);
           break;
         }
       }
@@ -305,7 +305,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t   *val;
 
       val = ast_get_value (astmain, astnode->attr_list.list);
-      process_stmt_chmod (astmain->process, val);
+      procstmt_stmt_chmod (astmain->process, val);
       break;
     }
 
@@ -313,7 +313,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t   *val;
 
       val = ast_get_value (astmain, astnode->attr_list.list);
-      process_stmt_command (astmain->process, val);
+      procstmt_stmt_command (astmain->process, val);
       break;
     }
 
@@ -324,7 +324,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
             ifcond, stmtcontrol, funcret, depth + 1);
         context_pop (astmain->context);
       }
-      process_stmt_configure (astmain->process);
+      procstmt_stmt_configure (astmain->process);
       break;
     }
 
@@ -334,7 +334,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       vala = ast_get_value (astmain, astnode->stmt_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val.valb);
-      process_stmt_copy (astmain->process, vala, valb);
+      procstmt_stmt_copy (astmain->process, vala, valb);
       break;
     }
 
@@ -346,7 +346,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       vala = ast_get_value (astmain, astnode->stmt_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val.valb);
       valc = ast_get_value (astmain, astnode->stmt_val.valc);
-      process_stmt_copy_match (astmain->process, vala, valb, valc);
+      procstmt_stmt_copy_match (astmain->process, vala, valb, valc);
       break;
     }
 
@@ -356,7 +356,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);
 
-      process_stmt_create_install_script (astmain->process);
+      procstmt_stmt_create_install_script (astmain->process);
       break;
     }
 
@@ -373,7 +373,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_stmt_debug (astmain->process, vala, valb);
+      procstmt_stmt_debug (astmain->process, vala, valb);
       break;
     }
 
@@ -388,7 +388,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.val,
           ifcond, stmtcontrol, funcret, depth);
-      elseifcond = process_condition (astmain->process, &astproc->value);
+      elseifcond = procstmt_condition (astmain->process, &astproc->value);
       if (elseifcond) {
         ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
             &elseifcond, stmtcontrol, funcret, depth + 1);
@@ -408,7 +408,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       context_pop (astmain->context);
 
       valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_executable (astmain->process, valnm);
+      procstmt_stmt_executable (astmain->process, valnm);
       break;
     }
 
@@ -439,20 +439,20 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       int32_t       count = 0;
       int32_t       limit = 10000;
 
-      limit = process_get_loop_limit (astmain->process);
+      limit = procstmt_get_loop_limit (astmain->process);
       valnm = ast_get_value (astmain, astnode->stmt_foreach.nm);
       if (astnode->stmt_foreach.valuelist != NULL) {
         vallist = ast_get_value (astmain, astnode->stmt_foreach.valuelist);
       }
 
-      pforeach = process_stmt_foreach_setup (astmain->process,
+      pforeach = procstmt_stmt_foreach_setup (astmain->process,
           valnm, vallist);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
 
       context_push (astmain->context, MKC_CONTEXT_LOOP, astmain->mkcerr);
-      while (process_stmt_foreach (astmain->process, pforeach) &&
+      while (procstmt_stmt_foreach (astmain->process, pforeach) &&
           foreachstmtcontrol == MKC_LOOP_RUN &&
           count < limit) {
         if (mkc_error_chk_err (astmain->mkcerr)) {
@@ -469,7 +469,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
         }
         ++count;
       }
-      process_stmt_foreach_finish (astmain->process, pforeach);
+      procstmt_stmt_foreach_finish (astmain->process, pforeach);
       context_pop (astmain->context);
       if (count >= limit) {
         mkc_error_set (astmain->mkcerr, MKC_ERR_LOOP_LIMIT_EXCEEDED, 0, NULL);
@@ -512,7 +512,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       valarglist = ast_get_value (astmain, func->stmt_function.argnames);
       valfuncargs = ast_get_value (astmain, astnode->stmt_val.valb);
-      process_stmt_function_call (astmain->process, valarglist, valfuncargs);
+      procstmt_stmt_function_call (astmain->process, valarglist, valfuncargs);
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
@@ -521,7 +521,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       ast_process (astmain, astproc, func->stmt_function.stmtblock,
           ifcond, stmtcontrol, &funccallret, depth + 1);
       astproc->infunc -= 1;
-      process_stmt_function_call_finish (astmain->process);
+      procstmt_stmt_function_call_finish (astmain->process);
       break;
     }
 
@@ -530,7 +530,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       ast_process (astmain, astproc, astnode->stmt_if.expr,
           ifcond, stmtcontrol, funcret, depth);
-      ifstmtcond = process_condition (astmain->process, &astproc->value);
+      ifstmtcond = procstmt_condition (astmain->process, &astproc->value);
       if (ifstmtcond) {
         ast_process (astmain, astproc, astnode->stmt_if.stmtblock,
             &ifstmtcond, stmtcontrol, funcret, depth + 1);
@@ -555,7 +555,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       context_pop (astmain->context);
 
       valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_library (astmain->process, valnm);
+      procstmt_stmt_library (astmain->process, valnm);
       break;
     }
 
@@ -564,14 +564,14 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t   * value;
 
       value = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_loadcache (astmain->process, value);
+      procstmt_stmt_loadcache (astmain->process, value);
       if (astnode->stmt_val_stmtblock.stmtblock != NULL) {
         context_push (astmain->context, MKC_CONTEXT_CACHE, astmain->mkcerr);
         ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
             ifcond, &stmtcontrol, funcret, depth + 1);
         context_pop (astmain->context);
       }
-      process_stmt_loadcache_post (astmain->process);
+      procstmt_stmt_loadcache_post (astmain->process);
       break;
     }
 
@@ -581,7 +581,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       vala = ast_get_value (astmain, astnode->stmt_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val.valb);
-      process_stmt_mark (astmain->process, vala, valb);
+      procstmt_stmt_mark (astmain->process, vala, valb);
       break;
     }
 
@@ -589,7 +589,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t *val;
 
       val = ast_get_value (astmain, astnode->stmt_val.vala);
-      process_stmt_mkdir (astmain->process, val);
+      procstmt_stmt_mkdir (astmain->process, val);
       break;
     }
 
@@ -599,7 +599,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       vala = ast_get_value (astmain, astnode->stmt_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val.valb);
-      process_stmt_move (astmain->process, vala, valb);
+      procstmt_stmt_move (astmain->process, vala, valb);
       break;
     }
 
@@ -610,7 +610,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_stmt_print (astmain->process, value, 0);
+      procstmt_stmt_print (astmain->process, value, 0);
       break;
     }
 
@@ -623,7 +623,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       context_pop (astmain->context);
 
       valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_object (astmain->process, valnm);
+      procstmt_stmt_object (astmain->process, valnm);
       break;
     }
 
@@ -636,11 +636,11 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       }
 
       /* only the tasks specified on the command line will be processed */
-      if (! process_check_task_list (astmain->process, valtask)) {
+      if (! procstmt_check_task_list (astmain->process, valtask)) {
         break;
       }
 
-      process_stmt_task (astmain->process, valtask);
+      procstmt_stmt_task (astmain->process, valtask);
 
       context_push (astmain->context, MKC_CONTEXT_TASK, astmain->mkcerr);
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
@@ -658,7 +658,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
         break;
       }
 
-      process_add_task (astmain->process, valtask);
+      procstmt_add_task (astmain->process, valtask);
       break;
     }
 
@@ -672,16 +672,16 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       /* a profile is only current if the cache is being loaded, */
       /* or the profile is 'internal', 'default' or the current profile */
-      if (! process_profile_is_current (astmain->process, valnm)) {
+      if (! procstmt_profile_is_current (astmain->process, valnm)) {
         break;
       }
 
-      process_stmt_profile (astmain->process, valnm);
+      procstmt_stmt_profile (astmain->process, valnm);
       context_push (astmain->context, MKC_CONTEXT_PROFILE, astmain->mkcerr);
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
           ifcond, stmtcontrol, funcret, depth + 1);
       context_pop (astmain->context);
-      process_stmt_profile_post (astmain->process);
+      procstmt_stmt_profile_post (astmain->process);
       break;
     }
 
@@ -699,7 +699,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
             ifcond, stmtcontrol, funcret, depth + 1);
         context_pop (astmain->context);
       }
-      process_stmt_project (astmain->process, valnm);
+      procstmt_stmt_project (astmain->process, valnm);
       break;
     }
 
@@ -707,7 +707,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t *val;
 
       val = ast_get_value (astmain, astnode->stmt_val.vala);
-      process_stmt_remove (astmain->process, val);
+      procstmt_stmt_remove (astmain->process, val);
       break;
     }
 
@@ -715,7 +715,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       value_t *val;
 
       val = ast_get_value (astmain, astnode->stmt_val.vala);
-      process_stmt_rmdir (astmain->process, val);
+      procstmt_stmt_rmdir (astmain->process, val);
       break;
     }
 
@@ -740,7 +740,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      rc = process_stmt_set (astmain->process, valnm, &astproc->value,
+      rc = procstmt_stmt_set (astmain->process, valnm, &astproc->value,
           astnode->stmt_set.local);
       if (context_check (astmain->context, MKC_CONTEXT_CACHE)) {
         if (rc == MKC_OK_CHANGE) {
@@ -757,7 +757,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       vala = ast_get_value (astmain, astnode->stmt_val.vala);
       valb = ast_get_value (astmain, astnode->stmt_val.valb);
-      process_stmt_link (astmain->process, vala, valb, astnode->asttype);
+      procstmt_stmt_link (astmain->process, vala, valb, astnode->asttype);
       break;
     }
 
@@ -767,10 +767,10 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       int32_t   count = 0;
       int32_t   limit = 10000;
 
-      limit = process_get_loop_limit (astmain->process);
+      limit = procstmt_get_loop_limit (astmain->process);
       ast_process (astmain, astproc, astnode->stmt_val_stmtblock.val,
           ifcond, &whilestmtcontrol, funcret, depth);
-      whilecond = process_condition (astmain->process, &astproc->value);
+      whilecond = procstmt_condition (astmain->process, &astproc->value);
       context_push (astmain->context, MKC_CONTEXT_LOOP, astmain->mkcerr);
       while (whilecond && whilestmtcontrol == MKC_LOOP_RUN && count < limit) {
         if (mkc_error_chk_err (astmain->mkcerr)) {
@@ -789,7 +789,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
         ast_process (astmain, astproc, astnode->stmt_val_stmtblock.val,
             ifcond, &whilestmtcontrol, funcret, depth);
-        whilecond = process_condition (astmain->process, &astproc->value);
+        whilecond = procstmt_condition (astmain->process, &astproc->value);
         ++count;
       }
       context_pop (astmain->context);
@@ -810,7 +810,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       context_pop (astmain->context);
 
       valnm = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      process_stmt_win_resource (astmain->process, valnm, astnode->asttype);
+      procstmt_stmt_win_resource (astmain->process, valnm, astnode->asttype);
       break;
     }
 
@@ -823,7 +823,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       }
 
       /* create a new check context */
-      process_attr_alternate (astmain->process);
+      procstmt_attr_alternate (astmain->process);
 
       context_push (astmain->context, MKC_CONTEXT_ALTERNATE, astmain->mkcerr);
       ast_process (astmain, astproc, astnode->attr_stmtblock.stmtblock,
@@ -848,28 +848,28 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
 
       switch (astnode->asttype) {
         case MKC_T_ATTR_HEADER: {
-          process_attr_header (astmain->process, val);
+          procstmt_attr_header (astmain->process, val);
           break;
         }
         case MKC_T_ATTR_COMP_FLAGS: {
-          process_attr_comp_flags (astmain->process, val);
+          procstmt_attr_comp_flags (astmain->process, val);
           break;
         }
         case MKC_T_ATTR_LINK_FLAGS: {
-          process_attr_link_flags (astmain->process, val);
+          procstmt_attr_link_flags (astmain->process, val);
           break;
         }
         case MKC_T_ATTR_LIBRARIES: {
-          process_attr_libraries (astmain->process, val);
+          procstmt_attr_libraries (astmain->process, val);
           break;
         }
         case MKC_T_ATTR_OBJECTS:
         case MKC_T_ATTR_SOURCE: {
-          process_attr_list_combine (astmain->process, val, astnode->asttype);
+          procstmt_attr_list_combine (astmain->process, val, astnode->asttype);
           break;
         }
         case MKC_T_ATTR_COMMAND: {
-          process_attr_list_set (astmain->process, val, astnode->asttype);
+          procstmt_attr_list_set (astmain->process, val, astnode->asttype);
           break;
         }
       }
@@ -883,7 +883,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_attr_compiler (astmain->process, valnm);
+      procstmt_attr_compiler (astmain->process, valnm);
       break;
     }
 
@@ -910,7 +910,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_attribute (astmain->process, valnm, astnode->asttype);
+      procstmt_attribute (astmain->process, valnm, astnode->asttype);
       break;
     }
 
@@ -954,7 +954,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_attr_list_set (astmain->process, str, astnode->asttype);
+      procstmt_attr_list_set (astmain->process, str, astnode->asttype);
       break;
     }
 
@@ -970,7 +970,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_attr_replace (astmain->process, str, val);
+      procstmt_attr_replace (astmain->process, str, val);
       break;
     }
 
@@ -986,7 +986,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      process_attr_runpath (astmain->process, type, path);
+      procstmt_attr_runpath (astmain->process, type, path);
       break;
     }
 
@@ -1021,7 +1021,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      astproc->value.ival = process_check_flag (astmain->process,
+      astproc->value.ival = procstmt_check_flag (astmain->process,
           val, astnode->chk_flag.addchk, astnode->asttype);
       astproc->value.vtype = MKC_VT_INTEGER;
 
@@ -1039,7 +1039,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      astproc->value.ival = process_chk_shell_extract (astmain->process, val);
+      astproc->value.ival = procstmt_chk_shell_extract (astmain->process, val);
       astproc->value.vtype = MKC_VT_INTEGER;
 
       ast_set_successfail (astproc, astnode->asttype);
@@ -1069,7 +1069,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      astproc->value.ival = process_check (astmain->process,
+      astproc->value.ival = procstmt_check (astmain->process,
           val, astnode->asttype);
       astproc->value.vtype = MKC_VT_INTEGER;
 
@@ -1101,7 +1101,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
         break;
       }
 
-      astproc->value.ival = process_chk_struct_member (astmain->process,
+      astproc->value.ival = procstmt_chk_struct_member (astmain->process,
           vala, valb);
       astproc->value.vtype = MKC_VT_INTEGER;
 
@@ -1173,7 +1173,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      astproc->value.ival = process_num_op (astmain->process,
+      astproc->value.ival = procstmt_num_op (astmain->process,
           astnode->asttype, &vala, &valb);
       astproc->value.vtype = MKC_VT_INTEGER;
       if (mkc_error_chk_err (astmain->mkcerr)) {
@@ -1202,7 +1202,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       if (mkc_error_chk_err (astmain->mkcerr)) {
         break;
       }
-      astproc->value.ival = process_str_cmp (astmain->process,
+      astproc->value.ival = procstmt_str_cmp (astmain->process,
           astnode->asttype, &stra, &strb);
       astproc->value.vtype = MKC_VT_INTEGER;
       break;
@@ -1213,7 +1213,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     case MKC_T_OP_UNARY_PLUS: {
       ast_process (astmain, astproc, astnode->unary_op.vala,
           ifcond, stmtcontrol, funcret, depth);
-      astproc->value.ival = process_unary_op (astmain->process, astnode->asttype, &astproc->value);
+      astproc->value.ival = procstmt_unary_op (astmain->process, astnode->asttype, &astproc->value);
       astproc->value.vtype = MKC_VT_INTEGER;
       break;
     }
@@ -1226,7 +1226,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
     case MKC_T_OP_IS_TASK_SET: {
       ast_process (astmain, astproc, astnode->unary_op.vala,
           ifcond, stmtcontrol, funcret, depth);
-      astproc->value.ival = process_other_op (astmain->process, astnode->asttype, &astproc->value);
+      astproc->value.ival = procstmt_other_op (astmain->process, astnode->asttype, &astproc->value);
       astproc->value.vtype = MKC_VT_INTEGER;
       break;
     }
@@ -1240,7 +1240,7 @@ ast_process (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode,
       ast_process (astmain, astproc, astnode->op.valb,
           ifcond, stmtcontrol, funcret, depth);
       memcpy (&pathb, &astproc->value, sizeof (value_t));
-      astproc->value.ival = process_binary_op (astmain->process,
+      astproc->value.ival = procstmt_binary_op (astmain->process,
           astnode->asttype, &patha, &pathb);
       astproc->value.vtype = MKC_VT_INTEGER;
       break;
@@ -1286,7 +1286,7 @@ ast_get_value (astmain_t *astmain, astnode_t *astnode)
 }
 
 static void
-ast_delay (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode)
+ast_delay (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode)
 {
   if (astproc->delaystacksz >= MKC_DELAY_STACK_SZ) {
     mkc_log (astmain->log, MKC_LOG_GENERAL, "ast: delaystacksz: oor: %d\n", astproc->delaystacksz);
@@ -1299,7 +1299,7 @@ ast_delay (astmain_t *astmain, astprocess_t *astproc, astnode_t *astnode)
 }
 
 static void
-ast_set_successfail (astprocess_t *astproc, astnode_token_t asttype)
+ast_set_successfail (astprocstmt_t *astproc, astnode_token_t asttype)
 {
   astproc->successfail = astproc->value.ival == 0 ? true : false;
   if (asttype == MKC_T_CHK_SIZE ||
@@ -1312,7 +1312,7 @@ ast_set_successfail (astprocess_t *astproc, astnode_token_t asttype)
 }
 
 static void
-ast_process_delay_stack (astmain_t *astmain, astprocess_t *astproc,
+ast_process_delay_stack (astmain_t *astmain, astprocstmt_t *astproc,
     int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth)
 {
   for (int i = 0; i < astproc->delaystacksz; ++i) {

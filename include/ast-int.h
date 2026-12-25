@@ -13,7 +13,7 @@
 #include "mkc_error.h"
 #include "mkc_log.h"
 #include "mkc_option.h"
-#include "mkc_process.h"
+#include "procstmt.h"
 #include "scopedvar.h"
 #include "value.h"
 
@@ -156,7 +156,7 @@ typedef struct astnode_t {
 typedef struct astmain_t {
   astnode_t         * mainnode;
   scopedvar_t       * sv;
-  process_t         * process;
+  procstmt_t         * process;
   context_t         * context;
   astnode_t         ** nodelist;
   mkc_error_t       * mkcerr;

@@ -42,7 +42,7 @@
 #include "mkc_regex.h"
 #include "mkc_util.h"
 #include "pathutil.h"
-#include "mkc_process.h"
+#include "procstmt.h"
 #include "scopedvar.h"
 #include "strutil.h"
 #include "target.h"
@@ -94,7 +94,7 @@ typedef struct mkc_foreach_t {
   listidx_t   iteridx;
 } mkc_foreach_t;
 
-typedef struct process_t {
+typedef struct procstmt_t {
   scopedvar_t       * sv;
   compile_t         * compile;
   check_t           * check;
@@ -134,7 +134,7 @@ typedef struct process_t {
   bool              reset_build;
   bool              reset_build_data;
   bool              variadicmacro;
-} process_t;
+} procstmt_t;
 
 static const char *sysnames [MKC_ISYS_MAX] = {
   [MKC_ISYS_AIX] = "MKC_SYS_AIX",
@@ -240,66 +240,66 @@ static mkc_prog_chk_t proglist [] = {
   { NULL, false },
 };
 
-static void process_attr_clear (process_t *process);
-static void process_user_regex_free (void *turx);
-static int process_user_regex_comp (void *turxa, void *turxb);
-const char * process_create_name (process_t *process, astnode_token_t asttype, char *buff, size_t sz, const char *tag, ...);
-static int process_initial_checks (process_t *process);
-static void process_set_path_vars (process_t *process);
-static void process_set_defaults (process_t *process);
-static void process_configure_create_name (process_t *process, char *autooutnm, size_t autooutsz, char *outname, size_t outsz);
-static void process_configure_manual (process_t *process, const char *outname);
-static void process_configure_auto (process_t *process, const char *autooutnm, const char *outname, int deffalse);
-static value_t * process_chk_cache (process_t *process, const char *disp, const char *nm);
-static void process_get_path (process_t *process);
-static void process_find_executables (process_t *process);
+static void procstmt_attr_clear (procstmt_t *process);
+static void procstmt_user_regex_free (void *turx);
+static int procstmt_user_regex_comp (void *turxa, void *turxb);
+const char * procstmt_create_name (procstmt_t *process, astnode_token_t asttype, char *buff, size_t sz, const char *tag, ...);
+static int procstmt_initial_checks (procstmt_t *process);
+static void procstmt_set_path_vars (procstmt_t *process);
+static void procstmt_set_defaults (procstmt_t *process);
+static void procstmt_configure_create_name (procstmt_t *process, char *autooutnm, size_t autooutsz, char *outname, size_t outsz);
+static void procstmt_configure_manual (procstmt_t *process, const char *outname);
+static void procstmt_configure_auto (procstmt_t *process, const char *autooutnm, const char *outname, int deffalse);
+static value_t * procstmt_chk_cache (procstmt_t *process, const char *disp, const char *nm);
+static void procstmt_get_path (procstmt_t *process);
+static void procstmt_find_executables (procstmt_t *process);
 
-static mkc_user_regex_t *process_user_regex_init (process_t *process, const char *pattern);
-static void process_user_regex_free (void *turx);
-static int process_user_regex_comp (void *turxa, void *turxb);
+static mkc_user_regex_t *procstmt_user_regex_init (procstmt_t *process, const char *pattern);
+static void procstmt_user_regex_free (void *turx);
+static int procstmt_user_regex_comp (void *turxa, void *turxb);
 
-static char * process_configure_substitute (process_t *process, char *data);
-static void process_alternate_free (void *talt);
-static void process_valuelist_to_list (process_t *process, value_t *value, list_t *nlist);
-static void process_save_cache_profile (process_t *process, FILE *fh, sv_iter_t *sviter, const char *profname, int *tcount, value_write_t flag, int dbgflag, value_ctxt_t saveflag);
-static void process_check_mkc_timestamp (process_t *process);
-static void process_clean_check (process_t *process);
-static void process_init_build_vars (process_t *process);
-static void process_set_runpath (process_t *process, const char *tgtpath);
-static void process_object_dependency (process_t *process, const char *tgtpath);
-static void process_library_dependency (process_t *process, const char *tgtpath, bool incache);
-static void process_clean_build_data (process_t *process);
-static void process_object_source_dependency (process_t *process, const char *objpath, const char *srcpath, list_t *compflags);
-static void process_object_name_from_source (process_t *process, const char *srcpath, char *objnm, size_t objsz);
-static void process_append_flag (process_t *process, const char *vname, const char *tag, mkc_compiler_flag_t compflag, const char *arg);
-static void process_get_object_path (process_t *process, const char *objnm, char *objpath, size_t opsz);
-static void process_set_project_var (process_t *process, mkc_attr_type_t attr, const char *varname);
-static void process_create_inst_file_shell (process_t *process, const char *outfile);
-static void process_create_inst_file_mkc (process_t *process, const char *outfile);
-static int process_chmod (process_t *process, value_t *arglist);
-static char * process_perm_disp (char *buff, size_t bsz, mode_t mode, mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm, mode_t stickyperm);
-static mode_t process_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o);
+static char * procstmt_configure_substitute (procstmt_t *process, char *data);
+static void procstmt_alternate_free (void *talt);
+static void procstmt_valuelist_to_list (procstmt_t *process, value_t *value, list_t *nlist);
+static void procstmt_save_cache_profile (procstmt_t *process, FILE *fh, sv_iter_t *sviter, const char *profname, int *tcount, value_write_t flag, int dbgflag, value_ctxt_t saveflag);
+static void procstmt_check_mkc_timestamp (procstmt_t *process);
+static void procstmt_clean_check (procstmt_t *process);
+static void procstmt_init_build_vars (procstmt_t *process);
+static void procstmt_set_runpath (procstmt_t *process, const char *tgtpath);
+static void procstmt_object_dependency (procstmt_t *process, const char *tgtpath);
+static void procstmt_library_dependency (procstmt_t *process, const char *tgtpath, bool incache);
+static void procstmt_clean_build_data (procstmt_t *process);
+static void procstmt_object_source_dependency (procstmt_t *process, const char *objpath, const char *srcpath, list_t *compflags);
+static void procstmt_object_name_from_source (procstmt_t *process, const char *srcpath, char *objnm, size_t objsz);
+static void procstmt_append_flag (procstmt_t *process, const char *vname, const char *tag, mkc_compiler_flag_t compflag, const char *arg);
+static void procstmt_get_object_path (procstmt_t *process, const char *objnm, char *objpath, size_t opsz);
+static void procstmt_set_project_var (procstmt_t *process, mkc_attr_type_t attr, const char *varname);
+static void procstmt_create_inst_file_shell (procstmt_t *process, const char *outfile);
+static void procstmt_create_inst_file_mkc (procstmt_t *process, const char *outfile);
+static int procstmt_chmod (procstmt_t *process, value_t *arglist);
+static char * procstmt_perm_disp (char *buff, size_t bsz, mode_t mode, mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm, mode_t stickyperm);
+static mode_t procstmt_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o);
 
-static void process_dbg_print_var (process_t *process, const char *pname);
-static void process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag);
-static void process_dbg_print_path (process_t *process);
-static void process_dbg_print_int_var (process_t *process);
-static void process_dbg_print_info (process_t *process);
+static void procstmt_dbg_print_var (procstmt_t *process, const char *pname);
+static void procstmt_dbg_print_prof (procstmt_t *process, sv_iter_flag_t sviterflag);
+static void procstmt_dbg_print_path (procstmt_t *process);
+static void procstmt_dbg_print_int_var (procstmt_t *process);
+static void procstmt_dbg_print_info (procstmt_t *process);
 
 
 MKC_NODISCARD
-process_t *
-process_init (scopedvar_t *sv,
+procstmt_t *
+procstmt_init (scopedvar_t *sv,
     mkc_log_t *log, context_t *context,
     mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
 {
-  process_t   * process;
+  procstmt_t   * process;
   int         rc;
   mstime_t    starttm;
   char        * tbuff = NULL;
   char        * p;
 
-  process = malloc (sizeof (process_t));
+  process = malloc (sizeof (procstmt_t));
   if (process == NULL) {
     mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
     return NULL;
@@ -323,7 +323,7 @@ process_init (scopedvar_t *sv,
   process->rxshellvar = NULL;
   process->rxincguard = NULL;
   process->user_rx_list = list_init (MKC_LIST_SORTED,
-      process_user_regex_free, process_user_regex_comp,
+      procstmt_user_regex_free, procstmt_user_regex_comp,
       sizeof (mkc_user_regex_t), mkcerr);
   process->tmppath = tmppath_init (mkcerr, 8, "process");
 
@@ -331,8 +331,8 @@ process_init (scopedvar_t *sv,
   process->attr.currcompiler = process->dfltcompiler;
   process->attr.headertype = process->headertype;
   process->attr.alternates = list_init (MKC_LIST_UNSORTED,
-      process_alternate_free, NULL, sizeof (mkc_alternate_t), mkcerr);
-  process_attr_alternate (process);
+      procstmt_alternate_free, NULL, sizeof (mkc_alternate_t), mkcerr);
+  procstmt_attr_alternate (process);
   process->attr.pathlist = list_init (MKC_LIST_UNSORTED, NULL, NULL,
       sizeof (value_t), mkcerr);
   process->attr.replacelist = list_init (MKC_LIST_UNSORTED, NULL, NULL,
@@ -386,7 +386,7 @@ process_init (scopedvar_t *sv,
     *p = '\0';
     /* the default project name as determined by the .mkc filename */
     /* this will be overridden by the .project statement */
-    process_set_project_name (process, tbuff);
+    procstmt_set_project_name (process, tbuff);
   }
 
   process->mkc_ts = fileop_modtime (mkcoptions->mkc_filename);
@@ -394,7 +394,7 @@ process_init (scopedvar_t *sv,
   process->compile = compile_init (process->sv,
       &process->attr, log, mkcoptions, mkcerr);
   if (process->compile == NULL) {
-    process_free (process);
+    procstmt_free (process);
     return NULL;
   }
 
@@ -402,7 +402,7 @@ process_init (scopedvar_t *sv,
       process->compile,
       &process->attr, log, mkcerr);
   if (process->check == NULL) {
-    process_free (process);
+    procstmt_free (process);
     return NULL;
   }
 
@@ -410,19 +410,19 @@ process_init (scopedvar_t *sv,
       process->compile,
       &process->attr, log, mkcerr);
   if (process->target == NULL) {
-    process_free (process);
+    procstmt_free (process);
     return NULL;
   }
 
-  process_set_defaults (process);
-  rc = process_initial_checks (process);
+  procstmt_set_defaults (process);
+  rc = procstmt_initial_checks (process);
   if (rc < 0) {
-    process_free (process);
+    procstmt_free (process);
     return NULL;
   }
 
-  process_get_path (process);
-  process_find_executables (process);
+  procstmt_get_path (process);
+  procstmt_find_executables (process);
   check_getconf (process->check);
 
   {
@@ -445,7 +445,7 @@ process_init (scopedvar_t *sv,
 }
 
 void
-process_free (process_t *process)
+procstmt_free (procstmt_t *process)
 {
   if (process == NULL) {
     return;
@@ -462,7 +462,7 @@ process_free (process_t *process)
   }
   datafree (process->projectname);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   list_free (process->attr.alternates);
   list_free (process->attr.pathlist);
   list_free (process->attr.replacelist);
@@ -486,7 +486,7 @@ process_free (process_t *process)
 }
 
 int32_t
-process_condition (process_t *process, value_t *value)
+procstmt_condition (procstmt_t *process, value_t *value)
 {
   int32_t   rval;
 
@@ -499,7 +499,7 @@ process_condition (process_t *process, value_t *value)
 }
 
 void
-process_range_init (process_t *process,
+procstmt_range_init (procstmt_t *process,
     value_t *value, value_t *beg, value_t *end, value_t *incr)
 {
   int32_t     ibeg, iend, iincr;
@@ -514,7 +514,7 @@ process_range_init (process_t *process,
 }
 
 int32_t
-process_num_op (process_t *process, astnode_token_t asttype,
+procstmt_num_op (procstmt_t *process, astnode_token_t asttype,
     value_t *vala, value_t *valb)
 {
   int32_t   result = 0;
@@ -604,7 +604,7 @@ process_num_op (process_t *process, astnode_token_t asttype,
 }
 
 int32_t
-process_str_cmp (process_t *process, astnode_token_t asttype,
+procstmt_str_cmp (procstmt_t *process, astnode_token_t asttype,
     value_t *vala, value_t *valb)
 {
   int32_t     result = 0;
@@ -664,7 +664,7 @@ process_str_cmp (process_t *process, astnode_token_t asttype,
     case MKC_T_OP_STR_NE_REGEX: {
       mkc_user_regex_t    *urx;
 
-      urx = process_user_regex_init (process, strb);
+      urx = procstmt_user_regex_init (process, strb);
       if (urx == NULL) {
         break;
       }
@@ -692,7 +692,7 @@ process_str_cmp (process_t *process, astnode_token_t asttype,
 }
 
 int32_t
-process_unary_op (process_t *process, astnode_token_t asttype,
+procstmt_unary_op (procstmt_t *process, astnode_token_t asttype,
     value_t *vala)
 {
   int32_t     result = 0;
@@ -732,7 +732,7 @@ process_unary_op (process_t *process, astnode_token_t asttype,
 }
 
 int32_t
-process_other_op (process_t *process, astnode_token_t asttype,
+procstmt_other_op (procstmt_t *process, astnode_token_t asttype,
     value_t *vala)
 {
   int32_t     result = 0;
@@ -781,7 +781,7 @@ process_other_op (process_t *process, astnode_token_t asttype,
       break;
     }
     case MKC_T_OP_IS_TASK_SET: {
-      result = process_check_task_list (process, vala);
+      result = procstmt_check_task_list (process, vala);
       break;
     }
     default: {
@@ -796,7 +796,7 @@ process_other_op (process_t *process, astnode_token_t asttype,
 }
 
 int32_t
-process_binary_op (process_t *process, astnode_token_t asttype,
+procstmt_binary_op (procstmt_t *process, astnode_token_t asttype,
     value_t *vala, value_t *valb)
 {
   int32_t     result = 0;
@@ -848,7 +848,7 @@ process_binary_op (process_t *process, astnode_token_t asttype,
 }
 
 void
-process_include (process_t *process,
+procstmt_include (procstmt_t *process,
     value_t *valpath, value_t *valfn,
     char *buff, size_t sz)
 {
@@ -910,7 +910,7 @@ process_include (process_t *process,
 }
 
 void
-process_cache (process_t *process,
+procstmt_cache (procstmt_t *process,
     value_t *valname, char *buff, size_t sz)
 {
   char      * projnm;
@@ -932,7 +932,7 @@ process_cache (process_t *process,
     return;
   }
 
-  process_set_project_name (process, projnm);
+  procstmt_set_project_name (process, projnm);
   path_build (MKC_PATHBLD_CACHE_NAME, buff, sz, NULL, process->mkcerr);
   tmppath_release (process->tmppath, projnm);
 }
@@ -940,7 +940,7 @@ process_cache (process_t *process,
 /* control statements */
 
 mkc_foreach_t *
-process_stmt_foreach_setup (process_t *process,
+procstmt_stmt_foreach_setup (procstmt_t *process,
     value_t *valnm, value_t *vallist)
 {
   mkc_foreach_t   *pforeach;
@@ -988,7 +988,7 @@ process_stmt_foreach_setup (process_t *process,
 }
 
 bool
-process_stmt_foreach (process_t *process, mkc_foreach_t *pforeach)
+procstmt_stmt_foreach (procstmt_t *process, mkc_foreach_t *pforeach)
 {
   listidx_t   niteridx;
   listidx_t   nidx;
@@ -1006,14 +1006,14 @@ process_stmt_foreach (process_t *process, mkc_foreach_t *pforeach)
       cont = false;
       break;
     }
-    process_local_set (process, nval, &pforeach->tvalue);
+    procstmt_local_set (process, nval, &pforeach->tvalue);
   }
 
   return cont;
 }
 
 void
-process_stmt_foreach_finish (process_t *process MKC_UNUSED,
+procstmt_stmt_foreach_finish (procstmt_t *process MKC_UNUSED,
     mkc_foreach_t *pforeach)
 {
   free (pforeach);
@@ -1022,7 +1022,7 @@ process_stmt_foreach_finish (process_t *process MKC_UNUSED,
 /* statements */
 
 void
-process_stmt_build_file (process_t *process, value_t *value)
+procstmt_stmt_build_file (procstmt_t *process, value_t *value)
 {
   list_t    * flist;
   listidx_t fiteridx;
@@ -1033,8 +1033,8 @@ process_stmt_build_file (process_t *process, value_t *value)
   char      * srcpath;
   bool      changed;
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   value = sv_value_get_list_value (process->sv, value);
   flist = value->list;
@@ -1083,14 +1083,14 @@ process_stmt_build_file (process_t *process, value_t *value)
 
   target_build (process->target, flist);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, srcpath);
   tmppath_release (process->tmppath, filepath);
   return;
 }
 
 int
-process_stmt_chk_inc_compile (process_t *process)
+procstmt_stmt_chk_inc_compile (procstmt_t *process)
 {
   int               rc = MKC_ERR_FAILURE;
 #if _have_regex
@@ -1107,21 +1107,21 @@ process_stmt_chk_inc_compile (process_t *process)
   mstime_t          starttm;
 
   mstimestart (&starttm);
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   if (process->attr.str [MKC_ATTR_MATCH] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "match");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
   hdrpath = tmppath_get (process->tmppath);
   *hdrpath = '\0';
 
-  urx = process_user_regex_init (process, process->attr.str [MKC_ATTR_MATCH]);
+  urx = procstmt_user_regex_init (process, process->attr.str [MKC_ATTR_MATCH]);
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, hdrpath);
     return rc;
   }
@@ -1181,7 +1181,7 @@ process_stmt_chk_inc_compile (process_t *process)
   chararr_free (cflags);
   chararr_free (include_paths);
   tmppath_release (process->tmppath, hdrpath);
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
 
   {
     char      tbuff [80];
@@ -1198,7 +1198,7 @@ process_stmt_chk_inc_compile (process_t *process)
 }
 
 int
-process_stmt_chk_inc_deps (process_t *process)
+procstmt_stmt_chk_inc_deps (procstmt_t *process)
 {
   list_t            * hlist = NULL;
   toposort_t        * topo = NULL;
@@ -1214,20 +1214,20 @@ process_stmt_chk_inc_deps (process_t *process)
   mstime_t          starttm;
 
   mstimestart (&starttm);
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   if (process->attr.str [MKC_ATTR_MATCH] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "match");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
   mkc_log (process->log, MKC_LOG_CHECK, "== chk-include-deps\n");
 
-  urx = process_user_regex_init (process, process->attr.str [MKC_ATTR_MATCH]);
+  urx = procstmt_user_regex_init (process, process->attr.str [MKC_ATTR_MATCH]);
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -1253,7 +1253,7 @@ process_stmt_chk_inc_deps (process_t *process)
     chararr_free (include_paths);
     mkc_message (MKC_V_CACHED, "-- cached: check_include_dependencies\n");
     mkc_log (process->log, MKC_LOG_CHECK, "-- cached: check_include_dependencies\n");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -1269,7 +1269,7 @@ process_stmt_chk_inc_deps (process_t *process)
     if (mkc_error_chk_err (process->mkcerr)) {
       chararr_free (cflags);
       chararr_free (include_paths);
-      process_attr_clear (process);
+      procstmt_attr_clear (process);
       toposort_free (topo);
       tmppath_release (process->tmppath, hdrpath);
       return rc;
@@ -1306,7 +1306,7 @@ process_stmt_chk_inc_deps (process_t *process)
   chararr_free (cflags);
   chararr_free (include_paths);
   toposort_free (topo);
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, hdrpath);
 
   {
@@ -1323,7 +1323,7 @@ process_stmt_chk_inc_deps (process_t *process)
 }
 
 int
-process_stmt_chk_inc_guards (process_t *process)
+procstmt_stmt_chk_inc_guards (procstmt_t *process)
 {
   int               rc = MKC_ERR_FAILURE;
 #if ! _have_regex
@@ -1347,12 +1347,12 @@ process_stmt_chk_inc_guards (process_t *process)
   mstime_t          starttm;
 
   mstimestart (&starttm);
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   if (process->attr.str [MKC_ATTR_MATCH] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "match");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -1366,15 +1366,15 @@ process_stmt_chk_inc_guards (process_t *process)
   }
 
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     list_free (guardlist);
     return rc;
   }
 
-  urx = process_user_regex_init (process, process->attr.str [MKC_ATTR_MATCH]);
+  urx = procstmt_user_regex_init (process, process->attr.str [MKC_ATTR_MATCH]);
   if (mkc_error_chk_err (process->mkcerr)) {
     list_free (guardlist);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -1398,7 +1398,7 @@ process_stmt_chk_inc_guards (process_t *process)
     mkc_log (process->log, MKC_LOG_CHECK, "-- cached: check_include_guards\n");
 
     list_free (guardlist);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     chararr_free (cflags);
     chararr_free (include_paths);
     return rc;
@@ -1456,7 +1456,7 @@ process_stmt_chk_inc_guards (process_t *process)
   list_free (guardlist);
   tmppath_release (process->tmppath, hdrpath);
 #endif
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
 
   {
     char      tbuff [80];
@@ -1472,7 +1472,7 @@ process_stmt_chk_inc_guards (process_t *process)
 }
 
 void
-process_stmt_autobuild (process_t *process)
+procstmt_stmt_autobuild (procstmt_t *process)
 {
   list_t      * blist;
   dict_t      * dict;
@@ -1486,7 +1486,7 @@ process_stmt_autobuild (process_t *process)
     target_set_changed (process->target, true);
     mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-build\n");
     process->reset_build = true;
-    process_clean_check (process);
+    procstmt_clean_check (process);
   }
 
   vname = tmppath_get (process->tmppath);
@@ -1542,7 +1542,7 @@ process_stmt_autobuild (process_t *process)
 
   target_build (process->target, blist);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   list_free (blist);
   value_free (&retvalue);
   tmppath_release (process->tmppath, vname);
@@ -1550,7 +1550,7 @@ process_stmt_autobuild (process_t *process)
 }
 
 void
-process_stmt_build (process_t *process, value_t *vallist)
+procstmt_stmt_build (procstmt_t *process, value_t *vallist)
 {
   list_t      * blist;
 
@@ -1559,32 +1559,32 @@ process_stmt_build (process_t *process, value_t *vallist)
     target_set_changed (process->target, true);
     mkc_log (process->log, MKC_LOG_GENERAL, "cache not loaded, reset-build\n");
     process->reset_build = true;
-    process_clean_check (process);
+    procstmt_clean_check (process);
   }
 
   blist = list_init (MKC_LIST_UNSORTED, value_free, NULL, sizeof (value_t), process->mkcerr);
-  process_valuelist_to_list (process, vallist, blist);
+  procstmt_valuelist_to_list (process, vallist, blist);
   process->attr.display_compile_output = true;
   process->attr.printerrors = true;
 
   target_build (process->target, blist);
 
   list_free (blist);
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return;
 }
 
 void
-process_stmt_chmod (process_t *process, value_t *val)
+procstmt_stmt_chmod (procstmt_t *process, value_t *val)
 {
   if (process == NULL || val == NULL) {
     return;
   }
-  process_chmod (process, val);
+  procstmt_chmod (process, val);
 }
 
 void
-process_stmt_command (process_t *process, value_t *val)
+procstmt_stmt_command (procstmt_t *process, value_t *val)
 {
   if (process == NULL || val == NULL) {
     return;
@@ -1593,7 +1593,7 @@ process_stmt_command (process_t *process, value_t *val)
 }
 
 void
-process_stmt_configure (process_t *process)
+procstmt_stmt_configure (procstmt_t *process)
 {
   int       deffalse = MKC_AUTO_SKIP_FALSE;
   char      * outname = NULL;
@@ -1602,19 +1602,19 @@ process_stmt_configure (process_t *process)
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "method");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
   if (strcmp (process->attr.str [MKC_ATTR_METHOD], "manual") == 0) {
     if (process->attr.str [MKC_ATTR_INPUT] == NULL) {
       mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "input");
-      process_attr_clear (process);
+      procstmt_attr_clear (process);
       return;
     }
     if (process->attr.str [MKC_ATTR_OUTPUT] == NULL) {
       mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "output");
-      process_attr_clear (process);
+      procstmt_attr_clear (process);
       return;
     }
   }
@@ -1622,7 +1622,7 @@ process_stmt_configure (process_t *process)
   outname = tmppath_get (process->tmppath);
   *outname = '\0';
 
-  process_configure_create_name (process,
+  procstmt_configure_create_name (process,
       autooutnm, sizeof (autooutnm), outname, MKC_PATH_MAX);
   deffalse = process->attr.define_if_false;
 
@@ -1648,20 +1648,20 @@ process_stmt_configure (process_t *process)
   }
 
   if (strcmp (process->attr.str [MKC_ATTR_METHOD], "auto") == 0) {
-    process_configure_auto (process, autooutnm, outname, deffalse);
+    procstmt_configure_auto (process, autooutnm, outname, deffalse);
   } else if (strcmp (process->attr.str [MKC_ATTR_METHOD], "manual") == 0) {
-    process_configure_manual (process, outname);
+    procstmt_configure_manual (process, outname);
   } else {
     mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, outname);
   return;
 }
 
 void
-process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
+procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
 {
   value_t     * value;
   value_t     tvalue;
@@ -1680,7 +1680,7 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
 
   if (path_is_absolute (target)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, target);
     return;
   }
@@ -1691,7 +1691,7 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
   lsz = value_iter_start (value, &iteridx);
   if (lsz > 1 && ! isdir) {
     mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, target);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, target);
     return;
   }
@@ -1723,7 +1723,7 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
     }
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, target);
   tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, from);
@@ -1732,7 +1732,7 @@ process_stmt_copy (process_t *process, value_t *vala, value_t *valb)
 }
 
 void
-process_stmt_copy_match (process_t *process,
+procstmt_stmt_copy_match (procstmt_t *process,
     value_t *valdir, value_t *valmatch, value_t *valtgt)
 {
   char        * fromdir;
@@ -1768,7 +1768,7 @@ process_stmt_copy_match (process_t *process,
   }
 
   if (haserr) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, target);
     tmppath_release (process->tmppath, fromdir);
     return;
@@ -1785,7 +1785,7 @@ process_stmt_copy_match (process_t *process,
     mkc_user_regex_t  * urx;
 
     sv_value_get_str (process->sv, &tvalue, match, MKC_PATH_MAX);
-    urx = process_user_regex_init (process, match);
+    urx = procstmt_user_regex_init (process, match);
     if (urx == NULL) {
       haserr = true;
       break;
@@ -1827,7 +1827,7 @@ process_stmt_copy_match (process_t *process,
     }
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
 
   tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, nfrom);
@@ -1837,7 +1837,7 @@ process_stmt_copy_match (process_t *process,
 }
 
 void
-process_stmt_create_install_script (process_t *process)
+procstmt_stmt_create_install_script (procstmt_t *process)
 {
   char    *outfile = NULL;
   bool    useshell = false;
@@ -1845,7 +1845,7 @@ process_stmt_create_install_script (process_t *process)
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "method");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
@@ -1855,30 +1855,30 @@ process_stmt_create_install_script (process_t *process)
     usemkc = true;
   } else {
     mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
   outfile = tmppath_get (process->tmppath);
 
   if (process->attr.str [MKC_ATTR_OUTPUT] == NULL) {
-    snprintf (outfile, MKC_PATH_MAX, "%s-inst.sh", process->projectname);
+    snprintf (outfile, MKC_PATH_MAX, "%s-install.sh", process->projectname);
   }
 fprintf (stderr, "p: cif: method: %s\n", process->attr.str [MKC_ATTR_METHOD]);
 fprintf (stderr, "p: cif: outfile: %s\n", outfile);
 
   if (useshell) {
-    process_create_inst_file_shell (process, outfile);
+    procstmt_create_inst_file_shell (process, outfile);
   }
   if (usemkc) {
-    process_create_inst_file_mkc (process, outfile);
+    procstmt_create_inst_file_mkc (process, outfile);
   }
 
   tmppath_release (process->tmppath, outfile);
 }
 
 int
-process_stmt_debug (process_t *process,
+procstmt_stmt_debug (procstmt_t *process,
     value_t *value, value_t *subvalue)
 {
   char    tbuff [MKC_VNAME_MAX];
@@ -1892,34 +1892,34 @@ process_stmt_debug (process_t *process,
     /* do nothing */ ;
   }
   if (strcmp (tbuff, "printhierarchy") == 0) {
-    process_dbg_print_prof (process, SV_ITER_HIERARCHY);
+    procstmt_dbg_print_prof (process, SV_ITER_HIERARCHY);
   }
   if (strcmp (tbuff, "printinfo") == 0) {
-    process_dbg_print_info (process);
+    procstmt_dbg_print_info (process);
   }
   if (strcmp (tbuff, "printinternal") == 0) {
-    process_dbg_print_int_var (process);
+    procstmt_dbg_print_int_var (process);
   }
   if (strcmp (tbuff, "printpath") == 0) {
-    process_dbg_print_path (process);
+    procstmt_dbg_print_path (process);
   }
   if (strcmp (tbuff, "printprof") == 0) {
-    process_dbg_print_prof (process, SV_ITER_PROFILES);
+    procstmt_dbg_print_prof (process, SV_ITER_PROFILES);
   }
   if (strcmp (tbuff, "printvar") == 0) {
     sv_value_get_str (process->sv, subvalue, tbuff, sizeof (tbuff));
-    process_dbg_print_var (process, tbuff);
+    procstmt_dbg_print_var (process, tbuff);
   }
   if (strcmp (tbuff, "savecache") == 0) {
     sv_value_get_str (process->sv, subvalue, tbuff, sizeof (tbuff));
-    process_save_cache (process, tbuff, MKC_VAL_WRITE_ALL, PROC_DBG_WRITE_LOCAL);
+    procstmt_save_cache (process, tbuff, MKC_VAL_WRITE_ALL, PROC_DBG_WRITE_LOCAL);
   }
 
   return false;
 }
 
 void
-process_stmt_executable (process_t *process, value_t *valnm)
+procstmt_stmt_executable (procstmt_t *process, value_t *valnm)
 {
   char            nm [MKC_VNAME_MAX];
   char            execnm [MKC_VNAME_MAX];
@@ -1938,8 +1938,8 @@ process_stmt_executable (process_t *process, value_t *valnm)
 
 
   mstimestart (&starttm);
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   sv_value_get_str (process->sv, valnm, nm, sizeof (nm));
   snprintf (execnm, sizeof (execnm), "%s%s", nm, process->ext_exec);
@@ -1988,11 +1988,11 @@ process_stmt_executable (process_t *process, value_t *valnm)
     tvalue = list_get_by_idx (process->attr.sourcelist, sidx);
     sv_value_get_str (process->sv, tvalue, srcpath, MKC_PATH_MAX);
 
-    process_object_name_from_source (process, srcpath, objnm, MKC_PATH_MAX);
-    process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
+    procstmt_object_name_from_source (process, srcpath, objnm, MKC_PATH_MAX);
+    procstmt_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
 
     if (! incache) {
-      process_object_source_dependency (process, objpath, srcpath, curralt->compflags);
+      procstmt_object_source_dependency (process, objpath, srcpath, curralt->compflags);
       target_create_dependency (process->target, epath, objpath);
     }
 
@@ -2000,18 +2000,18 @@ process_stmt_executable (process_t *process, value_t *valnm)
   }
 
   if (! incache) {
-    process_object_dependency (process, epath);
+    procstmt_object_dependency (process, epath);
   }
-  process_library_dependency (process, epath, incache);
+  procstmt_library_dependency (process, epath, incache);
 
   sv_set_list (process->sv, SV_T_BUILD_DATA, epath, MKC_C_BVAR_LINKFLAGS,
       curralt->linkflags, MKC_VCTXT_BUILD);
   sv_set_list (process->sv, SV_T_BUILD_DATA, epath, MKC_C_BVAR_LIBS,
       curralt->libs, MKC_VCTXT_BUILD);
 
-  process_set_runpath (process, epath);
+  procstmt_set_runpath (process, epath);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, epath);
   tmppath_release (process->tmppath, objnm);
   tmppath_release (process->tmppath, objpath);
@@ -2030,7 +2030,7 @@ process_stmt_executable (process_t *process, value_t *valnm)
 }
 
 void
-process_stmt_function_call (process_t *process,
+procstmt_stmt_function_call (procstmt_t *process,
     value_t *valparams, value_t *valfuncargs)
 {
   list_t      *paramlist = NULL;
@@ -2084,19 +2084,19 @@ process_stmt_function_call (process_t *process,
 
     nmval = list_get_by_idx (paramlist, nmidx);
 
-    process_local_set (process, nmval, &retvalue);
+    procstmt_local_set (process, nmval, &retvalue);
     value_free (&retvalue);
   }
 }
 
 void
-process_stmt_function_call_finish (process_t *process MKC_UNUSED)
+procstmt_stmt_function_call_finish (procstmt_t *process MKC_UNUSED)
 {
   return;
 }
 
 void
-process_stmt_library (process_t *process, value_t *valnm)
+procstmt_stmt_library (procstmt_t *process, value_t *valnm)
 {
   char            nm [MKC_VNAME_MAX];       // as supplied by user
   char            libnm [MKC_VNAME_MAX];    // with extension, version
@@ -2124,7 +2124,7 @@ process_stmt_library (process_t *process, value_t *valnm)
 
   if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
@@ -2149,8 +2149,8 @@ process_stmt_library (process_t *process, value_t *valnm)
     return;
   }
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   libvers = process->attr.str [MKC_ATTR_LIB_VERSION];
   if (libvers == NULL) {
@@ -2289,16 +2289,16 @@ process_stmt_library (process_t *process, value_t *valnm)
       if (snprintf (temp, sizeof (temp), "%s%s.%s", nm, libext, libmajorvers) < 0) {
         abort ();
       }
-      process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
+      procstmt_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
           MKC_COMP_FLAG_LIB_SONAME, temp);
     }
     if (process->attr.library_embedded_version == MKC_LIB_EMBED_VERS_VERSION) {
-      process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
+      procstmt_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
           MKC_COMP_FLAG_LIB_VERSION, libvers);
       if (snprintf (temp, sizeof (temp), "%s.0.0", libmajorvers) < 0) {
         abort ();
       }
-      process_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
+      procstmt_append_flag (process, libpath, MKC_C_BVAR_LINKFLAGS,
           MKC_COMP_FLAG_LIB_VERSION_COMPAT, temp);
     }
   }
@@ -2314,11 +2314,11 @@ process_stmt_library (process_t *process, value_t *valnm)
     valsrc = list_get_by_idx (process->attr.sourcelist, sidx);
     sv_value_get_str (process->sv, valsrc, srcpath, MKC_PATH_MAX);
 
-    process_object_name_from_source (process, srcpath, objnm, MKC_PATH_MAX);
-    process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
+    procstmt_object_name_from_source (process, srcpath, objnm, MKC_PATH_MAX);
+    procstmt_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
 
     if (! incache) {
-      process_object_source_dependency (process, objpath, srcpath, curralt->compflags);
+      procstmt_object_source_dependency (process, objpath, srcpath, curralt->compflags);
       target_create_dependency (process->target, libpath, objpath);
     }
     if (isshared) {
@@ -2329,9 +2329,9 @@ process_stmt_library (process_t *process, value_t *valnm)
   }
 
   if (! incache) {
-    process_object_dependency (process, libpath);
+    procstmt_object_dependency (process, libpath);
   }
-  process_library_dependency (process, libpath, incache);
+  procstmt_library_dependency (process, libpath, incache);
   if (process->attr.library_version_style != MKC_LIB_VERS_NONE) {
     if (linkmethod != NULL) {
       sv_set_str (process->sv, SV_T_BUILD_DATA, libpath,
@@ -2339,9 +2339,9 @@ process_stmt_library (process_t *process, value_t *valnm)
     }
   }
 
-  process_set_runpath (process, libpath);
+  procstmt_set_runpath (process, libpath);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
   tmppath_release (process->tmppath, libpath);
   tmppath_release (process->tmppath, objnm);
@@ -2352,26 +2352,26 @@ process_stmt_library (process_t *process, value_t *valnm)
 }
 
 void
-process_stmt_loadcache (process_t *process, value_t *valvers)
+procstmt_stmt_loadcache (procstmt_t *process, value_t *valvers)
 {
   int     version;
 
   version = sv_value_get_integer (process->sv, valvers);
   if (version != MKC_CACHE_VERS_1) {
     mkc_message (MKC_V_BASIC, "-- cache version mismatch\n");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
   process->inloadcache = true;
   sv_set_fromcache (process->sv, true);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return;
 }
 
 void
-process_stmt_loadcache_post (process_t *process)
+procstmt_stmt_loadcache_post (procstmt_t *process)
 {
   bool        changed = false;
   value_t     * value;
@@ -2389,10 +2389,10 @@ process_stmt_loadcache_post (process_t *process)
     path_build (MKC_PATHBLD_MKCFILES, tbuff, MKC_PATH_MAX, "internal-log.txt", process->mkcerr);
     mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_APPEND);
 
-    process_set_defaults (process);
-    process_initial_checks (process);
-    process_get_path (process);
-    process_find_executables (process);
+    procstmt_set_defaults (process);
+    procstmt_initial_checks (process);
+    procstmt_get_path (process);
+    procstmt_find_executables (process);
     check_getconf (process->check);
 
     path_build (MKC_PATHBLD_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
@@ -2415,12 +2415,12 @@ process_stmt_loadcache_post (process_t *process)
   if (value != NULL) {
     sv_value_get_str (process->sv, value, tbuff, MKC_PATH_MAX);
     if (*tbuff) {
-      process_set_project_name (process, tbuff);
+      procstmt_set_project_name (process, tbuff);
     }
   }
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   /* the changed flag will invalidate certain cached items */
   process->mkc_changed = changed;
@@ -2429,14 +2429,14 @@ process_stmt_loadcache_post (process_t *process)
   process->inloadcache = false;
   process->mkcoptions->cache_loaded = true;
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
 
   return;
 }
 
 void
-process_stmt_mark (process_t *process,
+procstmt_stmt_mark (procstmt_t *process,
     value_t *vala, value_t *valb)
 {
   char    nm [MKC_VNAME_MAX];
@@ -2450,7 +2450,7 @@ process_stmt_mark (process_t *process,
   sv_value_get_str (process->sv, valb, val, sizeof (val));
   if (*nm == '\0') {
     mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
@@ -2462,12 +2462,12 @@ process_stmt_mark (process_t *process,
     mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_MARK, 0, NULL);
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return;
 }
 
 void
-process_stmt_mkdir (process_t *process, value_t *val)
+procstmt_stmt_mkdir (procstmt_t *process, value_t *val)
 {
   char    * path = NULL;
 
@@ -2493,20 +2493,20 @@ process_stmt_mkdir (process_t *process, value_t *val)
   }
 
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, path);
     return;
   }
 
   dirop_make (path, process->mkcerr);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, path);
   return;
 }
 
 void
-process_stmt_move (process_t *process, value_t *vala, value_t *valb)
+procstmt_stmt_move (procstmt_t *process, value_t *vala, value_t *valb)
 {
   char        * from;
   char        * target;
@@ -2519,7 +2519,7 @@ process_stmt_move (process_t *process, value_t *vala, value_t *valb)
 
   if (path_is_absolute (target)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, target);
     return;
   }
@@ -2533,7 +2533,7 @@ process_stmt_move (process_t *process, value_t *vala, value_t *valb)
 
   if (path_is_absolute (from)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, from);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, target);
     tmppath_release (process->tmppath, from);
     return;
@@ -2551,14 +2551,14 @@ process_stmt_move (process_t *process, value_t *vala, value_t *valb)
   }
   fileop_file_move (from, ntarget);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, target);
   tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, from);
 }
 
 void
-process_stmt_object (process_t *process, value_t *valnm)
+procstmt_stmt_object (procstmt_t *process, value_t *valnm)
 {
   char            objwithext [MKC_VNAME_MAX];
   char            objnm [MKC_VNAME_MAX];
@@ -2571,8 +2571,8 @@ process_stmt_object (process_t *process, value_t *valnm)
   bool            incache = false;
 
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   sv_value_get_str (process->sv, valnm, objnm, sizeof (objnm));
 
@@ -2614,20 +2614,20 @@ process_stmt_object (process_t *process, value_t *valnm)
     sv_value_get_str (process->sv, valsrc, srcpath, MKC_PATH_MAX);
 
     if (! incache) {
-      process_object_source_dependency (process, objpath, srcpath, curralt->compflags);
+      procstmt_object_source_dependency (process, objpath, srcpath, curralt->compflags);
     }
 
     target_object_source (process->target, objpath, srcpath);
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, objpath);
   tmppath_release (process->tmppath, srcpath);
   return;
 }
 
 void
-process_stmt_print (process_t *process, value_t *value, int depth)
+procstmt_stmt_print (procstmt_t *process, value_t *value, int depth)
 {
   value_t   retvalue;
   char      * tbuff = NULL;
@@ -2657,7 +2657,7 @@ process_stmt_print (process_t *process, value_t *value, int depth)
 }
 
 void
-process_stmt_profile (process_t *process, value_t *valnm)
+procstmt_stmt_profile (procstmt_t *process, value_t *valnm)
 {
   char        nm [MKC_VNAME_MAX];
 
@@ -2667,20 +2667,20 @@ process_stmt_profile (process_t *process, value_t *valnm)
 }
 
 void
-process_stmt_profile_post (process_t *process)
+procstmt_stmt_profile_post (procstmt_t *process)
 {
   sv_reset_profile (process->sv);
 }
 
 void
-process_stmt_project (process_t *process, value_t *valnm)
+procstmt_stmt_project (procstmt_t *process, value_t *valnm)
 {
   char      projnm [MKC_VNAME_MAX];
   char      * tbuff;
 
   sv_value_get_str (process->sv, valnm, projnm, sizeof (projnm));
 
-  process_set_project_name (process, projnm);
+  procstmt_set_project_name (process, projnm);
   process->dfltcompiler = process->attr.currcompiler;
 
   sv_set_str (process->sv, SV_T_INTERNAL,
@@ -2690,12 +2690,12 @@ process_stmt_project (process_t *process, value_t *valnm)
   mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
   tmppath_release (process->tmppath, tbuff);
 
-  process_set_project_var (process, MKC_ATTR_COMPANY, MKC_C_PROJECT_COMPANY);
-  process_set_project_var (process, MKC_ATTR_COPYRIGHT, MKC_C_PROJECT_COPYRIGHT);
-  process_set_project_var (process, MKC_ATTR_DESCRIPTION, MKC_C_PROJECT_DESCRIPTION);
-  process_set_project_var (process, MKC_ATTR_LIB_VERSION, MKC_C_PROJECT_LIB_VERS);
-  process_set_project_var (process, MKC_ATTR_LICENSE, MKC_C_PROJECT_LICENSE);
-  process_set_project_var (process, MKC_ATTR_VERSION, MKC_C_PROJECT_VERS);
+  procstmt_set_project_var (process, MKC_ATTR_COMPANY, MKC_C_PROJECT_COMPANY);
+  procstmt_set_project_var (process, MKC_ATTR_COPYRIGHT, MKC_C_PROJECT_COPYRIGHT);
+  procstmt_set_project_var (process, MKC_ATTR_DESCRIPTION, MKC_C_PROJECT_DESCRIPTION);
+  procstmt_set_project_var (process, MKC_ATTR_LIB_VERSION, MKC_C_PROJECT_LIB_VERS);
+  procstmt_set_project_var (process, MKC_ATTR_LICENSE, MKC_C_PROJECT_LICENSE);
+  procstmt_set_project_var (process, MKC_ATTR_VERSION, MKC_C_PROJECT_VERS);
 
   if (process->attr.str [MKC_ATTR_VERSION] != NULL) {
     int     count;
@@ -2727,19 +2727,19 @@ process_stmt_project (process_t *process, value_t *valnm)
         msprojvers, MKC_VCTXT_NO_SAVE);
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return;
 }
 
 void
-process_stmt_project_post (process_t *process)
+procstmt_stmt_project_post (procstmt_t *process)
 {
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 }
 
 void
-process_stmt_remove (process_t *process, value_t *val)
+procstmt_stmt_remove (procstmt_t *process, value_t *val)
 {
   char    * path = NULL;
   bool    haserr = false;
@@ -2762,7 +2762,7 @@ process_stmt_remove (process_t *process, value_t *val)
   }
 
   if (! haserr && ! fileop_exists (path)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, path);
     return;
   }
@@ -2775,20 +2775,20 @@ process_stmt_remove (process_t *process, value_t *val)
   }
 
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, path);
     return;
   }
 
   fileop_file_delete (path);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, path);
   return;
 }
 
 void
-process_stmt_rmdir (process_t *process, value_t *val)
+procstmt_stmt_rmdir (procstmt_t *process, value_t *val)
 {
   char    * path = NULL;
   bool    haserr = false;
@@ -2818,20 +2818,20 @@ process_stmt_rmdir (process_t *process, value_t *val)
   }
 
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, path);
     return;
   }
 
   dirop_delete (path, DIROP_ALL, process->mkcerr);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, path);
   return;
 }
 
 int
-process_stmt_set (process_t *process,
+procstmt_stmt_set (procstmt_t *process,
     value_t *valnm, value_t *value, bool local)
 {
   char            * nm = NULL;
@@ -2846,7 +2846,7 @@ process_stmt_set (process_t *process,
   }
   if (valnm == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_NULL_ARGUMENT, 0, NULL);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return trc;
   }
 
@@ -2856,13 +2856,13 @@ process_stmt_set (process_t *process,
 
   sv_value_get_str (process->sv, valnm, nm, MKC_PATH_MAX);
   if (mkc_error_chk_err (process->mkcerr)) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, nm);
     return trc;
   }
   if (*nm == '\0') {
     mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, nm);
     return trc;
   }
@@ -2872,7 +2872,7 @@ process_stmt_set (process_t *process,
   sv_value_get_value (process->sv, value, &retvalue);
   if (mkc_error_chk_err (process->mkcerr)) {
     value_free (&retvalue);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, nm);
     return trc;
   }
@@ -2935,7 +2935,7 @@ process_stmt_set (process_t *process,
     trc = MKC_OK;
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   value_free (&retvalue);
   tmppath_release (process->tmppath, nm);
 
@@ -2943,7 +2943,7 @@ process_stmt_set (process_t *process,
 }
 
 void
-process_stmt_link (process_t *process, value_t *vala, value_t *valb,
+procstmt_stmt_link (procstmt_t *process, value_t *vala, value_t *valb,
     astnode_token_t asttype)
 {
   char        * from = NULL;
@@ -2954,7 +2954,7 @@ process_stmt_link (process_t *process, value_t *vala, value_t *valb,
   sv_value_get_str (process->sv, vala, from, MKC_PATH_MAX);
   if (path_is_absolute (from)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, from);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, from);
     return;
   }
@@ -2963,7 +2963,7 @@ process_stmt_link (process_t *process, value_t *vala, value_t *valb,
   sv_value_get_str (process->sv, valb, target, MKC_PATH_MAX);
   if (path_is_absolute (target)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, target);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, from);
     tmppath_release (process->tmppath, target);
     return;
@@ -2979,13 +2979,13 @@ fprintf (stderr, "p: link-copy: target: %s\n", target);
   }
   fileop_link_copy (from, target, type, process->mkcerr);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, target);
   tmppath_release (process->tmppath, from);
 }
 
 void
-process_stmt_win_resource (process_t *process, value_t *valnm,
+procstmt_stmt_win_resource (procstmt_t *process, value_t *valnm,
     astnode_token_t asttype)
 {
   char            nm [MKC_VNAME_MAX];
@@ -3002,12 +3002,12 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   value_t         * tvalue;
   char            * p;
 
-  process_check_mkc_timestamp (process);
-  process_clean_check (process);
+  procstmt_check_mkc_timestamp (process);
+  procstmt_clean_check (process);
 
   if (! process->iswindows) {
     /* this is a null operation on non-windows machines */
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
@@ -3021,7 +3021,7 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   if (asttype == MKC_T_STMT_WIN_ICON &&
       process->attr.str [MKC_ATTR_INPUT] == NULL) {
     mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "input");
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return;
   }
 
@@ -3074,7 +3074,7 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
   stpecpy (p, objnm + MKC_PATH_MAX, process->ext_object);
 // ### this creates an objnm->objpath entry in paths
 // ### check if .object has the same issue with extra path entries
-  process_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
+  procstmt_get_object_path (process, objnm, objpath, MKC_PATH_MAX);
 
   sv_set_str (process->sv, SV_T_PATHS, nm, NULL, objpath, MKC_VCTXT_BUILD);
   target_create_target (process->target, nrcpath, TGT_T_USER_FILE, NULL);
@@ -3154,7 +3154,7 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
     }
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
   tmppath_release (process->tmppath, rcpath);
   tmppath_release (process->tmppath, nrcpath);
@@ -3167,7 +3167,7 @@ process_stmt_win_resource (process_t *process, value_t *valnm,
 /* attributes */
 
 void
-process_attribute (process_t *process, value_t *valname,
+procstmt_attribute (procstmt_t *process, value_t *valname,
     astnode_token_t asttype)
 {
   char            nm [MKC_VNAME_MAX];
@@ -3308,7 +3308,7 @@ process_attribute (process_t *process, value_t *valname,
 }
 
 void
-process_attr_alternate (process_t *process)
+procstmt_attr_alternate (procstmt_t *process)
 {
   mkc_alternate_t   alt;
 
@@ -3321,7 +3321,7 @@ process_attr_alternate (process_t *process)
 }
 
 void
-process_attr_compiler (process_t *process, value_t *name)
+procstmt_attr_compiler (procstmt_t *process, value_t *name)
 {
   char            nm [MKC_VNAME_MAX];
 
@@ -3352,7 +3352,7 @@ process_attr_compiler (process_t *process, value_t *name)
 }
 
 void
-process_attr_comp_flags (process_t *process, value_t *value)
+procstmt_attr_comp_flags (procstmt_t *process, value_t *value)
 {
   list_t      * clist;
 
@@ -3369,11 +3369,11 @@ process_attr_comp_flags (process_t *process, value_t *value)
   }
 
   clist = process->attr.curralt->compflags;
-  process_valuelist_to_list (process, value, clist);
+  procstmt_valuelist_to_list (process, value, clist);
 }
 
 void
-process_attr_header (process_t *process, value_t *value)
+procstmt_attr_header (procstmt_t *process, value_t *value)
 {
   listidx_t   iteridx;
   listidx_t   lidx;
@@ -3407,7 +3407,7 @@ process_attr_header (process_t *process, value_t *value)
 }
 
 void
-process_attr_link_flags (process_t *process, value_t *value)
+procstmt_attr_link_flags (procstmt_t *process, value_t *value)
 {
   list_t      * llist;
 
@@ -3423,11 +3423,11 @@ process_attr_link_flags (process_t *process, value_t *value)
   }
 
   llist = process->attr.curralt->linkflags;
-  process_valuelist_to_list (process, value, llist);
+  procstmt_valuelist_to_list (process, value, llist);
 }
 
 void
-process_attr_libraries (process_t *process, value_t *value)
+procstmt_attr_libraries (procstmt_t *process, value_t *value)
 {
   list_t      * llist;
 
@@ -3444,11 +3444,11 @@ process_attr_libraries (process_t *process, value_t *value)
   }
 
   llist = process->attr.curralt->libs;
-  process_valuelist_to_list (process, value, llist);
+  procstmt_valuelist_to_list (process, value, llist);
 }
 
 void
-process_attr_replace (process_t *process,
+procstmt_attr_replace (procstmt_t *process,
     value_t *str, value_t *name)
 {
   if (process == NULL) {
@@ -3467,7 +3467,7 @@ process_attr_replace (process_t *process,
 }
 
 void
-process_attr_runpath (process_t *process,
+procstmt_attr_runpath (procstmt_t *process,
     value_t *type, value_t *path)
 {
   char    ** p;
@@ -3506,7 +3506,7 @@ process_attr_runpath (process_t *process,
 }
 
 void
-process_attr_list_set (process_t *process, value_t *value,
+procstmt_attr_list_set (procstmt_t *process, value_t *value,
     astnode_token_t asttype)
 {
   list_t          * list = NULL;
@@ -3541,7 +3541,7 @@ process_attr_list_set (process_t *process, value_t *value,
 }
 
 void
-process_attr_list_combine (process_t *process, value_t *value,
+procstmt_attr_list_combine (procstmt_t *process, value_t *value,
     astnode_token_t asttype)
 {
   listidx_t       iteridx;
@@ -3592,7 +3592,7 @@ process_attr_list_combine (process_t *process, value_t *value,
 
 
 int32_t
-process_check (process_t *process, value_t *valconst,
+procstmt_check (procstmt_t *process, value_t *valconst,
     astnode_token_t asttype)
 {
   int         rc = MKC_OK;
@@ -3613,9 +3613,9 @@ process_check (process_t *process, value_t *valconst,
   sv = process->sv;
   sv_value_get_str (sv, valconst, txt, sizeof (txt));
   snprintf (pfx, sizeof (pfx), "_%s_", typenames [asttype]);
-  process_create_name (process, asttype, tnm, sizeof (tnm), pfx, txt, NULL);
+  procstmt_create_name (process, asttype, tnm, sizeof (tnm), pfx, txt, NULL);
 
-  if ((value = process_chk_cache (process, txt, tnm)) != NULL) {
+  if ((value = procstmt_chk_cache (process, txt, tnm)) != NULL) {
     rc = sv_value_get_integer (sv, value);
     switch (iasttype) {
       case MKC_T_CHK_ARG_COUNT:
@@ -3631,7 +3631,7 @@ process_check (process_t *process, value_t *valconst,
         break;
       }
     }
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -3705,12 +3705,12 @@ process_check (process_t *process, value_t *valconst,
         "-- check %s: %s : %s : %d\n", typenames [asttype], txt, tnm, rc);
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return rc;
 }
 
 int32_t
-process_check_flag (process_t *process,
+procstmt_check_flag (procstmt_t *process,
     value_t *valflag, int addchk, astnode_token_t asttype)
 {
   int         rc = MKC_OK;
@@ -3766,7 +3766,7 @@ process_check_flag (process_t *process,
     if (value_is_string_type (&retvalue)) {
       sv_value_get_str (sv, &retvalue, flag, sizeof (flag));
     } else if (retvalue.vtype == MKC_VT_LIST) {
-      process_check_flag (process, &retvalue, addchk, asttype);
+      procstmt_check_flag (process, &retvalue, addchk, asttype);
       value_free (&retvalue);
       continue;
     }
@@ -3777,9 +3777,9 @@ process_check_flag (process_t *process,
       continue;
     }
 
-    process_create_name (process, asttype, tnm, sizeof (tnm), pfx, flag, NULL);
+    procstmt_create_name (process, asttype, tnm, sizeof (tnm), pfx, flag, NULL);
 
-    cvalue = process_chk_cache (process, flag, tnm);
+    cvalue = procstmt_chk_cache (process, flag, tnm);
     /* if the value is cached, no need to run the check again */
     /* but the processing to add the flag to the appropriate */
     /* variable is needed */
@@ -3860,12 +3860,12 @@ process_check_flag (process_t *process,
     list_free (tlist);
   }
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return rc;
 }
 
 int32_t
-process_chk_struct_member (process_t *process,
+procstmt_chk_struct_member (procstmt_t *process,
     value_t *valstructnm, value_t *valmembernm)
 {
   int         rc = MKC_OK;
@@ -3884,18 +3884,18 @@ process_chk_struct_member (process_t *process,
   sv = process->sv;
   sv_value_get_str (sv, valstructnm, structname, sizeof (structname));
   sv_value_get_str (sv, valmembernm, membername, sizeof (membername));
-  process_create_name (process, MKC_T_CHK_STRUCT_MEMBER, tnm, sizeof (tnm),
+  procstmt_create_name (process, MKC_T_CHK_STRUCT_MEMBER, tnm, sizeof (tnm),
       "_member_", structname, membername, NULL);
 
   snprintf (tmpdisp, sizeof (tmpdisp), "%s.%s", structname, membername);
-  if ((value = process_chk_cache (process, tmpdisp, tnm)) != NULL) {
+  if ((value = procstmt_chk_cache (process, tmpdisp, tnm)) != NULL) {
     rc = sv_value_get_integer (sv, value);
     if (rc == 0) {
       rc = MKC_ERR_FAILURE;
     } else {
       rc = MKC_OK;
     }
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -3910,12 +3910,12 @@ process_chk_struct_member (process_t *process,
   mkc_log (process->log, MKC_LOG_CHECK, "-- check struct member: %s.%s - %s\n",
       structname, membername, mkc_success_msg (rc));
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return rc;
 }
 
 int
-process_chk_shell_extract (process_t *process, value_t *valpath)
+procstmt_chk_shell_extract (procstmt_t *process, value_t *valpath)
 {
 #if ! _have_regex
   mkc_message (MKC_V_BASIC, "-- shell extract: disabled (no regex)\n", path);
@@ -3952,7 +3952,7 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
   tnm = tmppath_get (process->tmppath);
   *tnm = '\0';
 
-  process_create_name (process, MKC_T_CHK_SHELL_EXTRACT, tnm, MKC_PATH_MAX,
+  procstmt_create_name (process, MKC_T_CHK_SHELL_EXTRACT, tnm, MKC_PATH_MAX,
       "_shell_", path, NULL);
   ts = sv_get_timestamp (process->sv, SV_T_INTERNAL, tnm);
   fts = fileop_modtime (path);
@@ -4049,12 +4049,12 @@ process_chk_shell_extract (process_t *process, value_t *valpath)
   tmppath_release (process->tmppath, tnm);
 #endif
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   return MKC_OK;
 }
 
 void
-process_local_set (process_t *process, value_t *nmval,
+procstmt_local_set (procstmt_t *process, value_t *nmval,
     value_t *argval)
 {
   char            nm [MKC_VNAME_MAX];
@@ -4074,7 +4074,7 @@ process_local_set (process_t *process, value_t *nmval,
 }
 
 int32_t
-process_get_loop_limit (process_t *process)
+procstmt_get_loop_limit (procstmt_t *process)
 {
   int32_t   limit = 10000;
   value_t   *value;
@@ -4092,7 +4092,7 @@ process_get_loop_limit (process_t *process)
 }
 
 void
-process_save_cache (process_t *process, const char *outfile,
+procstmt_save_cache (procstmt_t *process, const char *outfile,
     value_write_t flag, int dbgflag)
 {
   scopedvar_t     * sv;
@@ -4145,12 +4145,12 @@ process_save_cache (process_t *process, const char *outfile,
     /* this only needs to be done for the 'internal' profile */
 
     if (strcmp (profname, MKC_C_PROF_NAME_INTERNAL) == 0) {
-      process_save_cache_profile (process, fh, sviter,
+      procstmt_save_cache_profile (process, fh, sviter,
           profname, &gcount, flag, dbgflag, MKC_VCTXT_SYSTEM);
-      process_save_cache_profile (process, fh, sviter,
+      procstmt_save_cache_profile (process, fh, sviter,
           profname, &gcount, flag, dbgflag, MKC_VCTXT_RESET);
     }
-    process_save_cache_profile (process, fh, sviter,
+    procstmt_save_cache_profile (process, fh, sviter,
         profname, &gcount, flag, dbgflag, MKC_VCTXT_MAX);
   }
   sv_iter_finish (sviter);
@@ -4164,7 +4164,7 @@ process_save_cache (process_t *process, const char *outfile,
 }
 
 bool
-process_profile_is_current (process_t *process, value_t *valnm)
+procstmt_profile_is_current (procstmt_t *process, value_t *valnm)
 {
   char        nm [MKC_VNAME_MAX];
   const char  *profnm;
@@ -4184,7 +4184,7 @@ process_profile_is_current (process_t *process, value_t *valnm)
 }
 
 char *
-process_get_cache_name (process_t *process, value_t *name)
+procstmt_get_cache_name (procstmt_t *process, value_t *name)
 {
   char    * cachefn = NULL;
   char    projnm [MKC_VNAME_MAX];
@@ -4194,7 +4194,7 @@ process_get_cache_name (process_t *process, value_t *name)
   }
 
   sv_value_get_str (process->sv, name, projnm, sizeof (projnm));
-  process_set_project_name (process, projnm);
+  procstmt_set_project_name (process, projnm);
 
   cachefn = tmppath_get (process->tmppath);
   path_build (MKC_PATHBLD_CACHE_NAME, cachefn, MKC_PATH_MAX,
@@ -4207,7 +4207,7 @@ process_get_cache_name (process_t *process, value_t *name)
 }
 
 void
-process_free_cache_name (process_t *process, char *cachefn)
+procstmt_free_cache_name (procstmt_t *process, char *cachefn)
 {
   if (process == NULL || cachefn == NULL) {
     return;
@@ -4217,7 +4217,7 @@ process_free_cache_name (process_t *process, char *cachefn)
 }
 
 void
-process_set_project_name (process_t *process, const char *nm)
+procstmt_set_project_name (procstmt_t *process, const char *nm)
 {
   char      * tbuff;
 
@@ -4226,7 +4226,7 @@ process_set_project_name (process_t *process, const char *nm)
   datafree (process->projectname);
   process->projectname = strdup (nm);
   path_set_dir_relative (MKC_IDIR_PROJECT, nm);
-  process_set_path_vars (process);
+  procstmt_set_path_vars (process);
 
   path_build (MKC_PATHBLD_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
   mkc_log_open (process->log, tbuff, process->mkcoptions->loglevel, MKC_LOG_OPEN_NEW);
@@ -4234,7 +4234,7 @@ process_set_project_name (process_t *process, const char *nm)
 }
 
 bool
-process_check_task_list (process_t *process, value_t *valtask)
+procstmt_check_task_list (procstmt_t *process, value_t *valtask)
 {
   const char    ** tasks;
   int           count;
@@ -4268,7 +4268,7 @@ process_check_task_list (process_t *process, value_t *valtask)
 }
 
 void
-process_stmt_task (process_t *process, value_t *valtask)
+procstmt_stmt_task (procstmt_t *process, value_t *valtask)
 {
   char          * target_task;
 
@@ -4279,7 +4279,7 @@ process_stmt_task (process_t *process, value_t *valtask)
 }
 
 void
-process_add_task (process_t *process, value_t *valtask)
+procstmt_add_task (procstmt_t *process, value_t *valtask)
 {
   char          * target_task;
 
@@ -4302,7 +4302,7 @@ process_add_task (process_t *process, value_t *valtask)
 /* internal routines */
 
 const char *
-process_create_name (process_t *process, astnode_token_t asttype,
+procstmt_create_name (procstmt_t *process, astnode_token_t asttype,
     char *buff, size_t sz, const char *tag, ...)
 {
   char            *p;
@@ -4385,7 +4385,7 @@ process_create_name (process_t *process, astnode_token_t asttype,
 }
 
 static int
-process_initial_checks (process_t *process)
+procstmt_initial_checks (procstmt_t *process)
 {
   int         rc;
   int         isystype;
@@ -4580,16 +4580,16 @@ process_initial_checks (process_t *process)
     process->attr.library_embedded_version = MKC_LIB_EMBED_VERS_VERSION;
   }
 
-  process_set_path_vars (process);
+  procstmt_set_path_vars (process);
 
-  process_attr_clear (process);
+  procstmt_attr_clear (process);
   tmppath_release (process->tmppath, tbuff);
 
   return MKC_OK;
 }
 
 static void
-process_set_path_vars (process_t *process)
+procstmt_set_path_vars (procstmt_t *process)
 {
   char    * tbuff;
 
@@ -4607,7 +4607,7 @@ process_set_path_vars (process_t *process)
 
 
 static void
-process_set_defaults (process_t *process)
+procstmt_set_defaults (procstmt_t *process)
 {
   /* create internal constants */
 
@@ -4646,11 +4646,11 @@ process_set_defaults (process_t *process)
       MKC_C_PROFILE_NAME, NULL,
       sv_get_current_profile (process->sv), MKC_VCTXT_RESET);
 
-  process_init_build_vars (process);
+  procstmt_init_build_vars (process);
 }
 
 static void
-process_configure_create_name (process_t *process,
+procstmt_configure_create_name (procstmt_t *process,
     char *autooutnm, size_t autooutsz, char *outname, size_t outsz)
 {
   char    * tp;
@@ -4691,7 +4691,7 @@ process_configure_create_name (process_t *process,
 }
 
 static void
-process_configure_manual (process_t *process, const char *outname)
+procstmt_configure_manual (procstmt_t *process, const char *outname)
 {
   char    *data;
   char    *ndata;
@@ -4706,7 +4706,7 @@ process_configure_manual (process_t *process, const char *outname)
         errno, process->attr.str [MKC_ATTR_INPUT]);
     return;
   }
-  ndata = process_configure_substitute (process, data);
+  ndata = procstmt_configure_substitute (process, data);
   free (data);
   fh = fileop_open (outname, "w");
   if (fh == NULL) {
@@ -4722,7 +4722,7 @@ process_configure_manual (process_t *process, const char *outname)
 }
 
 static void
-process_configure_auto (process_t *process,
+procstmt_configure_auto (procstmt_t *process,
     const char *autooutnm, const char *outname, int deffalse)
 {
   FILE            * fh;
@@ -4809,7 +4809,7 @@ process_configure_auto (process_t *process,
 }
 
 static value_t *
-process_chk_cache (process_t *process, const char *disp, const char *nm)
+procstmt_chk_cache (procstmt_t *process, const char *disp, const char *nm)
 {
   value_t   * value = NULL;
 
@@ -4835,7 +4835,7 @@ process_chk_cache (process_t *process, const char *disp, const char *nm)
 }
 
 static void
-process_get_path (process_t *process)
+procstmt_get_path (procstmt_t *process)
 {
   char            * tbuff;
   char            * tpath;
@@ -4880,7 +4880,7 @@ process_get_path (process_t *process)
 }
 
 static void
-process_find_executables (process_t *process)
+procstmt_find_executables (procstmt_t *process)
 {
   char            * testpath = NULL;
   char            * chkpath = NULL;
@@ -4940,12 +4940,12 @@ process_find_executables (process_t *process)
 }
 
 static void
-process_attr_clear (process_t *process)
+procstmt_attr_clear (procstmt_t *process)
 {
   list_free (process->attr.alternates);
   process->attr.alternates = list_init (MKC_LIST_UNSORTED,
-      process_alternate_free, NULL, sizeof (mkc_alternate_t), process->mkcerr);
-  process_attr_alternate (process);
+      procstmt_alternate_free, NULL, sizeof (mkc_alternate_t), process->mkcerr);
+  procstmt_attr_alternate (process);
 
   if (list_size (process->attr.pathlist) > 0) {
     list_free (process->attr.pathlist);
@@ -4992,7 +4992,7 @@ process_attr_clear (process_t *process)
 }
 
 static mkc_user_regex_t *
-process_user_regex_init (process_t *process, const char *pattern)
+procstmt_user_regex_init (procstmt_t *process, const char *pattern)
 {
   mkc_user_regex_t    *urx;
   mkc_user_regex_t    turx;
@@ -5021,7 +5021,7 @@ process_user_regex_init (process_t *process, const char *pattern)
 }
 
 static void
-process_user_regex_free (void *turx)
+procstmt_user_regex_free (void *turx)
 {
   mkc_user_regex_t  *urx = turx;
 
@@ -5032,7 +5032,7 @@ process_user_regex_free (void *turx)
 }
 
 static int
-process_user_regex_comp (void *turxa, void *turxb)
+procstmt_user_regex_comp (void *turxa, void *turxb)
 {
   mkc_user_regex_t  *urxa = turxa;
   mkc_user_regex_t  *urxb = turxb;
@@ -5041,7 +5041,7 @@ process_user_regex_comp (void *turxa, void *turxb)
 }
 
 static char *
-process_configure_substitute (process_t *process, char *data)
+procstmt_configure_substitute (procstmt_t *process, char *data)
 {
   char      * ndata = NULL;
   list_t    * rl;
@@ -5089,7 +5089,7 @@ process_configure_substitute (process_t *process, char *data)
 }
 
 static void
-process_alternate_free (void *tchkcontext)
+procstmt_alternate_free (void *tchkcontext)
 {
   mkc_alternate_t    *alt = tchkcontext;
 
@@ -5105,7 +5105,7 @@ process_alternate_free (void *tchkcontext)
 }
 
 static void
-process_valuelist_to_list (process_t *process, value_t *value,
+procstmt_valuelist_to_list (procstmt_t *process, value_t *value,
     list_t *nlist)
 {
   listidx_t   iteridx;
@@ -5133,7 +5133,7 @@ process_valuelist_to_list (process_t *process, value_t *value,
     }
 
     if (lretvalue.vtype == MKC_VT_LIST) {
-      process_valuelist_to_list (process, &lretvalue, nlist);
+      procstmt_valuelist_to_list (process, &lretvalue, nlist);
       value_free (&lretvalue);
       continue;
     } else if (lretvalue.vtype == MKC_VT_STRING ||
@@ -5161,7 +5161,7 @@ process_valuelist_to_list (process_t *process, value_t *value,
 }
 
 static void
-process_save_cache_profile (process_t *process, FILE *fh,
+procstmt_save_cache_profile (procstmt_t *process, FILE *fh,
     sv_iter_t *sviter, const char *profname, int *tcount,
     value_write_t flag, int dbgflag, value_ctxt_t saveflag)
 {
@@ -5311,7 +5311,7 @@ process_save_cache_profile (process_t *process, FILE *fh,
 /* dependencies and timestamps, as it is not known if the */
 /* project statement exists */
 static void
-process_check_mkc_timestamp (process_t *process)
+procstmt_check_mkc_timestamp (procstmt_t *process)
 {
   int64_t     cachedts = 0;
   bool        changed = false;
@@ -5333,7 +5333,7 @@ process_check_mkc_timestamp (process_t *process)
     process->reset_build = true;
   }
 
-  process_clean_check (process);
+  procstmt_clean_check (process);
 
   /* don't revert back to false */
   if (changed) {
@@ -5346,7 +5346,7 @@ process_check_mkc_timestamp (process_t *process)
 }
 
 static void
-process_clean_check (process_t *process)
+procstmt_clean_check (procstmt_t *process)
 {
   char          * tbuff = NULL;
 
@@ -5355,7 +5355,7 @@ process_clean_check (process_t *process)
   }
 
   if (process->reset_build_data) {
-    process_clean_build_data (process);
+    procstmt_clean_build_data (process);
     process->reset_build_data = false;
   }
 
@@ -5380,7 +5380,7 @@ process_clean_check (process_t *process)
 }
 
 static void
-process_init_build_vars (process_t *process)
+procstmt_init_build_vars (procstmt_t *process)
 {
   dict_t    *dict;
 
@@ -5393,7 +5393,7 @@ process_init_build_vars (process_t *process)
 }
 
 static void
-process_set_runpath (process_t *process, const char *tgtpath)
+procstmt_set_runpath (procstmt_t *process, const char *tgtpath)
 {
   const char  * runpath_override = NULL;
   char        * runpath;
@@ -5516,7 +5516,7 @@ process_set_runpath (process_t *process, const char *tgtpath)
 }
 
 static void
-process_object_dependency (process_t *process, const char *tgtpath)
+procstmt_object_dependency (procstmt_t *process, const char *tgtpath)
 {
   char        * objpath = NULL;
   char        * objnm = NULL;
@@ -5556,7 +5556,7 @@ process_object_dependency (process_t *process, const char *tgtpath)
 }
 
 static void
-process_library_dependency (process_t *process, const char *tgtpath,
+procstmt_library_dependency (procstmt_t *process, const char *tgtpath,
     bool incache)
 {
   char      * tbuff;
@@ -5616,7 +5616,7 @@ process_library_dependency (process_t *process, const char *tgtpath,
 }
 
 static void
-process_clean_build_data (process_t *process)
+procstmt_clean_build_data (procstmt_t *process)
 {
   value_t     * value;
   dict_t      * dict;
@@ -5680,7 +5680,7 @@ process_clean_build_data (process_t *process)
 }
 
 static void
-process_object_source_dependency (process_t *process,
+procstmt_object_source_dependency (procstmt_t *process,
     const char *objpath, const char *srcpath, list_t *compflags)
 {
   target_create_target (process->target, objpath, TGT_T_OBJECT, srcpath);
@@ -5690,7 +5690,7 @@ process_object_source_dependency (process_t *process,
 }
 
 static void
-process_object_name_from_source (process_t *process,
+procstmt_object_name_from_source (procstmt_t *process,
     const char *srcpath, char *objnm, size_t objsz)
 {
   char        * p;
@@ -5706,7 +5706,7 @@ process_object_name_from_source (process_t *process,
 }
 
 static void
-process_append_flag (process_t *process,
+procstmt_append_flag (procstmt_t *process,
     const char *vname, const char *tag,
     mkc_compiler_flag_t compflag, const char *arg)
 {
@@ -5737,7 +5737,7 @@ process_append_flag (process_t *process,
 }
 
 static void
-process_get_object_path (process_t *process, const char *objnm,
+procstmt_get_object_path (procstmt_t *process, const char *objnm,
     char *objpath, size_t opsz)
 {
   value_t   * tvalue;
@@ -5752,7 +5752,7 @@ process_get_object_path (process_t *process, const char *objnm,
 }
 
 static void
-process_set_project_var (process_t *process, mkc_attr_type_t attr,
+procstmt_set_project_var (procstmt_t *process, mkc_attr_type_t attr,
     const char *varname)
 {
   if (process->attr.str [attr] != NULL) {
@@ -5763,7 +5763,7 @@ process_set_project_var (process_t *process, mkc_attr_type_t attr,
 }
 
 static void
-process_create_inst_file_shell (process_t *process MKC_UNUSED,
+procstmt_create_inst_file_shell (procstmt_t *process MKC_UNUSED,
     const char *outfile)
 {
   char    * tbuff = NULL;
@@ -5785,14 +5785,14 @@ process_create_inst_file_shell (process_t *process MKC_UNUSED,
 }
 
 static void
-process_create_inst_file_mkc (process_t *process MKC_UNUSED,
+procstmt_create_inst_file_mkc (procstmt_t *process MKC_UNUSED,
     const char *outfile MKC_UNUSED)
 {
   return;
 }
 
 static int
-process_chmod (process_t *process, value_t *arglist)
+procstmt_chmod (procstmt_t *process, value_t *arglist)
 {
   list_t            * alist;
   listidx_t         aiteridx;
@@ -5806,11 +5806,11 @@ process_chmod (process_t *process, value_t *arglist)
   value_t           * valarg;
 
   if (arglist == NULL) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
   if (arglist->vtype != MKC_VT_LIST) {
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -5819,7 +5819,7 @@ process_chmod (process_t *process, value_t *arglist)
   /* one argument: just the filename, print the permissions */
   if (asz < 1) {
     mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, NULL);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     return rc;
   }
 
@@ -5833,7 +5833,7 @@ process_chmod (process_t *process, value_t *arglist)
 
   if (path_is_absolute (outfile)) {
     mkc_error_set (process->mkcerr, MKC_ERR_PATH_IS_ABSOLUTE, 0, outfile);
-    process_attr_clear (process);
+    procstmt_attr_clear (process);
     tmppath_release (process->tmppath, outfile);
     tmppath_release (process->tmppath, arg);
     return rc;
@@ -5854,11 +5854,11 @@ process_chmod (process_t *process, value_t *arglist)
     } else {
       p = stpecpy (p, p + MKC_PATH_MAX, "-");
     }
-    p = process_perm_disp (p, MKC_PATH_MAX, chmod_mode,
+    p = procstmt_perm_disp (p, MKC_PATH_MAX, chmod_mode,
         S_IRUSR, S_IWUSR, S_ISUID, S_IXUSR, 0);
-    p = process_perm_disp (p, MKC_PATH_MAX, chmod_mode,
+    p = procstmt_perm_disp (p, MKC_PATH_MAX, chmod_mode,
         S_IRGRP, S_IWGRP, S_ISGID, S_IXGRP, 0);
-    p = process_perm_disp (p, MKC_PATH_MAX, chmod_mode,
+    p = procstmt_perm_disp (p, MKC_PATH_MAX, chmod_mode,
         S_IROTH, S_IWOTH, 0, S_IXOTH, S_ISVTX);
 
     mkc_message (MKC_V_BASIC, "permissions: %s %s\n", arg, outfile);
@@ -5870,7 +5870,7 @@ process_chmod (process_t *process, value_t *arglist)
   /* multiple arguments: set the permissions */
 
   /* regex from the manual page */
-  rxchmod = process_user_regex_init (process,
+  rxchmod = procstmt_user_regex_init (process,
       "([ugoa]+)=([rwx]*)");
   if (rxchmod == NULL) {
     return rc;
@@ -5907,15 +5907,15 @@ process_chmod (process_t *process, value_t *arglist)
       for (char *p = match [2]; *p; ++p) {
         switch (*p) {
           case 'x': {
-            arg_mode = process_perm_set (arg_mode, *t, S_IXUSR, S_IXGRP, S_IXOTH);
+            arg_mode = procstmt_perm_set (arg_mode, *t, S_IXUSR, S_IXGRP, S_IXOTH);
             break;
           }
           case 'r': {
-            arg_mode = process_perm_set (arg_mode, *t, S_IRUSR, S_IRGRP, S_IROTH);
+            arg_mode = procstmt_perm_set (arg_mode, *t, S_IRUSR, S_IRGRP, S_IROTH);
             break;
           }
           case 'w': {
-            arg_mode = process_perm_set (arg_mode, *t, S_IWUSR, S_IWGRP, S_IWOTH);
+            arg_mode = procstmt_perm_set (arg_mode, *t, S_IWUSR, S_IWGRP, S_IWOTH);
             break;
           }
         } /* switch permission value */
@@ -5933,7 +5933,7 @@ process_chmod (process_t *process, value_t *arglist)
 }
 
 static char *
-process_perm_disp (char *p, size_t bsz, mode_t mode,
+procstmt_perm_disp (char *p, size_t bsz, mode_t mode,
     mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm,
     mode_t stickyperm)
 {
@@ -5962,7 +5962,7 @@ process_perm_disp (char *p, size_t bsz, mode_t mode,
 }
 
 static mode_t
-process_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o)
+procstmt_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o)
 {
   switch (type) {
     case 'u': { mode |= u; break; }
@@ -5977,7 +5977,7 @@ process_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o)
 /* debug processing */
 
 static void
-process_dbg_print_var (process_t *process, const char *profname)
+procstmt_dbg_print_var (procstmt_t *process, const char *profname)
 {
   sv_iter_t         * sviter;
   bool              intest = false;
@@ -6074,7 +6074,7 @@ process_dbg_print_var (process_t *process, const char *profname)
 }
 
 static void
-process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag)
+procstmt_dbg_print_prof (procstmt_t *process, sv_iter_flag_t sviterflag)
 {
   scopedvar_t * sv;
   sv_iter_t   * sviter = NULL;
@@ -6111,7 +6111,7 @@ process_dbg_print_prof (process_t *process, sv_iter_flag_t sviterflag)
 }
 
 static void
-process_dbg_print_path (process_t *process)
+procstmt_dbg_print_path (procstmt_t *process)
 {
   char    * tbuff = NULL;
 
@@ -6126,7 +6126,7 @@ process_dbg_print_path (process_t *process)
 }
 
 static void
-process_dbg_print_int_var (process_t *process)
+procstmt_dbg_print_int_var (procstmt_t *process)
 {
   fprintf (stdout, "== internal variables\n");
   fprintf (stdout, "  project-name: %s\n", process->projectname);
@@ -6145,7 +6145,7 @@ process_dbg_print_int_var (process_t *process)
 }
 
 static void
-process_dbg_print_info (process_t *process MKC_UNUSED)
+procstmt_dbg_print_info (procstmt_t *process MKC_UNUSED)
 {
   fprintf (stdout, "== info\n");
   fprintf (stdout, "  int %zd\n", sizeof (int));
