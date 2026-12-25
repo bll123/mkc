@@ -1,0 +1,9 @@
+-rwxrwxrwx tt.txt
+-rwxrwx--- tt.txt
+-rwxrwxr-- tt.txt
+-rwxrwxrw- tt.txt
+-rwx------ tt.txt
+-rw-rw-rw- tt.txt
+-rw----rw- tt.txt
+-rw---srw- tt.txt
+-rw---srwT tt.txt

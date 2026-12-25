@@ -1,9 +1,8 @@
 /*
  * Copyright 2026 Brad Lanam Pleasant Hill CA
  */
-/* msys2 on windows has a 'process.h' */
-#ifndef INC_MKC_PROCESS_H
-#define INC_MKC_PROCESS_H
+#ifndef INC_MKC_PROCSTMT_H
+#define INC_MKC_PROCSTMT_H
 
 #include <stdint.h>
 
@@ -111,4 +110,4 @@ void procstmt_add_task (procstmt_t *process, value_t *valtask);
 }
 #endif
 
-#endif /* INC_MKC_PROCESS_H */
+#endif /* INC_MKC_PROCSTMT_H */

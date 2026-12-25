@@ -1,0 +1,26 @@
+.project tt;
+
+.command touch tt.txt;
+
+.chmod a=rwx tt.txt;
+.chmod tt.txt;
+# all 'other' bits should be cleared
+.chmod o= tt.txt;
+.chmod tt.txt;
+.chmod o+r tt.txt;
+.chmod tt.txt;
+# read bit should not be cleared
+.chmod o+w tt.txt;
+.chmod tt.txt;
+.chmod a= u+rwx tt.txt;
+.chmod tt.txt;
+.chmod a=rwx a-x tt.txt;
+.chmod tt.txt;
+.chmod g= tt.txt;
+.chmod tt.txt;
+.chmod g+sx tt.txt;
+.chmod tt.txt;
+.chmod u+t tt.txt;
+.chmod tt.txt;
+
+.remove tt.txt;

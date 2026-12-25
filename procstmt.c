@@ -1,7 +1,6 @@
 /*
  * Copyright 2026 Brad Lanam Pleasant Hill CA
  */
-/* msys2 on windows has a 'process.h' */
 
 #ifndef MKC_BOOTSTRAP
 # include "mkc_config.h"
@@ -24,6 +23,7 @@
 #include "asttoken.h"
 #include "attribute.h"
 #include "chararr.h"
+#include "chmod.h"
 #include "compile.h"
 #include "const.h"
 #include "context.h"
@@ -51,18 +51,6 @@
 #include "toposort.h"
 #include "value.h"
 #include "var.h"      // for debugging
-
-/* These are not available on windows. */
-/* Set these to some value that will be false. */
-#if ! defined (S_ISUID)
-# define S_ISUID 0xffff
-#endif
-#if ! defined (S_ISGID)
-# define S_ISGID 0xffff
-#endif
-#if ! defined (S_ISVTX)
-# define S_ISVTX 0xffff
-#endif
 
 enum {
   MKC_AUTO_DEFINE_FALSE,
@@ -104,6 +92,7 @@ typedef struct procstmt_t {
   mkc_log_t         * log;
   mkc_option_t      * mkcoptions;
   char              * projectname;
+  chmod_t           * chm;
   /* filename extensions */
   const char        * ext_object;
   const char        * ext_exec;
@@ -277,8 +266,6 @@ static void procstmt_set_project_var (procstmt_t *process, mkc_attr_type_t attr,
 static void procstmt_create_inst_file_shell (procstmt_t *process, const char *outfile);
 static void procstmt_create_inst_file_mkc (procstmt_t *process, const char *outfile);
 static int procstmt_chmod (procstmt_t *process, value_t *arglist);
-static char * procstmt_perm_disp (char *buff, size_t bsz, mode_t mode, mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm, mode_t stickyperm);
-static mode_t procstmt_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o);
 
 static void procstmt_dbg_print_var (procstmt_t *process, const char *pname);
 static void procstmt_dbg_print_prof (procstmt_t *process, sv_iter_flag_t sviterflag);
@@ -377,6 +364,8 @@ procstmt_init (scopedvar_t *sv,
   process->variadicmacro = MKC_VARIADIC_MACRO_SUPPORTED;
   process->compiler_mm = false;
 
+  process->chm = chmod_init (process->mkcerr);
+
   tbuff = tmppath_get (process->tmppath);
 
   stpecpy (tbuff, tbuff + MKC_PATH_MAX,
@@ -469,18 +458,15 @@ procstmt_free (procstmt_t *process)
   list_free (process->attr.commandlist);
   list_free (process->attr.sourcelist);
   list_free (process->attr.objectlist);
-  if (process->rxshellvar != NULL) {
 #if _have_regex
-    mkc_regex_free (process->rxshellvar);
+  mkc_regex_free (process->rxshellvar);
 #endif
-  }
-  if (process->rxincguard != NULL) {
 #if _have_regex
-    mkc_regex_free (process->rxincguard);
+  mkc_regex_free (process->rxincguard);
 #endif
-  }
   list_free (process->user_rx_list);
 
+  chmod_free (process->chm);
   tmppath_free (process->tmppath);
   free (process);
 }
@@ -5801,8 +5787,6 @@ procstmt_chmod (procstmt_t *process, value_t *arglist)
   int               rc = MKC_ERR_FAILURE;
   char              * arg;
   char              * outfile;
-  mode_t            chmod_mode = 0;
-  mkc_user_regex_t  * rxchmod;
   value_t           * valarg;
 
   if (arglist == NULL) {
@@ -5839,49 +5823,18 @@ procstmt_chmod (procstmt_t *process, value_t *arglist)
     return rc;
   }
 
+  /* start with the current permissions */
+  chmod_set_file (process->chm, outfile);
+
   if (asz == 1) {
-    char    * p;
-
-    chmod_mode = fileop_perms (outfile);
-    p = arg;
-
-    if ((chmod_mode & S_IFMT) == S_IFDIR) {
-      p = stpecpy (p, p + MKC_PATH_MAX, "d");
-#if defined (S_IFLNK)
-    } else if ((chmod_mode & S_IFMT) == S_IFLNK) {
-      p = stpecpy (p, p + MKC_PATH_MAX, "l");
-#endif
-    } else {
-      p = stpecpy (p, p + MKC_PATH_MAX, "-");
-    }
-    p = procstmt_perm_disp (p, MKC_PATH_MAX, chmod_mode,
-        S_IRUSR, S_IWUSR, S_ISUID, S_IXUSR, 0);
-    p = procstmt_perm_disp (p, MKC_PATH_MAX, chmod_mode,
-        S_IRGRP, S_IWGRP, S_ISGID, S_IXGRP, 0);
-    p = procstmt_perm_disp (p, MKC_PATH_MAX, chmod_mode,
-        S_IROTH, S_IWOTH, 0, S_IXOTH, S_ISVTX);
-
-    mkc_message (MKC_V_BASIC, "permissions: %s %s\n", arg, outfile);
+    chmod_perm_display (process->chm, arg, MKC_PATH_MAX);
     tmppath_release (process->tmppath, outfile);
     tmppath_release (process->tmppath, arg);
     return MKC_OK;
   }
 
-  /* multiple arguments: set the permissions */
-
-  /* regex from the manual page */
-  rxchmod = procstmt_user_regex_init (process,
-      "([ugoa]+)=([rwx]*)");
-  if (rxchmod == NULL) {
-    return rc;
-  }
-
   list_iter_start (alist, &aiteridx);
   while ((aidx = list_iter_next (alist, &aiteridx)) != MKC_ITER_FINISH) {
-    mode_t    arg_mode;
-    int       matchcount;
-    char      ** match = NULL;
-
     if (aidx == asz - 1) {
       break;
     }
@@ -5889,89 +5842,13 @@ procstmt_chmod (procstmt_t *process, value_t *arglist)
     valarg = list_get_by_idx (alist, aidx);
     sv_value_get_str (process->sv, valarg, arg, MKC_PATH_MAX);
 
-    mkc_regex_get_reset (rxchmod->rx);
-    match = mkc_regex_get (rxchmod->rx, arg, &matchcount);
-    if (matchcount != 3) {
-      mkc_error_set (process->mkcerr, MKC_ERR_INVALID_ARGUMENT, 0, arg);
-      rc = MKC_ERR_FAILURE;
-      tmppath_release (process->tmppath, outfile);
-      tmppath_release (process->tmppath, arg);
-      return rc;
-    }
-
-    /* first create the bit mask */
-    /* do this in a verbose fashion so that there are no assumptions */
-    /* about bit values */
-    arg_mode = 0;
-    for (char *t = match [1]; *t; ++t) {
-      for (char *p = match [2]; *p; ++p) {
-        switch (*p) {
-          case 'x': {
-            arg_mode = procstmt_perm_set (arg_mode, *t, S_IXUSR, S_IXGRP, S_IXOTH);
-            break;
-          }
-          case 'r': {
-            arg_mode = procstmt_perm_set (arg_mode, *t, S_IRUSR, S_IRGRP, S_IROTH);
-            break;
-          }
-          case 'w': {
-            arg_mode = procstmt_perm_set (arg_mode, *t, S_IWUSR, S_IWGRP, S_IWOTH);
-            break;
-          }
-        } /* switch permission value */
-      } /* for each permission value */
-    } /* for each access type */
-
-    mkc_regex_get_free (match);
-    chmod_mode |= arg_mode;
+    chmod_process_argument (process->chm, arg);
   } /* for each argument */
 
-  fileop_chmod (outfile, chmod_mode);
+  chmod_set (process->chm);
 
   tmppath_release (process->tmppath, arg);
   return rc;
-}
-
-static char *
-procstmt_perm_disp (char *p, size_t bsz, mode_t mode,
-    mode_t rperm, mode_t wperm, mode_t setperm, mode_t xperm,
-    mode_t stickyperm)
-{
-  if ((mode & rperm) == rperm) {
-    p = stpecpy (p, p + bsz, "r");
-  } else {
-    p = stpecpy (p, p + bsz, "-");
-  }
-
-  if ((mode & wperm) == wperm) {
-    p = stpecpy (p, p + bsz, "w");
-  } else {
-    p = stpecpy (p, p + bsz, "-");
-  }
-
-  if (setperm != 0 && (mode & setperm) == setperm) {
-    p = stpecpy (p, p + bsz, "s");
-  } else if (stickyperm != 0 && (mode & stickyperm) == stickyperm) {
-    p = stpecpy (p, p + bsz, "T");
-  } else if ((mode & xperm) == xperm) {
-    p = stpecpy (p, p + bsz, "x");
-  } else {
-    p = stpecpy (p, p + bsz, "-");
-  }
-  return p;
-}
-
-static mode_t
-procstmt_perm_set (mode_t mode, uint type, mode_t u, mode_t g, mode_t o)
-{
-  switch (type) {
-    case 'u': { mode |= u; break; }
-    case 'g': { mode |= g; break; }
-    case 'o': { mode |= o; break; }
-    case 'a': { mode |= u | g | o; break; }
-  }
-
-  return mode;
 }
 
 /* debug processing */
