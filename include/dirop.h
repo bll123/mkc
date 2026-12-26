@@ -14,8 +14,10 @@ extern "C" {
 #endif
 
 enum {
-  DIROP_ALL             = 0,
-  DIROP_ONLY_IF_EMPTY   = (1 << 0),
+  DIROP_NONE,
+  DIROP_ALL,
+  DIROP_ONLY_IF_EMPTY,
+  DIROP_COPY_PERMS,
 };
 
 enum {
@@ -35,7 +37,7 @@ int dirop_make (const char *dirname, mkc_error_t *mkcerr);
 int dirop_delete (const char *dir, int flags, mkc_error_t *mkcerr);
 MKC_NODISCARD list_t * dirop_basic_list (const char *dirname, mkc_error_t *mkcerr);
 MKC_NODISCARD list_t * dirop_list_recursive (const char *dirname, int flags, mkc_error_t *mkcerr);
-int dirop_copy (const char *fromdir, const char *todir, mkc_error_t *mkcerr);
+int dirop_copy (const char *fromdir, const char *todir, int flags, mkc_error_t *mkcerr);
 
 #if defined (__cplusplus) || defined (c_plusplus)
 } /* extern C */

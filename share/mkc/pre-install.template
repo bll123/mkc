@@ -1,0 +1,13 @@
+#!/bin/bash
+#
+# This code is in the public domain.
+#
+# pre-install scripts:
+#   finalize the staging directory setup.
+#
+
+PROJECT=$1
+STAGEDIR=$2
+DESTINATION=$3
+
+exit 0

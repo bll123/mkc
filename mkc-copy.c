@@ -19,19 +19,29 @@
 #include "fileop.h"
 #include "mkc_def.h"
 #include "mkc_error.h"
+#include "mkc_nodiscard.h"
 #include "strutil.h"
 #include "tmppath.h"
 
-static void process_copy (argcopy_t *argcopy, mkc_error_t *mkcerr);
+typedef struct mkc_copy_opt_t {
+  bool      copy_contents;
+  bool      verbose;
+} mkc_copy_opt_t;
+
+static void process_copy (argcopy_t *argcopy, mkc_copy_opt_t *copyopt, mkc_error_t *mkcerr);
 static void print_version (void);
-static void process_arguments (int targc, char * const *targv);
+static void process_arguments (int targc, char * const *targv, mkc_copy_opt_t *copyopt);
 
 int
 main (int argc, char *argv [])
 {
   mkc_error_t     * mkcerr = NULL;
+  mkc_copy_opt_t  copyopt;
   argcopy_t       argcopy;
   int             rc = 0;
+
+  copyopt.copy_contents = false;
+  copyopt.verbose = false;
 
   mkcerr = mkc_error_init ();
   args_copy (&argcopy, argc, argv, mkcerr);
@@ -42,9 +52,8 @@ main (int argc, char *argv [])
     return rc;
   }
 
-  process_arguments (argcopy.nargc, argcopy.utf8argv);
-
-  process_copy (&argcopy, mkcerr);
+  process_arguments (argcopy.nargc, argcopy.utf8argv, &copyopt);
+  process_copy (&argcopy, &copyopt, mkcerr);
 
   rc = mkc_error_value (mkcerr);
   mkc_error_free (mkcerr);
@@ -54,7 +63,7 @@ main (int argc, char *argv [])
 }
 
 static void
-process_copy (argcopy_t *argcopy, mkc_error_t *mkcerr)
+process_copy (argcopy_t *argcopy, mkc_copy_opt_t *copyopt, mkc_error_t *mkcerr)
 {
   tmppath_t       * tmppath;
   const char      * target;
@@ -76,6 +85,7 @@ process_copy (argcopy_t *argcopy, mkc_error_t *mkcerr)
   if (fileop_is_directory (target)) {
     isdir = true;
   }
+fprintf (stderr, "target: %s\n", target);
 
   tmppath = tmppath_init (mkcerr, 3, "mkc-copy");
 
@@ -92,12 +102,16 @@ process_copy (argcopy_t *argcopy, mkc_error_t *mkcerr)
     p = stpecpy (ntarget, ntarget + MKC_PATH_MAX, target);
     from = argcopy->utf8argv [idx];
 
+fprintf (stderr, "from: %s\n", from);
     if (isdir) {
       const char  * fn;
 
-      p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
-      fn = fileop_filename (from);
-      p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
+      if (copyopt->copy_contents == false) {
+        p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
+        fn = fileop_filename (from);
+        p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
+fprintf (stderr, "ntarget: %s\n", ntarget);
+      }
     }
 
     if (fileop_is_directory (from)) {
@@ -106,12 +120,22 @@ process_copy (argcopy_t *argcopy, mkc_error_t *mkcerr)
       if (! fileop_is_directory (ntarget)) {
         new = true;
       }
+      if (new && copyopt->verbose) {
+        fprintf (stderr, "create directory %s\n", ntarget);
+      }
       dirop_make (ntarget, mkcerr);
-      dirop_copy (from, ntarget, mkcerr);
+      if (copyopt->verbose) {
+        fprintf (stderr, "copy directory %s to %s\n", from, ntarget);
+      }
+      dirop_copy (from, ntarget, DIROP_COPY_PERMS, mkcerr);
       if (new) {
+fprintf (stderr, "  copy dir perms\n");
         fileop_copy_permissions (from, ntarget, mkcerr);
       }
     } else {
+      if (copyopt->verbose) {
+        fprintf (stderr, "copy file %s to %s\n", from, ntarget);
+      }
       fileop_file_copy (from, ntarget, mkcerr);
       fileop_copy_permissions (from, ntarget, mkcerr);
     }
@@ -130,19 +154,29 @@ print_version (void)
 
 /* targv has to match what getopt_long expects */
 static void
-process_arguments (int targc, char * const *targv)
+process_arguments (int targc, char * const *targv, mkc_copy_opt_t *copyopt)
 {
   int     c;
   int     option_index;
 
   static struct option mkc_copy_opts [] = {
+    { "contents",             no_argument,        NULL, 'c' },
+    { "verbose",              no_argument,        NULL, 'v' },
     { "version",              no_argument,        NULL, 'V' },
     { NULL,                   no_argument,        NULL, 0   },
   };
 
   while ((c = getopt_long_only (targc, targv,
-      "V", mkc_copy_opts, &option_index)) != -1) {
+      "cvV", mkc_copy_opts, &option_index)) != -1) {
     switch (c) {
+      case 'c': {
+        copyopt->copy_contents = true;
+        break;
+      }
+      case 'v': {
+        copyopt->verbose = true;
+        break;
+      }
       case 'V': {
         print_version ();
         exit (0);

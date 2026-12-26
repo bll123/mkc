@@ -1,0 +1,14 @@
+#!/bin/bash
+#
+# This code is in the public domain.
+#
+# post-install scripts:
+#   perform any upgrade processes.
+#   finalize destination setup.
+#
+
+PROJECT=$1
+STAGEDIR=$2
+DESTINATION=$3
+
+exit 0

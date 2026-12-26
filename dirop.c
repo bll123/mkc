@@ -383,7 +383,8 @@ dirop_list_recursive (const char *dirname, int flags, mkc_error_t *mkcerr)
 }
 
 int
-dirop_copy (const char *fromdir, const char *todir, mkc_error_t *mkcerr)
+dirop_copy (const char *fromdir, const char *todir, int flags,
+    mkc_error_t *mkcerr)
 {
   mkc_dirhandle_t * idh;
   mkc_dirhandle_t * odh;
@@ -447,13 +448,23 @@ dirop_copy (const char *fromdir, const char *todir, mkc_error_t *mkcerr)
       snprintf (ttemp, MKC_PATH_MAX, "%s/%s", todir, fname);
 
       if (fileop_is_directory (ftemp)) {
+        bool    new = false;
+
+        if (! fileop_is_directory (ttemp)) {
+          new = true;
+        }
         dirop_make (ttemp, mkcerr);
-        if (dirop_copy (ftemp, ttemp, mkcerr) != MKC_OK) {
+        if (dirop_copy (ftemp, ttemp, flags, mkcerr) != MKC_OK) {
           rc = MKC_ERR_FAILURE;
           break;
         }
+        if (new &&
+            (flags & DIROP_COPY_PERMS) == DIROP_COPY_PERMS) {
+          fileop_copy_permissions (ftemp, ttemp, mkcerr);
+        }
       } else {
         fileop_file_copy (ftemp, ttemp, mkcerr);
+        fileop_copy_permissions (ftemp, ttemp, mkcerr);
       }
     }
     free (fname);

@@ -1695,14 +1695,18 @@ procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
 
     if (isdir) {
       const char  * fn;
+      const char  * tfn;
 
-      p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
       fn = fileop_filename (from);
-      p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
+      tfn = fileop_filename (target);
+      if (strcmp (fn, tfn) != 0) {
+        p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
+        p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
+      }
     }
     if (fileop_is_directory (from)) {
       dirop_make (ntarget, process->mkcerr);
-      dirop_copy (from, ntarget, process->mkcerr);
+      dirop_copy (from, ntarget, DIROP_COPY_PERMS, process->mkcerr);
     } else {
       fileop_file_copy (from, ntarget, process->mkcerr);
     }
