@@ -75,6 +75,7 @@ MKC_NODISCARD mkc_error_t *mkc_error_init (void);
 void mkc_error_free (mkc_error_t *mkcerr);
 void r_mkc_error_set (mkc_error_t *mkcerr, mkc_err_code_t err, int32_t syserr, const char *str, const char *func, int32_t flineno);
 void mkc_error_set_line_col (mkc_error_t *mkcerr, int32_t lineno, int colno);
+void mkc_error_set_filename (mkc_error_t *mkcerr, const char *filename);
 bool mkc_error_chk_err (mkc_error_t *mkcerr);
 bool mkc_error_chk_ok (mkc_error_t *mkcerr);
 bool mkc_error_match (mkc_error_t *mkcerr, mkc_err_code_t err);

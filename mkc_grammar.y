@@ -150,7 +150,6 @@
 %token T_STMT_CONFIGURE       ".configuration_file"
 %token T_STMT_COPY            ".copy"
 %token T_STMT_COPY_MATCH      ".copy_match"
-%token T_STMT_CREATE_INSTALL_SCRIPT ".create_install_script"
 %token T_STMT_BUILD_FILE      ".build_file"
 %token T_STMT_DEBUG           ".mkcdebug"
 %token T_STMT_EXECUTABLE      ".executable"
@@ -269,7 +268,7 @@
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
 %type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_chmod stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_copy_match
-%type <astnode> stmt_create_install_script stmt_build_file stmt_executable
+%type <astnode> stmt_build_file stmt_executable
 %type <astnode> stmt_hardlink
 %type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_move stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
@@ -420,10 +419,6 @@ stmt[v]:
       $v = $a;
     }
   | stmt_copy_match[a]
-    {
-      $v = $a;
-    }
-  | stmt_create_install_script [a]
     {
       $v = $a;
     }
@@ -1010,15 +1005,6 @@ stmt_copy_match[v]:
     T_STMT_COPY_MATCH pathname[a] varnamelist[b] pathname[c] T_SEMICOLON
     {
       $v = ast_mk_stmt_val3 (ast, $a, $b, $c, MKC_T_STMT_COPY_MATCH,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
-stmt_create_install_script[v]:
-    T_STMT_CREATE_INSTALL_SCRIPT attrblock[a]
-    {
-      $v = ast_mk_stmt_val_stmtblock (ast, NULL, $a,
-          MKC_T_STMT_CREATE_INSTALL_SCRIPT,
           yylloc.first_line, yylloc.first_column);
     }
   ;
@@ -2091,6 +2077,7 @@ mkcyyerror (MKCYYLTYPE* mkcyyllocp,
 {
   char    tmp [40];
 
+fprintf (stderr, "yyerror: fn: %s\n", parsefn_get (parsefn));
   fprintf (stderr, "%s: ", parsefn_get (parsefn));
   mkc_error_line_disp (tmp, sizeof (tmp), mkcyyllocp->first_line, mkcyyllocp->first_column, mkcyyllocp->last_column);
   fprintf (stderr, "[%s] ", tmp);

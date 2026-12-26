@@ -1,0 +1,15 @@
+[Wiki Home](Home)
+<br>[Syntax](Syntax)
+
+### Syntax: .end_parse
+
+Stops parsing the current input file.
+
+    .end_parse;
+
+Immediately stops parsing the current input file.  __.end\_parse__ is
+used for debugging purposes.  Any data following the __.end\_parse__
+statement is ignored.
+
+[Wiki Home](Home)
+<br>[Syntax](Syntax)

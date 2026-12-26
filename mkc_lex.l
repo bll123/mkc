@@ -16,8 +16,8 @@
 }
 
 %option prefix="mkcyy"
-%option align
-%option ecs
+%option 8bit
+%option align ecs
 %option noinput nounput noyywrap nodefault
 %option reentrant bison-bridge bison-locations
 %option yylineno
@@ -161,6 +161,10 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 
 ".auto_build"                 { return T_STMT_AUTOBUILD; }
 ".build"                      { return T_STMT_BUILD; }
+".end_parse"                  {
+  fseek (yyin, 0, SEEK_END);
+  yy_flush_buffer (YY_CURRENT_BUFFER, yyscanner);
+  }
 ".check_include_compile"      { return T_STMT_CHK_INC_COMPILE; }
 ".check_include_dependencies" { return T_STMT_CHK_INC_DEPS; }
 ".check_include_guards"       { return T_STMT_CHK_INC_GUARDS; }
@@ -176,7 +180,6 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".configuration_file"         { return T_STMT_CONFIGURE; }
 ".copy"                       { return T_STMT_COPY; }
 ".copy_match"                 { return T_STMT_COPY_MATCH; }
-".create_install_script"      { return T_STMT_CREATE_INSTALL_SCRIPT; }
 ".build_file"                 { return T_STMT_BUILD_FILE; }
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".hardlink"                   { return T_STMT_HARDLINK; }
@@ -305,7 +308,8 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 }
 
 . {
-    fprintf (stderr, "[%d:%d:%d]: %s %s\n",
+    fprintf (stderr, "%s: [%d:%d:%d]: %s %s\n",
+        parsefn_get (parsefn),
         yylloc->first_line, yylloc->first_column, yylloc->last_column,
         "unrecognized symbol", yytext
         );

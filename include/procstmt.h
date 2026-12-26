@@ -56,7 +56,6 @@ void procstmt_stmt_command (procstmt_t *process, value_t *val);
 void procstmt_stmt_configure (procstmt_t *process);
 void procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb);
 void procstmt_stmt_copy_match (procstmt_t *process, value_t *valdir, value_t *valmatch, value_t *valtgt);
-void procstmt_stmt_create_install_script (procstmt_t *process);
 int procstmt_stmt_debug (procstmt_t *process, value_t *value, value_t *subvalue);
 void procstmt_stmt_executable (procstmt_t *process, value_t *valnm);
 void procstmt_stmt_function_call (procstmt_t *process, value_t *valparams, value_t *valfuncargs);

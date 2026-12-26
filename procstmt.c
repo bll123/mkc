@@ -179,10 +179,9 @@ static mkc_ctxt_val_t attrcontext [MKC_ATTR_MAX] = {
   [MKC_ATTR_LICENSE] = MKC_CONTEXT_PROJECT,
   [MKC_ATTR_LINK_METHOD] = MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_MATCH] = MKC_CONTEXT_CHK_INC,
-  [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET_LIB |
-        MKC_CONTEXT_CREATE_INST_FILE,
+  [MKC_ATTR_METHOD] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_TARGET_LIB,
   [MKC_ATTR_NAMESPACE] = MKC_CONTEXT_SET,
-  [MKC_ATTR_OUTPUT] = MKC_CONTEXT_CONFIGURE | MKC_CONTEXT_CREATE_INST_FILE,
+  [MKC_ATTR_OUTPUT] = MKC_CONTEXT_CONFIGURE,
   [MKC_ATTR_VCONTEXT] = MKC_CONTEXT_SET,
   [MKC_ATTR_VOUTPUT] = MKC_CONTEXT_SET,
   [MKC_ATTR_VERSION] = MKC_CONTEXT_PROJECT,
@@ -263,8 +262,6 @@ static void procstmt_object_name_from_source (procstmt_t *process, const char *s
 static void procstmt_append_flag (procstmt_t *process, const char *vname, const char *tag, mkc_compiler_flag_t compflag, const char *arg);
 static void procstmt_get_object_path (procstmt_t *process, const char *objnm, char *objpath, size_t opsz);
 static void procstmt_set_project_var (procstmt_t *process, mkc_attr_type_t attr, const char *varname);
-static void procstmt_create_inst_file_shell (procstmt_t *process, const char *outfile);
-static void procstmt_create_inst_file_mkc (procstmt_t *process, const char *outfile);
 static int procstmt_chmod (procstmt_t *process, value_t *arglist);
 
 static void procstmt_dbg_print_var (procstmt_t *process, const char *pname);
@@ -1820,47 +1817,6 @@ procstmt_stmt_copy_match (procstmt_t *process,
   tmppath_release (process->tmppath, match);
   tmppath_release (process->tmppath, fromdir);
   tmppath_release (process->tmppath, target);
-}
-
-void
-procstmt_stmt_create_install_script (procstmt_t *process)
-{
-  char    *outfile = NULL;
-  bool    useshell = false;
-  bool    usemkc = false;
-
-  if (process->attr.str [MKC_ATTR_METHOD] == NULL) {
-    mkc_error_set (process->mkcerr, MKC_ERR_MISSING_ATTRIBUTE, 0, "method");
-    procstmt_attr_clear (process);
-    return;
-  }
-
-  if (strcmp (process->attr.str [MKC_ATTR_METHOD], "shell") == 0) {
-    useshell = true;
-  } else if (strcmp (process->attr.str [MKC_ATTR_METHOD], "mkc") == 0) {
-    usemkc = true;
-  } else {
-    mkc_error_set (process->mkcerr, MKC_ERR_PROC_INVALID_METHOD, 0, NULL);
-    procstmt_attr_clear (process);
-    return;
-  }
-
-  outfile = tmppath_get (process->tmppath);
-
-  if (process->attr.str [MKC_ATTR_OUTPUT] == NULL) {
-    snprintf (outfile, MKC_PATH_MAX, "%s-install.sh", process->projectname);
-  }
-fprintf (stderr, "p: cif: method: %s\n", process->attr.str [MKC_ATTR_METHOD]);
-fprintf (stderr, "p: cif: outfile: %s\n", outfile);
-
-  if (useshell) {
-    procstmt_create_inst_file_shell (process, outfile);
-  }
-  if (usemkc) {
-    procstmt_create_inst_file_mkc (process, outfile);
-  }
-
-  tmppath_release (process->tmppath, outfile);
 }
 
 int
@@ -5746,35 +5702,6 @@ procstmt_set_project_var (procstmt_t *process, mkc_attr_type_t attr,
         varname, NULL, process->attr.str [attr],
         MKC_VCTXT_RESET);
   }
-}
-
-static void
-procstmt_create_inst_file_shell (procstmt_t *process MKC_UNUSED,
-    const char *outfile)
-{
-  char    * tbuff = NULL;
-  mode_t  mode;
-
-  tbuff = tmppath_get (process->tmppath);
-
-  path_build (MKC_PATHBLD_SHARE_MKC, tbuff, MKC_PATH_MAX,
-      "inst-tmpl-shell.txt", process->mkcerr);
-  fileop_file_copy (tbuff, outfile, process->mkcerr);
-  if (mkc_error_chk_err (process->mkcerr)) {
-    return;
-  }
-  mode = S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IWGRP | S_IXGRP;
-  fileop_chmod (outfile, mode);
-  mkc_message (MKC_V_BASIC, "-- created install script %s\n", outfile);
-
-  tmppath_release (process->tmppath, tbuff);
-}
-
-static void
-procstmt_create_inst_file_mkc (procstmt_t *process MKC_UNUSED,
-    const char *outfile MKC_UNUSED)
-{
-  return;
 }
 
 static int

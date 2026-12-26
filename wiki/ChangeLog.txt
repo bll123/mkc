@@ -8,9 +8,10 @@
 
 * Bug Fixes:
 * Changes:
+    * Improve error message display.
 * New Features:
     * .chmod
-    * .create_install_script
+    * .end_parse
     * .hardlink
     * .if: is_task_set
     * .library: .link_method attribute.
