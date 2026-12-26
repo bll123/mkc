@@ -301,6 +301,11 @@ ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_CHK_SYS_TIMESTAMPS: {
+      procstmt_stmt_chk_sys_ts (astmain->process);
+      break;
+    }
+
     case MKC_T_STMT_CHMOD: {
       value_t   *val;
 
@@ -984,6 +989,7 @@ ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
       procstmt_attribute (astmain->process, NULL, astnode->asttype);
       break;
     }
+
     /* checks */
 
     case MKC_T_CHK_COMP_FLAG:

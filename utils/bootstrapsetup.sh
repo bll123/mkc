@@ -49,6 +49,7 @@ if [ -f mkc ]; then
   nm=MKCOBJECTS
   echo "${nm} = \\" > ${TMPFILE}
   ${LORDER} ${OBJDIR}/*.o |
+      grep -v 'mkc-copy' |
       tsort |
       ${TAC} |
       sed -e '/os_process/ a \\t$(MKC_WIN_OBJ)\ \\' \

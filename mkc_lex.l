@@ -211,6 +211,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".check_struct_member"      { return T_CHK_STRUCT_MEMBER; }
 ".check_type"               { return T_CHK_TYPE; }
 ".check_shell_extract"      { return T_CHK_SHELL_EXTRACT; }
+".check_system_timestamps"  { return T_STMT_CHK_SYS_TIMESTAMPS; }
 ".add_compile_flag"         { return T_ADD_COMP_FLAG; }
 ".add_library_flag"         { return T_ADD_LIBRARY_FLAG; }
 ".add_link_flag"            { return T_ADD_LINK_FLAG; }

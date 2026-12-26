@@ -18,7 +18,6 @@ MKC_LOCAL = $(PROJECT)
 # be sure it is followed by a blank line
 # MKCOBJECTS keep this line
 MKCOBJECTS = \
-	argutil.o \
 	strutil.o \
 	mkc_error.o \
 	tmutil.o \
@@ -54,6 +53,7 @@ MKCOBJECTS = \
 	mkc_lex.o \
 	ast.o \
 	parse.o \
+	argutil.o \
 	astprocess.o \
 	mkc_grammar.o \
 	mkc_main.o

@@ -47,6 +47,7 @@ typedef struct target_t {
   mkc_error_t         * mkcerr;
   tmppath_t           * tmppath;
   char                * depname;
+  bool                check_system_timestamps;
   bool                create_stage_bin;
   bool                create_stage_lib;
   bool                mkc_changed;
@@ -92,6 +93,9 @@ target_init (scopedvar_t *sv, compile_t *compile,
   target->attr = attr;
   target->log = log;
   target->mkcerr = mkcerr;
+  /* this doesn't seem to make much difference */
+  /* default it to true for now, but leave the code in place */
+  target->check_system_timestamps = true;
   target->create_stage_bin = false;
   target->create_stage_lib = false;
   target->mkc_changed = false;
@@ -302,8 +306,9 @@ target_get_dependencies (target_t *target,
   }
   *rbuff = '\0';
 
-  if ((flags & TARGET_IGNORE_SYS_INC) == TARGET_IGNORE_SYS_INC &&
-      (flags & TARGET_USE_MM) == TARGET_USE_MM) {
+  if (((flags & TARGET_IGNORE_SYS_INC) == TARGET_IGNORE_SYS_INC &&
+      (flags & TARGET_USE_MM) == TARGET_USE_MM) ||
+      target->check_system_timestamps == false) {
     compile_append_flag (target->compile, COMP_COMPFLAGS,
         compiler_get_flag (target->attr->compid, MKC_COMP_FLAG_DEPS_USER));
   } else {
@@ -1138,6 +1143,17 @@ target_run_command (target_t *target, value_t *cmdlist)
   tmppath_release (target->tmppath, cmd);
   return rc;
 }
+
+void
+target_set_check_sys_timestamps (target_t *target, bool flag)
+{
+  if (target == NULL) {
+    return;
+  }
+
+  target->check_system_timestamps = flag;
+}
+
 
 /* internal routines */
 
