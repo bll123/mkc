@@ -43,11 +43,15 @@ if [ ! -d ${stagedir} ]; then
   exit 3
 fi
 
-copyprog=`/usr/bin/which mkc-copy`
-rc=$?
-if [ $rc -ne 0 ]; then
-  echo "Unable to locate mkc-copy"
-  exit 5
+if [ -x mkc-copy ]; then
+  copyprog="./mkc-copy"
+else
+  copyprog=`/usr/bin/which mkc-copy`
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    echo "Unable to locate mkc-copy"
+    exit 5
+  fi
 fi
 
 dest=/
@@ -73,9 +77,11 @@ fi
 # step 2 : copy the stage directory to the destination
 
 echo "Installing ${project} from ${stagedir}"
-${copyprog} --contents ${stagedir}/* ${dest}
+${copyprog} --verbose ${stagedir}/* ${dest}
 rc=$?
 if [ $rc -ne 0 ]; then
+  echo "error during copy"
+  exit 6
 fi
 
 # step 3 : check for a post-install script and run it.

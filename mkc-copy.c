@@ -47,6 +47,7 @@ main (int argc, char *argv [])
   args_copy (&argcopy, argc, argv, mkcerr);
   rc = mkc_error_value (mkcerr);
   if (rc != 0) {
+    mkc_error_print (mkcerr);
     mkc_error_free (mkcerr);
     args_clean (&argcopy);
     return rc;
@@ -56,6 +57,9 @@ main (int argc, char *argv [])
   process_copy (&argcopy, &copyopt, mkcerr);
 
   rc = mkc_error_value (mkcerr);
+  if (rc != 0) {
+    mkc_error_print (mkcerr);
+  }
   mkc_error_free (mkcerr);
   args_clean (&argcopy);
 
@@ -72,6 +76,7 @@ process_copy (argcopy_t *argcopy, mkc_copy_opt_t *copyopt, mkc_error_t *mkcerr)
   int             startidx;
   int             targetidx;
   bool            isdir = false;
+  bool            isroot = false;
 
   /* there must be at least two arguments */
   startidx = optind;
@@ -84,8 +89,10 @@ process_copy (argcopy_t *argcopy, mkc_copy_opt_t *copyopt, mkc_error_t *mkcerr)
   target = argcopy->utf8argv [targetidx];
   if (fileop_is_directory (target)) {
     isdir = true;
+    if (strcmp (target, "/") == 0) {
+      isroot = true;
+    }
   }
-fprintf (stderr, "target: %s\n", target);
 
   tmppath = tmppath_init (mkcerr, 3, "mkc-copy");
 
@@ -102,15 +109,15 @@ fprintf (stderr, "target: %s\n", target);
     p = stpecpy (ntarget, ntarget + MKC_PATH_MAX, target);
     from = argcopy->utf8argv [idx];
 
-fprintf (stderr, "from: %s\n", from);
     if (isdir) {
       const char  * fn;
 
       if (copyopt->copy_contents == false) {
-        p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
+        if (! isroot) {
+          p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
+        }
         fn = fileop_filename (from);
         p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
-fprintf (stderr, "ntarget: %s\n", ntarget);
       }
     }
 
@@ -129,7 +136,6 @@ fprintf (stderr, "ntarget: %s\n", ntarget);
       }
       dirop_copy (from, ntarget, DIROP_COPY_PERMS, mkcerr);
       if (new) {
-fprintf (stderr, "  copy dir perms\n");
         fileop_copy_permissions (from, ntarget, mkcerr);
       }
     } else {

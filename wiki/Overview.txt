@@ -5,9 +5,10 @@
 ### Overview
 
 __mkc__ is configuration and build tool.  It will create a configuration
-file based on the requested checks, build the project based on the
-configuration and targets that are defined (partially implemented), and
-install the project (not yet implemented).
+file based on the requested checks and build the project based on the
+configuration and targets that are defined.
+
+Different [tasks](StmtTask) can be defined to perform optional tasks.
 
 See [Status](Status) for the current status and goals.
 
@@ -30,10 +31,10 @@ target.  An attribute might be a name, a set of compiler flags, etc.
 
 ##### Declaritive and Imperative Statements
 
-The _.create\_file_, _.object_, _.executable_ and _.library_
-statements are declarative, not imperative.  These statements declare
-dependencies and targets to be built using the _.build_ or
-_.auto\_build_ statements.
+The [.object](StmtObject), [.library](StmtLibrary) and
+[.executable](StmtExecutable statements are declarative, not
+imperative.  These statements declare dependencies and targets to be
+built using the [.build](StmtBuild) or [.auto\_build](StmtBuild) statements.
 
 Being declarative, the attributes within the statement block do not
 have access to local variables (as of 2026-12-5).  This may be

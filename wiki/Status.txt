@@ -2,13 +2,15 @@
 
 ### Status
 
-##### 2026-12-17 pre-alpha 0.12
+##### 2026-12--- pre-alpha 0.13
 
 Currently, the pre-alpha code can do basic builds.
 
-Version 0.12 can now do a basic build, can build _mkc_ itself and can
+Version 0.13 can now do a basic build, can build _mkc_ itself and can
 build basic static and shared libraries and windows resource file
-objects.  Version 0.11 was successful at building _mkc_ using _mkc_.
+objects.
+
+_mkc_ can build _mkc_.
 
 To do list (major tasks):
 - code cleanup
@@ -39,9 +41,9 @@ If you have a system that you want regularly tested, please
       Despite wanting to use _mkc_ for _di_ on legacy systems, I think
       it is better to just skip that and assume some modernity.
 * Phase 1
-    * Check for compiler flags. (partial)
-    * Check for link flags. (partial)
-    * Check for libraries. (partial)
+    * __Complete__: Check for compiler flags.
+    * __Complete__: Check for link flags.
+    * __Complete__: Check for libraries.
     * __Complete__: Check for headers.
       Mostly not needed for modern systems.
     * Check for library functions. (c: complete; c&plus;&plus; not implemented)
@@ -76,19 +78,21 @@ If you have a system that you want regularly tested, please
         * __Complete__: set
         * __Complete__: while
     * Test with the [libmp4tag](https://sourceforge.net/projects/libmp4tag/) package.
-    * Test with _mkc_.
+      Partial
+    * __Complete__: Test with _mkc_.
 * Phase 2
-    * Build executables.
-    * Build shared libraries.
-    * Tasks.
+    * __Complete__: Build executables.
+    * __Complete__: Build shared libraries.
+    * __Complete__: Tasks.
+    * __Complete__: Windows Resource Files.
     * Installation process.
     * Test with _libmp4tag_.
 * Phase 3
+    * Test with _mkc_.
+    * Test with _libmp4tag_.
     * Test with _di_.
       _di_ checks a __lot__ of stuff.  Many checks will be missing.
       Start adding these checks in.
-    * Test with _mkc_.
-    * Test with _libmp4tag_.
 * Phase 4
     * Handle sub-directories
 * Phase 5

@@ -4,10 +4,16 @@
 
 ### .check_define
 
-Checks if _macro-name_ exists as a macro.
+Checks if _name_ exists.
 
-    .check_define <macro-name>;
-    .check_define <macro-name> { <attribute-statements> }
+    .check_define <name>;
+    .check_define <name> { <attribute-statements> }
+
+This is generally not needed, as the C pre-processor
+can be used:
+
+    #if defined (<name>)
+    #endif
 
 Generated Name: Prefix: __\_define\___
 <br>Example: _define_EPERM

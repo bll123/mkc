@@ -227,21 +227,21 @@ dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
       continue;
     }
 
-    if (fname != NULL) {
-      snprintf (temp, MKC_PATH_MAX, "%s/%s", dirname, fname);
+    snprintf (temp, MKC_PATH_MAX, "%s/%s", dirname, fname);
 
-      if (fileop_is_directory (temp)) {
-        if (dirop_delete (temp, flags, mkcerr) != MKC_OK) {
-          rc = MKC_ERR_FAILURE;
-          break;
-        }
-      } else {
-        if ((flags & DIROP_ONLY_IF_EMPTY) == DIROP_ONLY_IF_EMPTY) {
-          rc = MKC_ERR_FAILURE;
-          break;
-        }
-        fileop_file_delete (temp);
+    if (fileop_is_directory (temp)) {
+      if (dirop_delete (temp, flags, mkcerr) != MKC_OK) {
+        rc = MKC_ERR_FAILURE;
+        free (fname);
+        break;
       }
+    } else {
+      if ((flags & DIROP_ONLY_IF_EMPTY) == DIROP_ONLY_IF_EMPTY) {
+        rc = MKC_ERR_FAILURE;
+        free (fname);
+        break;
+      }
+      fileop_file_delete (temp);
     }
     free (fname);
   }
@@ -302,6 +302,7 @@ dirop_basic_list (const char *dirname, mkc_error_t *mkcerr)
     }
 
     list_set (filelist, &fname);
+    free (fname);
   }
   dirop_close (dh);
 
@@ -440,32 +441,31 @@ dirop_copy (const char *fromdir, const char *todir, int flags,
     }
 
     if (mkc_error_chk_err (mkcerr)) {
+      free (fname);
       break;
     }
 
-    if (fname != NULL) {
-      snprintf (ftemp, MKC_PATH_MAX, "%s/%s", fromdir, fname);
-      snprintf (ttemp, MKC_PATH_MAX, "%s/%s", todir, fname);
+    snprintf (ftemp, MKC_PATH_MAX, "%s/%s", fromdir, fname);
+    snprintf (ttemp, MKC_PATH_MAX, "%s/%s", todir, fname);
 
-      if (fileop_is_directory (ftemp)) {
-        bool    new = false;
+    if (fileop_is_directory (ftemp)) {
+      bool    new = false;
 
-        if (! fileop_is_directory (ttemp)) {
-          new = true;
-        }
-        dirop_make (ttemp, mkcerr);
-        if (dirop_copy (ftemp, ttemp, flags, mkcerr) != MKC_OK) {
-          rc = MKC_ERR_FAILURE;
-          break;
-        }
-        if (new &&
-            (flags & DIROP_COPY_PERMS) == DIROP_COPY_PERMS) {
-          fileop_copy_permissions (ftemp, ttemp, mkcerr);
-        }
-      } else {
-        fileop_file_copy (ftemp, ttemp, mkcerr);
+      if (! fileop_is_directory (ttemp)) {
+        new = true;
+      }
+      dirop_make (ttemp, mkcerr);
+      if (dirop_copy (ftemp, ttemp, flags, mkcerr) != MKC_OK) {
+        rc = MKC_ERR_FAILURE;
+        break;
+      }
+      if (new &&
+          (flags & DIROP_COPY_PERMS) == DIROP_COPY_PERMS) {
         fileop_copy_permissions (ftemp, ttemp, mkcerr);
       }
+    } else {
+      fileop_file_copy (ftemp, ttemp, mkcerr);
+      fileop_copy_permissions (ftemp, ttemp, mkcerr);
     }
     free (fname);
   }
@@ -510,6 +510,10 @@ static int
 dirop_makedir (const char *dirname, mkc_error_t *mkcerr)
 {
   int   rc = MKC_ERR_FAILURE;
+
+  if (! *dirname) {
+    return MKC_OK;
+  }
 
   if (fileop_is_directory (dirname)) {
     return MKC_OK;
