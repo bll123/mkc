@@ -396,43 +396,6 @@ path_realpath (char *path, size_t sz)
   return;
 }
 
-/* path must be normalized */
-/* given a path, returns a pointer to the filename portion */
-const char *
-path_filename (const char *path)
-{
-  const char  *tp;
-
-  if (path == NULL) {
-    return NULL;
-  }
-
-  tp = strrchr (path, '/');
-  if (tp == NULL) {
-    tp = path;
-  } else {
-    tp += 1;
-  }
-  return tp;
-}
-
-/* given a path, returns a pointer to the extension */
-const char *
-path_extension (const char *path)
-{
-  const char  *tp;
-
-  if (path == NULL) {
-    return NULL;
-  }
-
-  tp = strrchr (path, '.');
-  if (tp == NULL) {
-    tp = NULL;
-  }
-  return tp;
-}
-
 const char *
 path_get_name (mkc_path_t pathtype)
 {

@@ -72,8 +72,6 @@ void path_build (mkc_path_t pathtype, char *buff, size_t sz, const char *filenam
 void path_set_dir (mkc_dir_t dir, const char *path);
 void path_set_dir_relative (mkc_dir_t dir, const char *path);
 void path_realpath (char *path, size_t sz);
-const char * path_filename (const char *path);
-const char * path_extension (const char *path);
 const char * path_get_name (mkc_path_t pathtype);
 value_ctxt_t path_get_context (mkc_path_t pathtype);
 bool path_is_absolute (const char *path);

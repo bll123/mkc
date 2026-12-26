@@ -2077,7 +2077,6 @@ mkcyyerror (MKCYYLTYPE* mkcyyllocp,
 {
   char    tmp [40];
 
-fprintf (stderr, "yyerror: fn: %s\n", parsefn_get (parsefn));
   fprintf (stderr, "%s: ", parsefn_get (parsefn));
   mkc_error_line_disp (tmp, sizeof (tmp), mkcyyllocp->first_line, mkcyyllocp->first_column, mkcyyllocp->last_column);
   fprintf (stderr, "[%s] ", tmp);

@@ -567,6 +567,57 @@ fileop_normalize_path (char *path MKC_UNUSED,
   return;
 }
 
+/* path must be normalized */
+/* given a path, returns a pointer to the filename portion */
+const char *
+fileop_filename (const char *path)
+{
+  const char  *tp;
+
+  if (path == NULL) {
+    return NULL;
+  }
+
+  tp = strrchr (path, '/');
+  if (tp == NULL) {
+    tp = path;
+  } else {
+    tp += 1;
+  }
+  return tp;
+}
+
+/* given a path, returns a pointer to the extension */
+const char *
+fileop_extension (const char *path)
+{
+  const char  *tp;
+
+  if (path == NULL) {
+    return NULL;
+  }
+
+  tp = strrchr (path, '.');
+  if (tp == NULL) {
+    tp = NULL;
+  }
+  return tp;
+}
+
+void
+fileop_copy_permissions (const char *from, const char *target,
+    mkc_error_t *mkcerr)
+{
+  mode_t    mode;
+  int       rc;
+
+  mode = fileop_perms (from);
+  rc = fileop_chmod (target, mode);
+  if (rc != 0) {
+    mkc_error_set (mkcerr, MKC_ERR_FILE_WRITE_ERROR, errno, target);
+  }
+}
+
 #if _function_symlink
 
 /* 'path' is the target path */

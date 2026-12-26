@@ -303,19 +303,33 @@ sanitize_flags 'sanitize';
   .input 'web/mkc.ico';
 }
 
+# these are objects used in both 'mkc' and 'mkc-copy'.
+.library mkcutils {
+  .method static;
+  .do_not_stage;
+  .source dirop.c list.c fileop.c argutil.c mkc_error.c strutil.c
+      tmppath.c tmutil.c;
+}
+
 .executable mkc {
   .source ast.c astprocess.c asttoken.c chararr.c chmod.c compile.c const.c
-      context.c dict.c dictdict.c dirmatch.c dirop.c envutil.c
-      fileop.c list.c mkc_check.c mkc_compiler.c
-      mkc_error.c mkc_grammar.c mkc_lex.c
+      context.c dict.c dictdict.c dirmatch.c envutil.c
+      mkc_check.c mkc_compiler.c
+      mkc_grammar.c mkc_lex.c
       mkc_log.c mkc_main.c mkc_regex_pcre.c mkc_util.c
       os_process.c parse.c parsefn.c pathutil.c procstmt.c scopedvar.c
-      strutil.c target.c tmppath.c tmutil.c toposort.c value.c var.c;
+      target.c toposort.c value.c var.c;
   .objects 'mkc-version' 'mkc-manifest' 'mkc-icon';
   .if (${MKC_SYS_WINDOWS}) {
     .source os_win_process.c;
   }
+  .libraries 'mkcutils';
   .libraries ${pcre_LIBS};
+}
+
+.executable mkc-copy {
+  .source mkc-copy.c;
+  .libraries 'mkcutils';
 }
 
 .auto_build;
@@ -343,9 +357,9 @@ sanitize_flags 'sanitize';
   .command 'tests/runtests.sh';
 }
 
-# staging
+# installation
 
-.task stage;
+# staging
 
 .task stage {
   # finish setting up the staging directory
@@ -356,3 +370,6 @@ sanitize_flags 'sanitize';
 
   .copy 'mkc-basic-inst' ${MKC_PATH_STAGE_BIN};
 }
+
+# installation
+

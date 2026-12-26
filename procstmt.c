@@ -366,7 +366,7 @@ procstmt_init (scopedvar_t *sv,
   tbuff = tmppath_get (process->tmppath);
 
   stpecpy (tbuff, tbuff + MKC_PATH_MAX,
-      path_filename (mkcoptions->mkc_filename));
+      fileop_filename (mkcoptions->mkc_filename));
   p = strstr (tbuff, MKC_C_MKC_EXTENSION);
   if (p != NULL) {
     *p = '\0';
@@ -1649,10 +1649,8 @@ procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
   value_t     * value;
   value_t     tvalue;
   char        * from;
-  char        * nfrom;
   char        * target;
   char        * ntarget;
-  char        * ttarget;
   listidx_t   iteridx;
   listidx_t   lsz;
   bool        isdir = false;
@@ -1681,8 +1679,6 @@ procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
 
   ntarget = tmppath_get (process->tmppath);
   from = tmppath_get (process->tmppath);
-  nfrom = tmppath_get (process->tmppath);
-  ttarget = tmppath_get (process->tmppath);
 
   while (value_iter_next (value, &tvalue, &iteridx) != MKC_ITER_FINISH) {
     char        * p;
@@ -1695,7 +1691,7 @@ procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
       const char  * fn;
 
       p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
-      fn = path_filename (from);
+      fn = fileop_filename (from);
       p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
     }
     if (fileop_is_directory (from)) {
@@ -1710,8 +1706,6 @@ procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
   tmppath_release (process->tmppath, target);
   tmppath_release (process->tmppath, ntarget);
   tmppath_release (process->tmppath, from);
-  tmppath_release (process->tmppath, nfrom);
-  tmppath_release (process->tmppath, ttarget);
 }
 
 void
@@ -2488,7 +2482,7 @@ procstmt_stmt_move (procstmt_t *process, value_t *vala, value_t *valb)
     const char  * fn;
 
     p = stpecpy (p, ntarget + MKC_PATH_MAX, "/");
-    fn = path_filename (from);
+    fn = fileop_filename (from);
     p = stpecpy (p, ntarget + MKC_PATH_MAX, fn);
   }
   fileop_file_move (from, ntarget);
@@ -3004,7 +2998,7 @@ procstmt_stmt_win_resource (procstmt_t *process, value_t *valnm,
       sv_value_get_str (process->sv, tvalue, rcpath, MKC_PATH_MAX);
     }
     path_build (MKC_PATHBLD_PROJECT_OBJECTS, nrcpath, MKC_PATH_MAX,
-        path_filename (rcpath), process->mkcerr);
+        fileop_filename (rcpath), process->mkcerr);
   }
 
   objnm = tmppath_get (process->tmppath);
@@ -5638,9 +5632,9 @@ procstmt_object_name_from_source (procstmt_t *process,
   char        * p;
   const char  * tp;
 
-  tp = (char *) path_filename (srcpath);
+  tp = (char *) fileop_filename (srcpath);
   stpecpy (objnm, objnm + objsz, tp);
-  p = (char *) path_extension (objnm);
+  p = (char *) fileop_extension (objnm);
   if (p != NULL) {
     *p = '\0';
   }

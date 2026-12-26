@@ -77,9 +77,25 @@ Instead use:
       .print 'aaa';
     }
 
-    .task ng {
+    .task will_not_run {
       # task 'a' will not be processed, as it does not appear after this task.
       .task a;
+    }
+
+    .task will_not_work_properly {
+      # task 'c' and 'd' are added to the list of tasks to run.
+      # but since 'c' is defined after 'd', task 'd' is run first,
+      # then task 'c' is run.
+      .task c;
+      .task d;
+    }
+
+    .task d {
+      .print 'd';
+    }
+
+    .task c {
+      .print 'c';
     }
 
 [Wiki Home](Home)

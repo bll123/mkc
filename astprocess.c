@@ -980,6 +980,10 @@ ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_ATTR_DO_NOT_STAGE: {
+      procstmt_attribute (astmain->process, NULL, astnode->asttype);
+      break;
+    }
     /* checks */
 
     case MKC_T_CHK_COMP_FLAG:

@@ -21,6 +21,7 @@
 # include <windows.h>
 #endif
 
+#include "argutil.h"
 #include "ast.h"
 #include "astprocess.h"
 #include "const.h"
@@ -38,13 +39,6 @@
 #include "tmppath.h"
 #include "tmutil.h"
 
-typedef struct {
-  int       nargc;
-  char      ** utf8argv;
-} argcopy_t;
-
-static void copyargs (argcopy_t *argcopy, int argc, char *argv [], mkc_error_t *mkcerr);
-static void cleanargs (argcopy_t *argcopy);
 static mkc_err_code_t mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy, mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *error);
 void mkc_main_set_home (void);
 void mkc_main_set_prefix (void);
@@ -94,7 +88,7 @@ main (int argc, char *argv [])
   mkcoptions.cache_processed = false;
 
   mkcerr = mkc_error_init ();
-  copyargs (&argcopy, argc, argv, mkcerr);
+  args_copy (&argcopy, argc, argv, mkcerr);
 
 #if _function_geteuid
   if (geteuid () == 0) {
@@ -255,54 +249,6 @@ main (int argc, char *argv [])
 
 /* internal routines */
 
-/* argv argument is unused on windows */
-static void
-copyargs (argcopy_t *argcopy, int argc, char *argv [] MKC_UNUSED,
-    mkc_error_t *mkcerr)
-{
-#if _function_GetCommandLineW || (MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
-  wchar_t         **wargv;
-  int             targc;
-#endif
-
-  argcopy->nargc = argc;
-  argcopy->utf8argv = NULL;
-  if (argc > 0) {
-    argcopy->utf8argv = malloc (sizeof (char *) * argc);
-    if (argcopy->utf8argv == NULL) {
-      mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    }
-  }
-#if _function_GetCommandLineW || (MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)
-  wargv = CommandLineToArgvW (GetCommandLineW(), &targc);
-  for (int i = 0; i < argcopy->nargc; ++i) {
-    argcopy->utf8argv [i] = str_fromwide (wargv [i]);
-  }
-  LocalFree (wargv);
-#else
-  for (int i = 0; i < argcopy->nargc; ++i) {
-    argcopy->utf8argv [i] = strdup (argv [i]);
-    if (argcopy->utf8argv [i] == NULL) {
-      mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    }
-  }
-#endif
-}
-
-static void
-cleanargs (argcopy_t *argcopy)
-{
-  if (argcopy->utf8argv != NULL) {
-    for (int i = 0; i < argcopy->nargc; ++i) {
-      if (argcopy->utf8argv [i] != NULL) {
-        free (argcopy->utf8argv [i]);
-      }
-    }
-
-    free (argcopy->utf8argv);
-  }
-}
-
 static mkc_err_code_t
 mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
     mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
@@ -310,7 +256,7 @@ mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
   mkc_err_code_t  rc;
 
   ast_free (astmain);
-  cleanargs (argcopy);
+  args_clean (argcopy);
   mkc_log_free (log);
   datafree (mkcoptions->currprofile);
   datafree (mkcoptions->lib_link_method);

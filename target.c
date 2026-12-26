@@ -368,7 +368,7 @@ target_get_dependencies (target_t *target,
         /* there are assumptions about the format of the -MM output */
         /* on macos (clang 21.0.0), a .json file can appear first */
         /* skip it */
-        sfx = path_extension (p);
+        sfx = fileop_extension (p);
         if (strcmp (sfx, ".json") != 0) {
           target_set_type (target, svtype, p, TGT_T_SOURCE);
           compiler = compiler_by_suffix (sfx);
@@ -571,7 +571,7 @@ target_iter_includes (target_t *target, list_t *hlist,
 
     tvalue = list_get_by_idx (hlist, hidx);
     sv_value_get_str (target->sv, tvalue, hdrpath, hpsz);
-    p = path_filename (hdrpath);
+    p = fileop_filename (hdrpath);
     return p;
   }
 

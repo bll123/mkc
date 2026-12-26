@@ -39,6 +39,9 @@ int fileop_file_copy (const char *fname, const char *nfn, mkc_error_t *mkcerr);
 int fileop_link_copy (const char *path, const char *name, int type, mkc_error_t *mkcerr);
 void fileop_display_path (char *path, size_t sz);
 void fileop_normalize_path (char *path, size_t sz);
+const char * fileop_filename (const char *path);
+const char * fileop_extension (const char *path);
+void fileop_copy_permissions (const char *from, const char *target, mkc_error_t *mkcerr);
 
 #if _function_symlink || (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
 int fileop_symlink_create (const char *target, const char *linkpath);
