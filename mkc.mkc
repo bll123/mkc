@@ -285,8 +285,8 @@ sanitize_flags 'sanitize';
 # This process is only done during development.
 # To that end, check and see if the share/ directory exists.
 
-.if (is_directory ('share')) {
-  .set .local mkcshrinc 'share/include';
+.if (is_directory ('share/mkc')) {
+  .set .local mkcshrinc 'share/mkc/include';
 
   .foreach fn .in [ 'mkc_def.h' 'mkc_compiler.h' ] {
     .if (is_newer ("include/${fn}" "${mkcshrinc}/${fn}")) {
@@ -343,28 +343,16 @@ sanitize_flags 'sanitize';
   .command 'tests/runtests.sh';
 }
 
-# installation
+# staging
 
-.task install {
-  .task stage;
-  .task create_install_script;
-}
+.task stage;
 
 .task stage {
   # finish setting up the staging directory
   # clean out any possible old files in share/ first
   .rmdir ${MKC_PATH_STAGE_SHARE};
   .mkdir ${MKC_PATH_STAGE_SHARE};
-  .copy 'share' ${MKC_PATH_STAGE_SHARE};
+  .copy 'share' ${MKC_PATH_STAGE};
 
-  # manual page
-  .rmdir ${MKC_PATH_STAGE_MANUAL};
-  .mkdir ${MKC_PATH_STAGE_MANUAL};
-  .copy man/mkc.1 ${MKC_PATH_STAGE_MANUAL};
-}
-
-.task create_install_script {
-  .create_install_script {
-    .method shell;
-  }
+  .copy 'mkc-basic-inst' ${MKC_PATH_STAGE_BIN};
 }

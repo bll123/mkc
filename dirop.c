@@ -519,7 +519,7 @@ dirop_makedir (const char *dirname, mkc_error_t *mkcerr)
 #endif
 #if (_arg_count_mkdir == 2 && defined (S_IRWXU)) || \
     (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
-  rc = mkdir (dirname, S_IRWXU);
+  rc = mkdir (dirname, S_IRWXU | S_IRWXG | S_IRWXO);
 #endif
   if (rc != 0 && errno != EEXIST) {
     mkc_error_set (mkcerr, MKC_ERR_DIR_NOT_CREATED, errno, dirname);

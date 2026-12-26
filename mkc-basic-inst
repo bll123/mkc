@@ -1,0 +1,68 @@
+#!/bin/sh
+#
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+#
+# Part of the 'mkc' configuration and build tool suite.
+#
+# If a project-inst.sh file exists within the mkc_files/project
+# directory, it will be run.
+#
+
+case $# in
+  1)  ;;
+  2)  ;;
+  *)
+    echo "Usage: $0 <project-name> [<mkc_files-directory>]"
+    exit 1
+    ;;
+esac
+
+project=$1
+
+if [ $# -eq 2 ]; then
+  mkcfiledir=$2
+else
+  mkcfiledir=mkc_files
+fi
+
+if [ ! -d ${mkcfiledir} ]; then
+  echo "No such directory: ${mkcfiledir}"
+  exit 2
+fi
+
+projdir="${mkcfiledir}/${project}"
+stagedir="${projdir}/stage"
+
+if [ ! -d ${stagedir} ]; then
+  echo "Staging directory not found: ${stagedir}"
+  exit 3
+fi
+
+dest=/
+if [ "${DESTDIR}" != "" ]; then
+  # mkc pre-stages the files, but
+  # staging tools may adjust permissions &etc.
+  if [ ! -d ${DESTDIR} ]; then
+    echo "DESTDIR is not a directory: ${DESTDIR}"
+    exit 4
+  fi
+  dest=${DESTDIR}
+fi
+
+# if a project-inst.sh file is found, use it.
+if [ -f "${projdir}/${project}-inst.sh" ]; then
+  ${projdir}/${project}-inst.sh
+else
+### this will be replaced with mkc-copy.
+  rcp=`which cp`
+  rc=$?
+  if [ \( $rc -ne 0 \) -o \( ! -x "${rcp}" \) ]; then
+    rcp=/usr/bin/cp
+  fi
+
+  echo "Installing ${project} from ${stagedir}"
+  ${rcp} -r ${stagedir}/* ${dest}
+  rc=$?
+fi
+
+exit ${rc}

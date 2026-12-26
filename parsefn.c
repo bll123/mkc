@@ -50,7 +50,6 @@ parsefn_free (parsefn_t *parsefn)
     return;
   }
 
-fprintf (stderr, "parsefn: free\n");
   for (int i = 0; i < parsefn->pfsize; ++i) {
     datafree (parsefn->parsefile [i].filename);
   }
@@ -93,7 +92,6 @@ parsefn_set (parsefn_t *parsefn, const char *fname)
   } else {
     pf->filename = strdup (fname);
   }
-fprintf (stderr, "parsefn: set: %s\n", pf->filename);
   mkc_error_set_filename (parsefn->mkcerr, pf->filename);
   mkc_log_set_disp_filename (parsefn->log, pf->filename);
 }
@@ -120,14 +118,12 @@ parsefn_pop (parsefn_t *parsefn)
   parse_file_t    * pf;
 
   pf = &parsefn->parsefile [parsefn->pfsize - 1];
-fprintf (stderr, "parsefn: pop: old: %s\n", pf->filename);
   datafree (pf->filename);
   parsefn->pfsize -= 1;
   if (parsefn->pfsize > 0) {
     pf = &parsefn->parsefile [parsefn->pfsize - 1];
     mkc_error_set_filename (parsefn->mkcerr, pf->filename);
     mkc_log_set_disp_filename (parsefn->log, pf->filename);
-fprintf (stderr, "parsefn: pop: new: %s\n", pf->filename);
   }
   return;
 }

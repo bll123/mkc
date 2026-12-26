@@ -534,13 +534,13 @@ path_init (mkc_error_t *mkcerr)
 
   /* this is a special case for development purposes */
   p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
-  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates/int-main.c");
+  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/mkc/templates/int-main.c");
   if (fileop_exists (tbuff)) {
     islocal = true;
   }
   /* this is a special case for development purposes */
   p = stpecpy (tbuff, tbuff + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
-  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/templates/int-main.c");
+  p = stpecpy (p, tbuff + MKC_PATH_MAX, "/share/mkc/templates/int-main.c");
   if (fileop_exists (tbuff)) {
     iscwd = true;
   }
@@ -558,20 +558,19 @@ path_init (mkc_error_t *mkcerr)
   dir = MKC_IDIR_SHARE;
   if (islocal) {
     /* the local flag overrides any share-directory that is set */
-    /* there is no mkc/ sub-directory */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
-    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share/mkc");
   }
   if (iscwd) {
     /* the cwd flag overrides any share-directory that is set */
-    /* there is no mkc/ sub-directory */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
-    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share/mkc");
   }
   if (! islocal && ! iscwd) {
     const char  * temp = "";
 
-    /* On linux, the .../x86_64-linux-gnu/... sub-directory if often used */
+    /* On linux, the .../x86_64-linux-gnu/... sub-directory is often used. */
+// ### need a way to set this...
     /* The system .../share path must use MKC_PATH_PREFIX */
     /* to determine this location. */
     /* If MKC_PATH_PREFIX is not set, use the exec-prefix. */
