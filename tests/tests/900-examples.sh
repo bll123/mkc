@@ -86,6 +86,8 @@ for e in ${EXAMPLE_DIR}/*; do
   chk900 "--clean-cache"
   chk900 "--clean"
   chk900 ""
+  # clean up afterwards
+  test -d mkc_files && rm -rf mkc_files
   cd ${cwd}
 done
 

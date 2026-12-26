@@ -64,10 +64,10 @@ clean:
 tclean:
 	@-find . -name '*.orig' -print | xargs rm -f
 	@-find . -name '*~' -print | xargs rm -f
-	@-rm -rf share/examples/*/mkc_files
+	@-rm -rf share/mkc/examples/*/mkc_files
 	@-rm -rf tests/data/*/mkc_files
 	@-rm -f w ww www *.orig asan.* core.*
-	@-rm -f share/examples/*/ww
+	@-rm -f share/mkc/examples/*/ww
 	@-rm -f mkc_grammar.output *.mk.bak
 	@-rm -f tests/tmp/*
 	@-rm -f *.mk.bak
