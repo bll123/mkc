@@ -5,8 +5,12 @@
 
 # try all examples
 
-EXAMPLE_DIR=share/examples
-REL_DIR=../../../
+EXAMPLE_DIR=share/mkc/examples
+REL_DIR=../../../../
+
+if [ ! -d ${EXAMPLE_DIR} ]; then
+  exit 1
+fi
 
 . ./tests/testutil.sh
 

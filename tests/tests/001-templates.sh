@@ -5,7 +5,11 @@
 
 # compile all templates, make sure they compile correctly.
 
-TEMPLATE_DIR=share/templates
+TEMPLATE_DIR=share/mkc/templates
+
+if [ ! -d ${TEMPLATE_DIR} ]; then
+  exit 1
+fi
 
 . ./tests/testutil.sh
 
@@ -36,7 +40,7 @@ chkcomp() {
   fi
   cc -c -o ${MKCTMP}/testtmpl.o \
       -DABC=1 \
-      -Ishare/include \
+      -Ishare/mkc/include \
       ${MKCTMP}/testtmpl.c >&2
   rc=$?
   if [ $rc -ne 0 ]; then

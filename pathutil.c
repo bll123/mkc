@@ -103,16 +103,16 @@ static mkcpathdata_t mkcpathdata [MKC_PATHBLD_BUILD_MAX] = {
       "MKC_PATH_SHARE_MKC", MKC_VCTXT_RESET,
   },
   [MKC_PATHBLD_SHR_MKC_INCLUDE] = {
-      "MKC_PATH_MKC_SHR_INCLUDE", MKC_VCTXT_SYSTEM,
+      "MKC_PATH_SHARE_MKC_INCLUDE", MKC_VCTXT_SYSTEM,
   },
   [MKC_PATHBLD_SHR_MKC_TEMPLATES] = {
-      "MKC_PATH_MKC_SHR_TEMPLATES", MKC_VCTXT_SYSTEM,
+      "MKC_PATH_SHARE_MKC_TEMPLATES", MKC_VCTXT_SYSTEM,
   },
   [MKC_PATHBLD_SHR_MKC_UNITS] = {
-      "MKC_PATH_MKC_SHR_UNITS", MKC_VCTXT_SYSTEM,
+      "MKC_PATH_SHARE_MKC_UNITS", MKC_VCTXT_SYSTEM,
   },
   [MKC_PATHBLD_SHR_MKC_WIN] = {
-      "MKC_PATH_MKC_SHR_WINDOWS", MKC_VCTXT_SYSTEM,
+      "MKC_PATH_SHARE_MKC_WINDOWS", MKC_VCTXT_SYSTEM,
   },
   [MKC_PATHBLD_STAGE] = {
       "MKC_PATH_STAGE", MKC_VCTXT_RESET,
@@ -559,12 +559,12 @@ path_init (mkc_error_t *mkcerr)
   if (islocal) {
     /* the local flag overrides any share-directory that is set */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_EXEC]);
-    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share/mkc");
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
   if (iscwd) {
     /* the cwd flag overrides any share-directory that is set */
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_CWD]);
-    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share/mkc");
+    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
   if (! islocal && ! iscwd) {
     const char  * temp = "";
@@ -584,11 +584,10 @@ path_init (mkc_error_t *mkcerr)
     p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, temp);
     p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/share");
   }
+
   dir = MKC_IDIR_SHARE_MKC;
   p = stpecpy (mkc_dirs [dir], mkc_dirs [dir] + MKC_PATH_MAX, mkc_dirs [MKC_IDIR_SHARE]);
-  if (! islocal && ! iscwd) {
-    p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/mkc");
-  }
+  p = stpecpy (p, mkc_dirs [dir] + MKC_PATH_MAX, "/mkc");
 
   free (tbuff);
 

@@ -85,7 +85,7 @@
   .print '  ok dict e';
 }
 
-.if (is_file ('mkc_process.c')) {
+.if (is_file ('ast.c')) {
   .print '  ok file a';
 } .else {
   .print '  fail file a';
@@ -112,7 +112,7 @@
 } .else {
   .print '  fail dir b';
 }
-.if (is_directory ('mkc_process.c')) {
+.if (is_directory ('ast.c')) {
   .print '  fail dir c';
 } .else {
   .print '  ok dir c';
@@ -123,17 +123,17 @@
   .print '  ok dir d';
 }
 
-.if (is_newer ('mkc_process.c' 'mkc_process.c')) {
+.if (is_newer ('ast.c' 'ast.c')) {
   .print '  fail newer a';
 } .else {
   .print '  ok newer a';
 }
-.if (is_newer ('mkc_process.c' 'share')) {
+.if (is_newer ('ast.c' 'share')) {
   .print '  ok newer b';
 } .else {
   .print '  fail newer b';
 }
-.if (is_newer ('unknown' 'mkc_process.c')) {
+.if (is_newer ('unknown' 'ast.c')) {
   .print '  fail newer c';
 } .else {
   .print '  ok newer c';
