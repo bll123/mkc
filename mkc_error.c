@@ -79,7 +79,7 @@ static const mkc_err_info_t mkcerrorinfo [] = {
   [MKC_ERR_MISSING_ATTRIBUTE] = {
       "missing attribute", MKC_ERR_EXTERNAL },
   [MKC_ERR_NULL_ARGUMENT] = {
-      "null argument", MKC_ERR_EXTERNAL },
+      "null argument", MKC_ERR_INTERNAL },
   [MKC_ERR_OUT_OF_MEMORY] = {
       "out of memory", MKC_ERR_INTERNAL },
   [MKC_ERR_OUT_OF_RANGE] = {

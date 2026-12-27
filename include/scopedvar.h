@@ -44,7 +44,6 @@ typedef enum {
   SV_T_BUILD_DATA,
   SV_T_INCLUDE_DATA,
   SV_T_PROGRAM_PATHS,
-  SV_T_PATHS,
 } sv_type_t;
 
 typedef enum {

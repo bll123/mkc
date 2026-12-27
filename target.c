@@ -67,13 +67,15 @@ static void target_create_stage_bin (target_t *target);
 static void target_create_stage_lib (target_t *target);
 static void target_set_target_flags (target_t *target, const char *builditem, const char *bvarname, comp_flag_t ftype);
 static void target_append_flags (target_t *target, comp_flag_t ftype, value_t *value, chararr_t *flags, chararr_t *include_paths);
-static int64_t target_get_timestamp (target_t *target, const char *filepath);
+static int64_t target_get_timestamp (target_t *target, const char *tgtnm);
 static void target_update_timestamp (target_t *target, const char *filepath);
 static void target_process_shared_lib_flags (target_t *target, char *libpath);
 static void target_set_type (target_t *target, sv_type_t svtype, const char *tgtname, tgt_type_t tgttype);
 static void target_set_compiler (target_t *target, sv_type_t svtype, const char *tgtname, mkc_compiler_t compiler);
 static mkc_compiler_t target_get_compiler (target_t *target, const char *source);
 static void target_create_links (target_t *target, const char *builditem);
+static void target_append_object (target_t *target, const char *dep);
+static void target_set_output (target_t *target, const char *builditem);
 
 MKC_NODISCARD
 target_t *
@@ -247,6 +249,8 @@ target_check_dependencies_ts (target_t *target,
   listidx_t   iteridx;
 
 
+  *target->depname = '\0';
+
   mkc_message (MKC_V_DEPENDENCY, "check dependency timestamps for %s\n", filepath);
   if (! sv_is_defined (target->sv, svtype,
       filepath, MKC_C_BVAR_DEPENDENCY)) {
@@ -370,9 +374,10 @@ target_get_dependencies (target_t *target,
         const char      * sfx;
         mkc_compiler_t  compiler;
 
-        /* there are assumptions about the format of the -MM output */
-        /* on macos (clang 21.0.0), a .json file can appear first */
-        /* skip it */
+        /* There are assumptions about the format of the -MM output. */
+        /* Generally, the first file is the source file. */
+        /* On macos (clang 21.0.0), a .json file can appear first. */
+        /* Skip it. */
         sfx = fileop_extension (p);
         if (strcmp (sfx, ".json") != 0) {
           target_set_type (target, svtype, p, TGT_T_SOURCE);
@@ -508,7 +513,8 @@ target_get_include_list (target_t *target, chararr_t * include_paths,
       } else {
         snprintf (hdrpath, MKC_PATH_MAX, "%s/%s", path, hdr);
       }
-      sv_set_str (sv, SV_T_PATHS, hdr, NULL, hdrpath, MKC_VCTXT_BUILD);
+      sv_set_str (sv, SV_T_BUILD_DATA, hdr, MKC_C_BVAR_PATH,
+          hdrpath, MKC_VCTXT_BUILD);
       tts = target_get_timestamp (target, hdrpath);
 
       /* cache invalidation check */
@@ -597,11 +603,11 @@ int64_t
 target_iter_dependency_ts (target_t *target, const char *filepath,
     listidx_t *iteridx, sv_type_t svtype)
 {
-  value_t       *value;
-  value_t       tvalue;
-  listidx_t didx;
-  int64_t       ts;
-  char          dep [MKC_VNAME_MAX];
+  value_t     * value;
+  value_t     tvalue;
+  listidx_t   didx;
+  int64_t     ts;
+  char        * dep;
 
   value = sv_get_value (target->sv, svtype, filepath, MKC_C_BVAR_DEPENDENCY);
   didx = value_iter_next (value, &tvalue, iteridx);
@@ -609,12 +615,16 @@ target_iter_dependency_ts (target_t *target, const char *filepath,
     return didx;
   }
 
-  sv_value_get_str (target->sv, &tvalue, dep, sizeof (dep));
+  dep = tmppath_get (target->tmppath);
+
+  sv_value_get_str (target->sv, &tvalue, dep, MKC_PATH_MAX);
   mkc_message (MKC_V_WTMI, "dep: %s ", dep);
   strcpy (target->depname, dep);
 
   ts = target_get_timestamp (target, dep);
   mkc_message_no_indent (MKC_V_WTMI, "%" PRId64 "\n", ts);
+
+  tmppath_release (target->tmppath, dep);
   return ts;
 }
 
@@ -708,7 +718,7 @@ target_object_source (target_t *target, const char *objpath,
     }
 
     sv_value_get_str (target->sv, &tvalue, dep, sizeof (dep));
-    tmpvalue = sv_get_value (target->sv, SV_T_PATHS, dep, NULL);
+    tmpvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, dep, MKC_C_BVAR_PATH);
     if (tmpvalue != NULL) {
       sv_value_get_str (target->sv, tmpvalue, dep, sizeof (dep));
     }
@@ -819,6 +829,7 @@ target_build (target_t *target, list_t *blist)
     value = sv_get_value (target->sv, SV_T_BUILD_DATA,
         builditem, MKC_C_BVAR_TYPE);
     if (value == NULL) {
+      mkc_log (target->log, MKC_LOG_GENERAL, "WARN: builditem %s has no type\n", builditem);
       continue;
     }
 
@@ -827,7 +838,7 @@ target_build (target_t *target, list_t *blist)
     switch (tgttype) {
       case TGT_T_USER_EXEC: {
         target_create_stage_bin (target);
-        compile_set_output (target->compile, builditem);
+        target_set_output (target, builditem);
         comptype = COMPILE_LINK;
         stype = COMPILE_STAT_LINK;
         buildtag = "link";
@@ -838,7 +849,7 @@ target_build (target_t *target, list_t *blist)
       }
       case TGT_T_USER_LIBRARY_STATIC: {
         target_create_stage_lib (target);
-        compile_set_output (target->compile, builditem);
+        target_set_output (target, builditem);
         comptype = COMPILE_AR;
         stype = COMPILE_STAT_AR;
         buildtag = "create";
@@ -846,7 +857,7 @@ target_build (target_t *target, list_t *blist)
       }
       case TGT_T_USER_LIBRARY_SHARED: {
         target_create_stage_lib (target);
-        compile_set_output (target->compile, builditem);
+        target_set_output (target, builditem);
         comptype = COMPILE_LINK;
         stype = COMPILE_STAT_LINK;
         buildtag = "link";
@@ -862,13 +873,13 @@ target_build (target_t *target, list_t *blist)
       }
       case TGT_T_OBJECT:
       case TGT_T_USER_OBJECT: {
-        compile_set_output (target->compile, builditem);
+        target_set_output (target, builditem);
         buildtag = "compile";
         stype = COMPILE_STAT_COMPILE;
         break;
       }
       case TGT_T_USER_WINRES_OBJ: {
-        compile_set_output (target->compile, builditem);
+        target_set_output (target, builditem);
         buildtag = "windows resource";
         comptype = COMPILE_WINRES;
         stype = COMPILE_STAT_COMPILE;
@@ -888,8 +899,6 @@ target_build (target_t *target, list_t *blist)
         continue;
       }
 
-      mkc_log (target->log, MKC_LOG_GENERAL, "== %s: %s\n", buildtag, builditem);
-      mkc_message (MKC_V_BASIC, "-- %s: %s\n", buildtag, builditem);
       if (*target->depname) {
         mkc_message (MKC_V_INFO, "%s >= %s\n", target->depname, builditem);
       }
@@ -922,7 +931,7 @@ target_build (target_t *target, list_t *blist)
           ttgttype == TGT_T_USER_OBJECT ||
           ttgttype == TGT_T_USER_LIBRARY_STATIC ||
           ttgttype == TGT_T_USER_WINRES_OBJ)) {
-        compile_append_object (target->compile, dep);
+        target_append_object (target, dep);
       }
 
       /* user-shared-library as dependency */
@@ -1026,6 +1035,18 @@ target_build (target_t *target, list_t *blist)
           MKC_C_BVAR_LINKFLAGS, COMP_LINKFLAGS);
       target_set_target_flags (target, builditem,
           MKC_C_BVAR_LIBS, COMP_LIBS);
+
+      {
+        const char  * disp;
+
+        if (source != NULL && *source) {
+          disp = source;
+        } else {
+          disp = builditem;
+        }
+        mkc_log (target->log, MKC_LOG_GENERAL, "== %s: %s\n", buildtag, disp);
+        mkc_message (MKC_V_BASIC, "-- %s: %s\n", buildtag, disp);
+      }
 
       target->attr->printerrors = true;
       rc = compile_exec (target->compile, comptype, stype,
@@ -1173,20 +1194,20 @@ target_topo_add_items_deps (target_t *target, toposort_t *topo,
   list_iter_start (itemlist, &iteridx);
   while ((idx = list_iter_next (itemlist, &iteridx)) != MKC_ITER_FINISH) {
     value_t   * value;
-    value_t   * tvalue;
+//    value_t   * tvalue;
 
     if (mkc_error_chk_err (target->mkcerr)) {
       break;
     }
 
     value = list_get_by_idx (itemlist, idx);
-    sv_value_get_str (target->sv, value, itemnm, MKC_PATH_MAX);
-
-    tvalue = sv_get_value (target->sv, SV_T_PATHS, itemnm, NULL);
-    if (tvalue == NULL) {
-      tvalue = value;
-    }
-    list_set (ilist, tvalue);
+//    sv_value_get_str (target->sv, value, itemnm, MKC_PATH_MAX);
+//
+//    tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, itemnm, MKC_C_BVAR_PATH);
+//    if (tvalue == NULL) {
+//      tvalue = value;
+//    }
+    list_set (ilist, value);
   }
   target_topo_add_items (target, topo, ilist);
 
@@ -1346,22 +1367,40 @@ target_append_flags (target_t *target, comp_flag_t ftype, value_t *value,
 }
 
 static int64_t
-target_get_timestamp (target_t *target, const char *filepath)
+target_get_timestamp (target_t *target, const char *tgtnm)
 {
   value_t     * value;
   int64_t     ts = 0;
+  char        * path;
 
-  value = sv_get_value (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP);
+  path = tmppath_get (target->tmppath);
+
+  value = sv_get_value (target->sv, SV_T_BUILD_DATA, tgtnm, MKC_C_BVAR_TIMESTAMP);
   if (value != NULL) {
-    ts = sv_get_timestamp (target->sv, SV_T_BUILD_DATA, filepath);
-    mkc_message (MKC_V_WTMI, "t: ts-cache: %s ts: %" PRId64 "\n", filepath, ts);
+    ts = sv_get_timestamp (target->sv, SV_T_BUILD_DATA, tgtnm);
+    mkc_message (MKC_V_WTMI, "t: ts-cache: %s ts: %" PRId64 "\n", tgtnm, ts);
   }
   if (value == NULL || ts == 0) {
-    ts = fileop_modtime (filepath);
-    sv_set_timestamp (target->sv, SV_T_BUILD_DATA, filepath, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_BUILD);
-    mkc_message (MKC_V_WTMI, "t: ts-file: %s ts: %" PRId64 "\n", filepath, ts);
+    value_t   * tvalue;
+
+    if (fileop_exists (tgtnm)) {
+      stpecpy (path, path + MKC_PATH_MAX, tgtnm);
+    } else {
+      tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, tgtnm, MKC_C_BVAR_PATH);
+      if (tvalue == NULL) {
+        mkc_error_set (target->mkcerr, MKC_ERR_FATAL_ERROR, 0, tgtnm);
+        tmppath_release (target->tmppath, path);
+        return 0;
+      }
+      sv_value_get_str (target->sv, tvalue, path, MKC_PATH_MAX);
+    }
+
+    ts = fileop_modtime (path);
+    sv_set_timestamp (target->sv, SV_T_BUILD_DATA, tgtnm, MKC_C_BVAR_TIMESTAMP, ts, MKC_VCTXT_BUILD);
+    mkc_message (MKC_V_WTMI, "t: ts-file: %s ts: %" PRId64 "\n", tgtnm, ts);
   }
 
+  tmppath_release (target->tmppath, path);
   return ts;
 }
 
@@ -1509,4 +1548,46 @@ target_create_links (target_t *target, const char *builditem)
   tmppath_release (target->tmppath, tname);
   tmppath_release (target->tmppath, tpath);
   tmppath_release (target->tmppath, linkmethod);
+}
+
+static void
+target_append_object (target_t *target, const char *dep)
+{
+  value_t   * tvalue;
+
+  if (dep == NULL) {
+    return;
+  }
+
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
+      dep, MKC_C_BVAR_PATH);
+  if (tvalue == NULL) {
+    compile_append_object (target->compile, dep);
+    return;
+  }
+  /* need a constant value to pass to compile-append-object */
+  /* use the direct pointer to the value string */
+  /* as this is an internal value, it is known to be a string */
+  compile_append_object (target->compile, tvalue->sval);
+}
+
+static void
+target_set_output (target_t *target, const char *builditem)
+{
+  value_t   * tvalue;
+
+  if (builditem == NULL) {
+    return;
+  }
+
+  tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA,
+      builditem, MKC_C_BVAR_PATH);
+  if (tvalue == NULL) {
+    compile_set_output (target->compile, builditem);
+    return;
+  }
+  /* need a constant value */
+  /* use the direct pointer to the value string */
+  /* as this is an internal value, it is known to be a string */
+  compile_set_output (target->compile, tvalue->sval);
 }

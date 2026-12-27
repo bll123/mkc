@@ -77,19 +77,18 @@ If you have a system that you want regularly tested, please
         * __Complete__: print
         * __Complete__: set
         * __Complete__: while
-    * Test with the [libmp4tag](https://sourceforge.net/projects/libmp4tag/) package.
-      Partial
+    * __Complete__: Test with the [libmp4tag](https://sourceforge.net/projects/libmp4tag/) package.
     * __Complete__: Test with _mkc_.
 * Phase 2
     * __Complete__: Build executables.
     * __Complete__: Build shared libraries.
     * __Complete__: Tasks.
     * __Complete__: Windows Resource Files.
-    * Installation process.
-    * Test with _libmp4tag_.
+    * __Complete__: Installation process.
+    * __Complete__: Test with _libmp4tag_.
 * Phase 3
-    * Test with _mkc_.
-    * Test with _libmp4tag_.
+    * __Complete__: Test with _mkc_.
+    * __Complete__: Test with _libmp4tag_.
     * Test with _di_.
       _di_ checks a __lot__ of stuff.  Many checks will be missing.
       Start adding these checks in.

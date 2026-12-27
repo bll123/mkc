@@ -81,7 +81,6 @@ static char const * const svtypenames [] = {
   [SV_T_INTERNAL] = "internal",
   [SV_T_LOCAL] = "local",
   [SV_T_NOT_SET] = "not_in_use",
-  [SV_T_PATHS] = "paths",
   [SV_T_PROGRAM_PATHS] = "programpaths",
   [SV_T_SEARCH] = "search",
 };
@@ -626,8 +625,7 @@ sv_get_value (scopedvar_t *sv, sv_type_t svtype,
     value = dictdict_get (dictval->dict, vname, tag, sv->mkcerr);
     return value;
   }
-  if (svtype == SV_T_PATHS ||
-      svtype == SV_T_PROGRAM_PATHS) {
+  if (svtype == SV_T_PROGRAM_PATHS) {
     value_t   * dictval;
     const char  * dname = NULL;
 
@@ -1136,8 +1134,7 @@ sv_set (scopedvar_t *sv, sv_type_t svtype,
     return MKC_OK;
   }
   /* paths is a simple dictionary */
-  if (svtype == SV_T_PATHS ||
-      svtype == SV_T_PROGRAM_PATHS) {
+  if (svtype == SV_T_PROGRAM_PATHS) {
     value_t   * dictval;
     const char  * dname = NULL;
 
@@ -2058,9 +2055,6 @@ sv_get_dict_name (sv_type_t svtype)
   }
   if (svtype == SV_T_INCLUDE_DATA) {
     dname = MKC_C_VAR_INCLUDE_DATA;
-  }
-  if (svtype == SV_T_PATHS) {
-    dname = MKC_C_VAR_BUILD_PATHS;
   }
   if (svtype == SV_T_PROGRAM_PATHS) {
     dname = MKC_C_VAR_PROGRAM_PATHS;

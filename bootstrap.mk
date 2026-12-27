@@ -29,7 +29,9 @@ DIR_MKCF_TMP = $(DIR_MKCFILES)/tmp
 SRC_REL =
 PROJECT = mkc
 MKC_TARGET = $(DIR_MKCFILES)/$(PROJECT)/stage$(PREFIX)/bin/$(PROJECT)
+MKC_COPY_TARGET = $(DIR_MKCFILES)/$(PROJECT)/stage$(PREFIX)/bin/$(PROJECT)-copy
 MKC_LOCAL = $(PROJECT)
+MKC_COPY_LOCAL = $(PROJECT)-copy
 MKC_PASS1 = $(DIR_PASS1)/$(PROJECT)
 MKC_PASS2 = $(DIR_PASS2)/$(PROJECT)
 MKC_CONFIG_H = "$(PROJECT)_config.h"
@@ -204,8 +206,10 @@ bootstrap-process:
 $(MKC_LOCAL): $(MKC_TARGET)
 	@if [ $(WIN) = T ]; then \
 	  cp -pf $(MKC_TARGET) $(MKC_LOCAL) ; \
+	  cp -pf $(MKC_COPY_TARGET) $(MKC_COPY_LOCAL) ; \
 	else \
 	  ln -sf $(MKC_TARGET) $(MKC_LOCAL) ; \
+	  ln -sf $(MKC_COPY_TARGET) $(MKC_COPY_LOCAL) ; \
 	fi
 
 # if the bootstrap flag is set in the executable, mkc.mkc

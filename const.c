@@ -17,17 +17,17 @@ char const * const MKC_C_BVAR_LIBS = "lib";
 char const * const MKC_C_BVAR_LIB_LINK_METHOD = "lnktyp";
 char const * const MKC_C_BVAR_LIB_LINK_NAME = "lnknm";
 char const * const MKC_C_BVAR_LIB_NAME_VERSION = "nvers";
-char const * const MKC_C_BVAR_LIB_PATH_BASE = "pbase";
-char const * const MKC_C_BVAR_LIB_PATH_MAJOR = "pmajor";
-char const * const MKC_C_BVAR_LIB_PATH_SRCH = "psrch";
+char const * const MKC_C_BVAR_LIB_PATH_BASE = "libbase";
+char const * const MKC_C_BVAR_LIB_PATH_MAJOR = "libmajor";
+char const * const MKC_C_BVAR_LIB_PATH_SRCH = "libsrchp";
 char const * const MKC_C_BVAR_LINKFLAGS = "lf";
+char const * const MKC_C_BVAR_PATH = "path";
 char const * const MKC_C_BVAR_SOURCE = "src";
 char const * const MKC_C_BVAR_SUB = "sub";
 char const * const MKC_C_BVAR_TIMESTAMP = "ts";
 char const * const MKC_C_BVAR_TYPE = "typ";
 
 char const * const MKC_C_VAR_BUILD_DATA = "MKC_BUILD_DATA";
-char const * const MKC_C_VAR_BUILD_PATHS = "MKC_BUILD_PATHS";
 char const * const MKC_C_VAR_INCLUDE_DATA = "MKC_INCLUDE_DATA";
 char const * const MKC_C_VAR_PROGRAM_PATHS = "MKC_PROGRAM_PATHS";
 

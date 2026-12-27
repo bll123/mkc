@@ -24,13 +24,13 @@ extern char const * const MKC_C_BVAR_LIB_PATH_BASE;
 extern char const * const MKC_C_BVAR_LIB_PATH_MAJOR;
 extern char const * const MKC_C_BVAR_LIB_PATH_SRCH;
 extern char const * const MKC_C_BVAR_LINKFLAGS;
+extern char const * const MKC_C_BVAR_PATH;
 extern char const * const MKC_C_BVAR_SOURCE;
 extern char const * const MKC_C_BVAR_SUB;
 extern char const * const MKC_C_BVAR_TIMESTAMP;
 extern char const * const MKC_C_BVAR_TYPE;
 
 extern char const * const MKC_C_VAR_BUILD_DATA;
-extern char const * const MKC_C_VAR_BUILD_PATHS;
 extern char const * const MKC_C_VAR_INCLUDE_DATA;
 extern char const * const MKC_C_VAR_PROGRAM_PATHS;
 
