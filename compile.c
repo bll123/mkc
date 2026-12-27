@@ -489,10 +489,10 @@ compile_set_duplicate (compile_t *compile, comp_flag_t ftype)
 
 static int
 compile_ar (compile_t *compile,
-    mkc_compiler_t compiler MKC_UNUSED,
-    const char *fname MKC_UNUSED,
+    mkc_compiler_t compiler MKC_UNUSED_ARG,
+    const char *fname MKC_UNUSED_ARG,
     char *rbuff, size_t rsz,
-    comp_type_t ctype MKC_UNUSED)
+    comp_type_t ctype MKC_UNUSED_ARG)
 {
   int               rc;
   size_t            retsz;
@@ -573,7 +573,7 @@ compile_ar (compile_t *compile,
 static int
 compile_compile (compile_t *compile, mkc_compiler_t compiler,
     const char *fname, char *rbuff, size_t rsz,
-    comp_type_t ctype MKC_UNUSED)
+    comp_type_t ctype MKC_UNUSED_ARG)
 {
   int             rc;
   char            * tbuff;
@@ -848,9 +848,9 @@ compile_link_run (compile_t *compile, mkc_compiler_t compiler,
 }
 
 static int
-compile_winres (compile_t *compile, mkc_compiler_t compiler MKC_UNUSED,
+compile_winres (compile_t *compile, mkc_compiler_t compiler MKC_UNUSED_ARG,
     const char *fname, char *rbuff, size_t rsz,
-    comp_type_t ctype MKC_UNUSED)
+    comp_type_t ctype MKC_UNUSED_ARG)
 {
   int             rc;
   char            * fnbuff;

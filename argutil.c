@@ -22,7 +22,7 @@
 void
 args_copy (argcopy_t *argcopy,
     int argc,
-    char *argv [] MKC_UNUSED,
+    char *argv [] MKC_UNUSED_ARG,
     mkc_error_t *mkcerr)
 {
 #if _function_GetCommandLineW || (MKC_BOOTSTRAP && MKC_BOOTSTRAP_WIN)

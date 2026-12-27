@@ -996,7 +996,7 @@ procstmt_stmt_foreach (procstmt_t *process, mkc_foreach_t *pforeach)
 }
 
 void
-procstmt_stmt_foreach_finish (procstmt_t *process MKC_UNUSED,
+procstmt_stmt_foreach_finish (procstmt_t *process MKC_UNUSED_ARG,
     mkc_foreach_t *pforeach)
 {
   free (pforeach);
@@ -2037,7 +2037,7 @@ procstmt_stmt_function_call (procstmt_t *process,
 }
 
 void
-procstmt_stmt_function_call_finish (procstmt_t *process MKC_UNUSED)
+procstmt_stmt_function_call_finish (procstmt_t *process MKC_UNUSED_ARG)
 {
   return;
 }
@@ -5564,8 +5564,10 @@ procstmt_library_dependency (procstmt_t *process, const char *tgtnm,
 }
 
 static void
-procstmt_clean_build_data (procstmt_t *process)
+procstmt_clean_build_data (procstmt_t *process MKC_UNUSED_ARG)
 {
+  /* at the moment, there doesn't seem to be any necessary cleaning */
+#if 0
   value_t     * value;
   dict_t      * dict;
   dictitem_t  * ditem;
@@ -5589,14 +5591,13 @@ procstmt_clean_build_data (procstmt_t *process)
 
     dname = dict_iter_get_name (ditem);
 fprintf (stderr, "clean build data: %s\n", dname);
-    /* clear out any old path */
-//    dictdict_set (dict, dname, MKC_C_BVAR_PATH, "");
   }
 
   tmp = tmppath_get (process->tmppath);
   *tmp = '\0';
 
   tmppath_release (process->tmppath, tmp);
+#endif
 }
 
 static void
@@ -5928,7 +5929,7 @@ procstmt_dbg_print_int_var (procstmt_t *process)
 }
 
 static void
-procstmt_dbg_print_info (procstmt_t *process MKC_UNUSED)
+procstmt_dbg_print_info (procstmt_t *process MKC_UNUSED_ARG)
 {
   fprintf (stdout, "== info\n");
   fprintf (stdout, "  int %zd\n", sizeof (int));

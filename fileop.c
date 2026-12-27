@@ -221,7 +221,7 @@ fileop_size (const char *fname)
 
 /* returns false on windows */
 bool
-fileop_is_link (const char *fname MKC_UNUSED)
+fileop_is_link (const char *fname MKC_UNUSED_ARG)
 {
   int   rc = -1;
   bool  brc = false;
@@ -533,8 +533,8 @@ fileop_link_copy (const char *path, const char *name,
 }
 
 void
-fileop_display_path (char *path MKC_UNUSED,
-    size_t sz MKC_UNUSED)
+fileop_display_path (char *path MKC_UNUSED_ARG,
+    size_t sz MKC_UNUSED_ARG)
 {
   /* a no-op on unix systems */
 #if MKC_SYS_WINDOWS || MKC_BOOTSTRAP_WIN
@@ -551,8 +551,8 @@ fileop_display_path (char *path MKC_UNUSED,
 }
 
 void
-fileop_normalize_path (char *path MKC_UNUSED,
-    size_t sz MKC_UNUSED)
+fileop_normalize_path (char *path MKC_UNUSED_ARG,
+    size_t sz MKC_UNUSED_ARG)
 {
 #if MKC_SYS_WINDOWS || MKC_BOOTSTRAP_WIN
   for (size_t i = 0; i < sz; ++i) {
