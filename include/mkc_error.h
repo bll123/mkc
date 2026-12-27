@@ -14,10 +14,14 @@
 extern "C" {
 #endif
 
-typedef enum {
+enum {
   MKC_ERR_FAILURE = -1,
-  MKC_OK = 0,
+};
+
+typedef enum {
+  MKC_OK = 0,               // both a return value and and error code
   MKC_OK_CHANGE,
+  MKC_ERR_NO_MESSAGE,       // only used if an error was already printed
   MKC_ERR_BUILD_FAILURE,
   MKC_ERR_COMPILER_FAILURE,
   MKC_ERR_DEPENDENCY_CYCLE,
@@ -26,8 +30,7 @@ typedef enum {
   MKC_ERR_DIR_UNABLE_TO_OPEN,
   MKC_ERR_DIVIDE_BY_ZERO,
   MKC_ERR_EXCEEDS_STACK_SIZE,
-  /* a catch-all for very serious internal errors */
-  MKC_ERR_FATAL_ERROR,
+  MKC_ERR_FATAL_ERROR,      // a catch-all for very serious internal errors
   MKC_ERR_FILE_NOT_FOUND,
   MKC_ERR_FILE_READ_ERROR,
   MKC_ERR_FILE_WRITE_ERROR,
@@ -43,6 +46,7 @@ typedef enum {
   MKC_ERR_ITEM_NOT_FOUND,
   MKC_ERR_LOOP_LIMIT_EXCEEDED,
   MKC_ERR_MISMATCHED_ARGUMENT_TYPE,
+  MKC_ERR_MISSING_FILENAME,
   MKC_ERR_MISSING_ATTRIBUTE,
   MKC_ERR_NULL_ARGUMENT,
   MKC_ERR_OUT_OF_MEMORY,
@@ -50,7 +54,6 @@ typedef enum {
   MKC_ERR_PARSE_FAILURE,
   MKC_ERR_PATH_IS_ABSOLUTE,
   MKC_ERR_PKGCONF_NOT_FOUND,
-  /* processing errors */
   MKC_ERR_PROC_INVALID_MARK,
   MKC_ERR_PROC_INVALID_METHOD,
   MKC_ERR_REGEX_MATCH_FAIL,
@@ -60,8 +63,7 @@ typedef enum {
   MKC_ERR_STMT_NOT_ALLOWED,
   MKC_ERR_UNBALANCED_BRACES,
   MKC_ERR_UNEXPECTED_VALUE_TYPE,
-  /* a serious internal error */
-  MKC_ERR_UNHANDLED_VALUE,
+  MKC_ERR_UNHANDLED_VALUE,          // a serious internal error
   MKC_ERR_UNKNOWN_VARIABLE,
   MKC_ERR_UNKNOWN_SUFFIX,
   MKC_ERR_USER_EXIT,

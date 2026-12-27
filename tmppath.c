@@ -53,6 +53,7 @@ tmppath_init (mkc_error_t *mkcerr, int initialalloc, const char *tag)
 void
 tmppath_free (tmppath_t *tp)
 {
+  // fprintf (stderr, "%s maxinuse: %d\n", tp->tag, tp->maxinuse);
   for (int i = 0; i < tp->allocsz; ++i) {
     free (tp->path [i]);
   }

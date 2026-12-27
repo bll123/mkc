@@ -333,6 +333,7 @@ sanitize_flags 'sanitize';
 }
 
 .auto_build;
+.task stage;
 
 # testing
 
@@ -368,7 +369,7 @@ sanitize_flags 'sanitize';
   .mkdir ${MKC_PATH_STAGE_SHARE};
   .copy 'share' ${MKC_PATH_STAGE};
 
-  .copy 'mkc-basic-inst' ${MKC_PATH_STAGE_BIN};
+  .copy 'mkc-install' ${MKC_PATH_STAGE_BIN};
 }
 
 # installation

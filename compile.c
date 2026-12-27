@@ -87,7 +87,7 @@ compile_init (scopedvar_t *sv,
   compile->log = log;
   compile->mkcoptions = mkcoptions;
   compile->mkcerr = mkcerr;
-  compile->tmppath = tmppath_init (mkcerr, 4, "compile");
+  compile->tmppath = tmppath_init (mkcerr, 7, "compile");
   compile->tottm = 0;
   compile->maxtm = 0;
   compile->testcount = 0;

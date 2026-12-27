@@ -44,7 +44,7 @@ void mkc_main_set_home (void);
 void mkc_main_set_prefix (void);
 void mkc_main_set_exec_path (argcopy_t *argcopy);
 static void mkc_main_print_version (mkc_option_t *mkcoptions);
-static void main_process_arguments (mkc_option_t *mkcoptions, int argc, char * const * targv);
+static void main_process_arguments (mkc_option_t *mkcoptions, int argc, char * const * targv, mkc_error_t *mkcerr);
 
 int
 main (int argc, char *argv [])
@@ -133,15 +133,20 @@ main (int argc, char *argv [])
     }
     targv = chararr_get_arr (carr);
     sz = chararr_size (carr);
-    main_process_arguments (&mkcoptions, sz, (char * const *) targv);
+    main_process_arguments (&mkcoptions, sz, (char * const *) targv, mkcerr);
     chararr_free (carr);
   }
 
-  main_process_arguments (&mkcoptions, argcopy.nargc, argcopy.utf8argv);
+  main_process_arguments (&mkcoptions, argcopy.nargc, argcopy.utf8argv, mkcerr);
+  if (mkc_error_chk_err (mkcerr)) {
+    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    tmppath_free (tmppath);
+    return rc;
+  }
 
   fnidx = optind;
   if (fnidx >= argcopy.nargc) {
-    fprintf (stderr, "no file specified.\n");
+    mkc_error_set (mkcerr, MKC_ERR_MISSING_FILENAME, 0, NULL);
     rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
@@ -339,7 +344,7 @@ mkc_main_print_version (mkc_option_t *mkcoptions)
 /* targv has to match what getopt_long expects */
 static void
 main_process_arguments (mkc_option_t *mkcoptions,
-    int targc, char * const *targv)
+    int targc, char * const *targv, mkc_error_t *mkcerr)
 {
   int     c;
   int     option_index;
@@ -486,6 +491,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
         break;
       }
       default: {
+        mkc_error_set (mkcerr, MKC_ERR_NO_MESSAGE, errno, NULL);
         break;
       }
     }

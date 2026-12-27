@@ -29,6 +29,8 @@ static const mkc_err_info_t mkcerrorinfo [] = {
       "success", MKC_ERR_EXTERNAL },
   [MKC_OK_CHANGE] = {
       "success, cache invalidated", MKC_ERR_EXTERNAL },
+  [MKC_ERR_NO_MESSAGE] = {
+      "", MKC_ERR_EXTERNAL },
   [MKC_ERR_BUILD_FAILURE] = {
       "build failure", MKC_ERR_EXTERNAL },
   [MKC_ERR_COMPILER_FAILURE] = {
@@ -76,6 +78,8 @@ static const mkc_err_info_t mkcerrorinfo [] = {
       "loop limit exceeded", MKC_ERR_EXTERNAL },
   [MKC_ERR_MISMATCHED_ARGUMENT_TYPE] = {
       "mismatched argument type", MKC_ERR_INTERNAL },
+  [MKC_ERR_MISSING_FILENAME] = {
+      "missing filename", MKC_ERR_EXTERNAL },
   [MKC_ERR_MISSING_ATTRIBUTE] = {
       "missing attribute", MKC_ERR_EXTERNAL },
   [MKC_ERR_NULL_ARGUMENT] = {
@@ -257,6 +261,9 @@ mkc_error_print (mkc_error_t *mkcerr)
   if (mkcerr->err == MKC_OK) {
     return;
   }
+  if (mkcerr->err == MKC_ERR_NO_MESSAGE) {
+    return;
+  }
   if (mkcerr->err == MKC_ERR_USER_EXIT && mkcerr->syserr == 0) {
     fprintf (stderr, "-- %s", mkcerrorinfo [mkcerr->err].message);
     if (mkcerr->str != NULL) {
@@ -277,6 +284,7 @@ mkc_error_print (mkc_error_t *mkcerr)
     fprintf (stderr, "[%s] ", tbuff);
   }
   fprintf (stderr, "error: %s", mkcerrorinfo [mkcerr->err].message);
+
   if (mkcerr->err == MKC_ERR_USER_EXIT) {
     fprintf (stderr, " (%d)", mkcerr->syserr);
   }

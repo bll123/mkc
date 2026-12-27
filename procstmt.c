@@ -309,7 +309,7 @@ procstmt_init (scopedvar_t *sv,
   process->user_rx_list = list_init (MKC_LIST_SORTED,
       procstmt_user_regex_free, procstmt_user_regex_comp,
       sizeof (mkc_user_regex_t), mkcerr);
-  process->tmppath = tmppath_init (mkcerr, 8, "process");
+  process->tmppath = tmppath_init (mkcerr, 10, "procstmt");
 
   process->attr.compid = process->compid;
   process->attr.currcompiler = process->dfltcompiler;
@@ -1707,6 +1707,7 @@ procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb)
       dirop_copy (from, ntarget, DIROP_COPY_PERMS, process->mkcerr);
     } else {
       fileop_file_copy (from, ntarget, process->mkcerr);
+      fileop_copy_permissions (from, ntarget, process->mkcerr);
     }
   }
 
@@ -2785,7 +2786,7 @@ procstmt_stmt_set (procstmt_t *process,
 {
   char            * nm = NULL;
   value_t         retvalue;
-  mkc_err_code_t  trc = MKC_ERR_FAILURE;
+  int             trc = MKC_ERR_FAILURE;
   value_ctxt_t    vctxt = MKC_VCTXT_UNKNOWN;
   value_out_t     vout = MKC_VOUT_DISABLE;
   sv_type_t       svtype;
@@ -3550,11 +3551,16 @@ procstmt_check (procstmt_t *process, value_t *valconst,
   bool        successtype = false;
   bool        valtype = false;
   value_t     * value;
+  char        * tbuff;
 
 
   if (process == NULL) {
     return MKC_ERR_FAILURE;
   }
+
+  tbuff = tmppath_get (process->tmppath);
+  mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
+  tmppath_release (process->tmppath, tbuff);
 
   sv = process->sv;
   sv_value_get_str (sv, valconst, txt, sizeof (txt));
@@ -3669,10 +3675,15 @@ procstmt_check_flag (procstmt_t *process,
   bool        allocated = false;
   listidx_t   fiteridx;
   listidx_t   fidx;
+  char        * tbuff;
 
   if (process == NULL) {
     return MKC_ERR_FAILURE;
   }
+
+  tbuff = tmppath_get (process->tmppath);
+  mkc_create_project_dir (tbuff, MKC_PATH_MAX, process->mkcerr);
+  tmppath_release (process->tmppath, tbuff);
 
   sv = process->sv;
   if (value_is_string_type (valflag)) {

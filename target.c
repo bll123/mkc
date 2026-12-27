@@ -97,7 +97,7 @@ target_init (scopedvar_t *sv, compile_t *compile,
   target->create_stage_bin = false;
   target->create_stage_lib = false;
   target->mkc_changed = false;
-  target->tmppath = tmppath_init (mkcerr, 6, "target");
+  target->tmppath = tmppath_init (mkcerr, 7, "target");
   target->depname = tmppath_get (target->tmppath);
   *target->depname = '\0';
 
