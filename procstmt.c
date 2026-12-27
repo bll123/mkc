@@ -1562,12 +1562,6 @@ procstmt_stmt_build (procstmt_t *process, value_t *vallist)
 }
 
 void
-procstmt_stmt_chk_sys_ts (procstmt_t *process)
-{
-  target_set_check_sys_timestamps (process->target, true);
-}
-
-void
 procstmt_stmt_chmod (procstmt_t *process, value_t *val)
 {
   if (process == NULL || val == NULL) {

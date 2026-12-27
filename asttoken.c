@@ -96,7 +96,6 @@ char const * const typenames [MKC_T_MAX] = {
   [MKC_T_STMT_CHK_INC_COMPILE] = ".check_include_compile",
   [MKC_T_STMT_CHK_INC_DEPS] = ".check_include_deps",
   [MKC_T_STMT_CHK_INC_GUARDS] = ".check_include_guards",
-  [MKC_T_STMT_CHK_SYS_TIMESTAMPS] = ".check_system_timestamps",
   [MKC_T_STMT_CHMOD] = ".chmod",
   [MKC_T_STMT_COMMAND] = ".command",
   [MKC_T_STMT_CONFIGURE] = ".configure",

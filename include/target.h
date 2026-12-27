@@ -67,7 +67,6 @@ void target_object_source (target_t *target, const char *objnm, const char *srcn
 int target_config_file (target_t *target, const char *outfile, const char *mkcfile, const char *infile);
 void target_build (target_t *target, list_t *blist);
 int target_run_command (target_t *target, value_t *cmdlist);
-void target_set_check_sys_timestamps (target_t *target, bool flag);
 
 MKC_NODISCARD list_t * target_get_include_list (target_t *target, chararr_t * include_paths, mkc_regex_t *rx, int64_t *ts);
 const char * target_iter_includes (target_t *target, list_t *hlist, listidx_t *hiteridx, char *hdr, size_t hsz);

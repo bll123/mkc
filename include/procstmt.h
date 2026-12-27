@@ -52,7 +52,6 @@ void procstmt_stmt_autobuild (procstmt_t *process);
 void procstmt_stmt_build (procstmt_t *process, value_t *vallist);
 void procstmt_stmt_build_file (procstmt_t *process, value_t *value);
 void procstmt_stmt_chmod (procstmt_t *process, value_t *val);
-void procstmt_stmt_chk_sys_ts (procstmt_t *process);
 void procstmt_stmt_command (procstmt_t *process, value_t *val);
 void procstmt_stmt_configure (procstmt_t *process);
 void procstmt_stmt_copy (procstmt_t *process, value_t *vala, value_t *valb);

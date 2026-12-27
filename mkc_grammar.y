@@ -145,7 +145,6 @@
 %token T_STMT_CHK_INC_COMPILE ".check_include_compile"
 %token T_STMT_CHK_INC_DEPS    ".check_include_dependencies"
 %token T_STMT_CHK_INC_GUARDS  ".check_include_guards"
-%token T_STMT_CHK_SYS_TIMESTAMPS ".check_system_timestamps"
 %token T_STMT_CHMOD           ".chmod"
 %token T_STMT_COMMAND         ".command"
 %token T_STMT_CONFIGURE       ".configuration_file"
@@ -267,7 +266,7 @@
 %type <astnode> stmt_function_call stmt_while
 // statements
 %type <astnode> stmt_autobuild stmt_build stmt_chk_inc_compile
-%type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards stmt_chk_sys_ts
+%type <astnode> stmt_chk_inc_deps stmt_chk_inc_guards
 %type <astnode> stmt_chmod stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_copy_match
 %type <astnode> stmt_build_file stmt_executable
@@ -401,10 +400,6 @@ stmt[v]:
       $v = $a;
     }
   | stmt_chk_inc_guards[a]
-    {
-      $v = $a;
-    }
-  | stmt_chk_sys_ts[a]
     {
       $v = $a;
     }
@@ -971,14 +966,6 @@ stmt_chk_inc_guards[v]:
     T_STMT_CHK_INC_GUARDS attrblock[a]
     {
       $v = ast_mk_stmt_stmtblock (ast, $a, MKC_T_STMT_CHK_INC_GUARDS,
-          yylloc.first_line, yylloc.first_column);
-    }
-  ;
-
-stmt_chk_sys_ts[v]:
-    T_STMT_CHK_SYS_TIMESTAMPS T_SEMICOLON
-    {
-      $v = ast_mk_stmt_val (ast, NULL, MKC_T_STMT_CHK_SYS_TIMESTAMPS,
           yylloc.first_line, yylloc.first_column);
     }
   ;
