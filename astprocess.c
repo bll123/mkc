@@ -36,6 +36,7 @@ enum {
 
 typedef struct astprocstmt_t {
   astnode_t         * delay_stack [MKC_DELAY_STACK_SZ];
+  list_t            * tasknodes;
   list_t            * funclist;
   value_t           value;
   int32_t           nodecount;
@@ -54,6 +55,9 @@ static void ast_delay (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *as
 static void ast_set_successfail (astprocstmt_t *astproc, astnode_token_t asttype);
 static void ast_process_delay_stack (astmain_t *astmain, astprocstmt_t *astproc, int32_t *ifcond, int *stmtcontrol, bool *funcret, int depth);
 static int ast_func_compare (void *a, void *b);
+static int ast_task_compare (void *a, void *b);
+astnode_t *ast_find_task (astprocstmt_t *astproc, astnode_t *astnode);
+void ast_process_task (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode, int32_t *ifconf, int *stmtcontrol, bool *funcret, int depth);
 
 int32_t
 ast_start (astmain_t *astmain)
@@ -76,13 +80,18 @@ ast_start (astmain_t *astmain)
   }
   astproc.funclist = list_init (MKC_LIST_SORTED,
       NULL, ast_func_compare, sizeof (astnode_t *), astmain->mkcerr);
+  astproc.tasknodes = list_init (MKC_LIST_SORTED,
+      NULL, ast_task_compare, sizeof (astnode_t *), astmain->mkcerr);
 
   ast_process (astmain, &astproc, astmain->mainnode, &ifcond, &stmtcontrol,
       &funcret, 0);
   procstmt_save_cache (astmain->process, NULL,
       MKC_VAL_WRITE_NO_TS, PROC_DBG_WRITE_NORM);
 
+  task_check_executed (astmain->tasks);
+
   list_free (astproc.funclist);
+  list_free (astproc.tasknodes);
 
   return mkc_error_value (astmain->mkcerr);
 }
@@ -618,25 +627,12 @@ ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
     }
 
     case MKC_T_STMT_TASK: {
-      value_t   *valtask;
+      /* put the task into the task-list so it can be found later */
+      /* only the pointer needs to be stored */
+      list_set (astproc->tasknodes, &astnode);
 
-      valtask = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
-      if (mkc_error_chk_err (astmain->mkcerr)) {
-        break;
-      }
-
-      /* only the tasks specified on the command line will be processed */
-      if (! procstmt_check_task_list (astmain->process, valtask)) {
-        break;
-      }
-
-      procstmt_stmt_task (astmain->process, valtask);
-
-      context_push (astmain->context, MKC_CONTEXT_TASK, astmain->mkcerr);
-      ast_process (astmain, astproc, astnode->stmt_val_stmtblock.stmtblock,
-          ifcond, stmtcontrol, funcret, depth + 1);
-      context_pop (astmain->context);
-
+      ast_process_task (astmain, astproc, astnode,
+          ifcond, stmtcontrol, funcret, depth);
       break;
     }
 
@@ -649,6 +645,8 @@ ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
       }
 
       procstmt_add_task (astmain->process, valtask);
+      ast_process_task (astmain, astproc, astnode,
+          ifcond, stmtcontrol, funcret, depth);
       break;
     }
 
@@ -1344,3 +1342,74 @@ ast_func_compare (void *a, void *b)
   return strcmp (sa, sb);
 }
 
+static int
+ast_task_compare (void *a, void *b)
+{
+  astnode_t   **np;
+  astnode_t   *fa;
+  astnode_t   *fb;
+  value_t     *va;
+  value_t     *vb;
+  const char  *sa;
+  const char  *sb;
+
+  np = a;
+  fa = *np;
+  fa = fa->stmt_val_stmtblock.val;
+  va = &fa->value.value;
+  sa = va->sval;
+
+  np = b;
+  fb = *np;
+  fb = fb->stmt_val_stmtblock.val;
+  vb = &fb->value.value;
+  sb = vb->sval;
+
+  return strcmp (sa, sb);
+}
+
+astnode_t *
+ast_find_task (astprocstmt_t *astproc, astnode_t *astnode)
+{
+  listidx_t   idx;
+  astnode_t   ** tasknodep;
+
+  idx = list_find (astproc->tasknodes, &astnode);
+  if (idx == MKC_LIST_NOTFOUND) {
+    /* this is ok, the task may get defined later */
+    return NULL;
+  }
+
+  tasknodep = list_get_by_idx (astproc->tasknodes, idx);
+  return * tasknodep;
+}
+
+void
+ast_process_task (astmain_t *astmain, astprocstmt_t *astproc,
+    astnode_t *astnode, int32_t *ifcond, int *stmtcontrol,
+    bool *funcret, int depth)
+{
+  astnode_t   * tasknode;
+  value_t     * valtask;
+
+  valtask = ast_get_value (astmain, astnode->stmt_val_stmtblock.val);
+  if (mkc_error_chk_err (astmain->mkcerr)) {
+    return;
+  }
+
+  if (! procstmt_check_task_list (astmain->process, valtask)) {
+    /* task is not in the task list */
+    return;
+  }
+
+  tasknode = ast_find_task (astproc, astnode);
+  if (tasknode == NULL) {
+    return;
+  }
+
+  procstmt_stmt_task (astmain->process, valtask);
+  context_push (astmain->context, MKC_CONTEXT_TASK, astmain->mkcerr);
+  ast_process (astmain, astproc, tasknode->stmt_val_stmtblock.stmtblock,
+      ifcond, stmtcontrol, funcret, depth + 1);
+  context_pop (astmain->context);
+}

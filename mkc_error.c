@@ -108,6 +108,8 @@ static const mkc_err_info_t mkcerrorinfo [] = {
       "searching an unsorted list", MKC_ERR_INTERNAL },
   [MKC_ERR_STMT_NOT_ALLOWED] = {
       "statement not allowed", MKC_ERR_EXTERNAL },
+  [MKC_ERR_TASK_NOT_EXECUTED] = {
+      "task not executed", MKC_ERR_EXTERNAL },
   [MKC_ERR_UNBALANCED_BRACES] = {
       "unbalanced braces", MKC_ERR_EXTERNAL },
   [MKC_ERR_UNEXPECTED_VALUE_TYPE] = {

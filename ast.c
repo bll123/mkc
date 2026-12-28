@@ -27,6 +27,7 @@
 #include "strutil.h"
 #include "var.h"
 #include "scopedvar.h"
+#include "task.h"
 #include "value.h"
 
 static int32_t mkcnodenum = 0;
@@ -36,7 +37,7 @@ static void astnode_free (void *astnode);
 
 MKC_NODISCARD
 astmain_t *
-ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
+ast_init (mkc_log_t *log, task_t * tasks, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
 {
   astmain_t   *astmain;
 
@@ -60,7 +61,7 @@ ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
     return NULL;
   }
 
-  astmain->process = procstmt_init (astmain->sv, log,
+  astmain->process = procstmt_init (astmain->sv, tasks, log,
       astmain->context, mkcoptions, mkcerr);
   if (astmain->process == NULL) {
     ast_free (astmain);
@@ -74,6 +75,7 @@ ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
   astmain->mkcerr = mkcerr;
   astmain->log = log;
   astmain->mainnode = NULL;
+  astmain->tasks = tasks;
 
   return astmain;
 }

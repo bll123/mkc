@@ -1,0 +1,15 @@
+# Copyright 2026 Brad Lanam Pleasant Hill CA
+
+.project mkctest;
+
+.task a {
+  .print 'task: a';
+}
+
+.task all;
+
+.task all {
+  .task a;
+  # more is not defined.  this is an error.
+  .task more;
+}

@@ -48,6 +48,7 @@ MKCOBJECTS = \
 	context.o \
 	mkc_check.o \
 	target.o \
+	task.o \
 	parsefn.o \
 	procstmt.o \
 	mkc_lex.o \
@@ -103,6 +104,7 @@ mkc_process.o: mkc_process.c
 scopedvar.o: scopedvar.c
 strutil.o: strutil.c
 target.o: target.c
+task.o: task.c
 tmppath.o: tmppath.c
 tmutil.o: tmutil.c
 toposort.o: toposort.c
@@ -119,17 +121,18 @@ ast.o: include/mkc_error.h include/mkc_nodiscard.h include/mkc_log.h
 ast.o:  include/chararr.h include/mkc_option.h
 ast.o: include/mkc_def.h  
 ast.o: include/var.h include/list.h include/value.h include/dict.h
-ast.o: include/scopedvar.h include/mkc_compiler.h include/ast-int.h
-ast.o: include/context.h include/procstmt.h include/fileop.h
-ast.o: include/mkc_check.h include/attribute.h include/alternate.h
-ast.o: include/compile.h include/os_process.h include/strutil.h
+ast.o: include/scopedvar.h include/mkc_compiler.h include/task.h
+ast.o: include/ast-int.h include/context.h include/procstmt.h
+ast.o: include/fileop.h include/mkc_check.h include/attribute.h
+ast.o: include/alternate.h include/compile.h include/os_process.h
+ast.o: include/strutil.h
 astprocess.o: include/ast-int.h include/ast.h include/asttoken.h
 astprocess.o: include/mkc_error.h include/mkc_nodiscard.h include/mkc_log.h
 astprocess.o:  include/chararr.h include/mkc_option.h
 astprocess.o: include/mkc_def.h  
 astprocess.o: include/var.h include/list.h include/value.h include/dict.h
-astprocess.o: include/scopedvar.h include/mkc_compiler.h include/context.h
-astprocess.o: include/procstmt.h include/astprocess.h
+astprocess.o: include/scopedvar.h include/mkc_compiler.h include/task.h
+astprocess.o: include/context.h include/procstmt.h include/astprocess.h
 asttoken.o: include/asttoken.h
 chararr.o:  include/chararr.h include/mkc_error.h
 chararr.o: include/mkc_nodiscard.h include/strutil.h
@@ -194,8 +197,8 @@ mkc_grammar.o: include/mkc_log.h
 mkc_grammar.o: include/chararr.h include/mkc_option.h include/mkc_def.h
 mkc_grammar.o:   include/var.h
 mkc_grammar.o: include/list.h include/value.h include/dict.h
-mkc_grammar.o: include/scopedvar.h include/mkc_compiler.h include/fileop.h
-mkc_grammar.o: include/parse.h include/parsefn.h
+mkc_grammar.o: include/scopedvar.h include/mkc_compiler.h include/task.h
+mkc_grammar.o: include/fileop.h include/parse.h include/parsefn.h
 mkc_lex.o:   mkc_grammar.h
 mkc_lex.o:   include/ast.h
 mkc_lex.o: include/asttoken.h include/mkc_error.h include/mkc_nodiscard.h
@@ -203,8 +206,8 @@ mkc_lex.o: include/mkc_log.h
 mkc_lex.o: include/chararr.h include/mkc_option.h include/mkc_def.h
 mkc_lex.o:   include/var.h
 mkc_lex.o: include/list.h include/value.h include/dict.h include/scopedvar.h
-mkc_lex.o: include/mkc_compiler.h include/fileop.h include/parse.h
-mkc_lex.o: include/parsefn.h 
+mkc_lex.o: include/mkc_compiler.h include/task.h include/fileop.h
+mkc_lex.o: include/parse.h include/parsefn.h 
 mkc_log.o: include/chararr.h include/mkc_error.h include/mkc_nodiscard.h
 mkc_log.o: include/fileop.h include/mkc_log.h include/strutil.h
 mkc_log.o: include/tmutil.h
@@ -213,12 +216,12 @@ mkc_main.o: include/mkc_nodiscard.h include/ast.h include/asttoken.h
 mkc_main.o: include/mkc_log.h  include/chararr.h
 mkc_main.o: include/mkc_option.h include/mkc_def.h 
 mkc_main.o: include/var.h include/list.h include/value.h include/dict.h
-mkc_main.o: include/scopedvar.h include/mkc_compiler.h include/astprocess.h
-mkc_main.o: include/ast-int.h include/context.h include/procstmt.h
-mkc_main.o: include/const.h include/dirop.h include/envutil.h
-mkc_main.o: include/fileop.h include/parse.h include/parsefn.h
-mkc_main.o: include/mkc_util.h include/pathutil.h include/strutil.h
-mkc_main.o: include/tmppath.h include/tmutil.h
+mkc_main.o: include/scopedvar.h include/mkc_compiler.h include/task.h
+mkc_main.o: include/astprocess.h include/ast-int.h include/context.h
+mkc_main.o: include/procstmt.h include/const.h include/dirop.h
+mkc_main.o: include/envutil.h include/fileop.h include/parse.h
+mkc_main.o: include/parsefn.h include/mkc_util.h include/pathutil.h
+mkc_main.o: include/strutil.h include/tmppath.h include/tmutil.h
 mkc_regex_pcre.o:  include/mkc_def.h
 mkc_regex_pcre.o:  include/mkc_error.h
 mkc_regex_pcre.o: include/mkc_nodiscard.h include/mkc_regex.h
@@ -238,8 +241,8 @@ parse.o: include/mkc_nodiscard.h include/mkc_log.h
 parse.o:  include/chararr.h include/mkc_option.h
 parse.o: include/mkc_def.h  
 parse.o: include/var.h include/list.h include/value.h include/dict.h
-parse.o: include/scopedvar.h include/mkc_compiler.h mkc_lex.h mkc_grammar.h
-parse.o:  include/fileop.h include/parse.h
+parse.o: include/scopedvar.h include/mkc_compiler.h include/task.h mkc_lex.h
+parse.o: mkc_grammar.h  include/fileop.h include/parse.h
 parse.o: include/parsefn.h 
 parsefn.o:  include/parsefn.h include/mkc_error.h
 parsefn.o: include/mkc_nodiscard.h include/mkc_log.h 
@@ -258,9 +261,9 @@ procstmt.o: include/dict.h include/var.h include/value.h include/const.h
 procstmt.o: include/context.h include/dictdict.h include/dirmatch.h
 procstmt.o: include/mkc_regex.h include/dirop.h include/envutil.h
 procstmt.o: include/fileop.h include/mkc_check.h include/mkc_util.h
-procstmt.o: include/pathutil.h include/procstmt.h include/strutil.h
-procstmt.o: include/target.h include/toposort.h include/tmppath.h
-procstmt.o: include/tmutil.h
+procstmt.o: include/pathutil.h include/procstmt.h include/task.h
+procstmt.o: include/strutil.h include/target.h include/toposort.h
+procstmt.o: include/tmppath.h include/tmutil.h
 scopedvar.o:  include/const.h include/dictdict.h
 scopedvar.o: include/dict.h include/mkc_error.h include/mkc_nodiscard.h
 scopedvar.o: include/list.h include/mkc_log.h 
@@ -280,6 +283,9 @@ target.o: include/dirop.h include/fileop.h include/mkc_util.h
 target.o: include/os_process.h include/pathutil.h include/strutil.h
 target.o: include/target.h include/toposort.h include/tmppath.h
 target.o: include/tmutil.h
+task.o:  include/list.h include/mkc_error.h
+task.o: include/mkc_nodiscard.h include/mkc_def.h 
+task.o:  include/task.h include/tmppath.h
 tmppath.o: include/mkc_def.h  
 tmppath.o: include/mkc_error.h include/mkc_nodiscard.h include/tmppath.h
 tmutil.o:  include/tmutil.h include/strutil.h

@@ -24,7 +24,6 @@ typedef struct mkc_option_t {
   const char    * prefix;
   char          * runpath;
   const char    * stage;
-  chararr_t     * tasklist;
   int32_t       loglevel;
   log_verbose_t verbose;
   bool          clean;

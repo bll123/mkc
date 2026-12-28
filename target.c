@@ -1153,6 +1153,10 @@ target_run_command (target_t *target, value_t *cmdlist)
     }
   }
 
+  if (rc != 0) {
+    fprintf (stderr, "%s", rbuff);
+  }
+
   free (rbuff);
   datafree (outfile);
   chararr_free (cmds);

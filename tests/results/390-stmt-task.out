@@ -1,2 +1,7 @@
+task: all
 task: a
+task: b
+task: more
 task: c
+task: finish
+task: d

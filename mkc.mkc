@@ -318,7 +318,7 @@ sanitize_flags 'sanitize';
       mkc_grammar.c mkc_lex.c
       mkc_log.c mkc_main.c mkc_regex_pcre.c mkc_util.c
       os_process.c parse.c parsefn.c pathutil.c procstmt.c scopedvar.c
-      target.c toposort.c value.c var.c;
+      target.c task.c toposort.c value.c var.c;
   .objects 'mkc-version' 'mkc-manifest' 'mkc-icon';
   .if (${MKC_SYS_WINDOWS}) {
     .source os_win_process.c;
@@ -333,7 +333,6 @@ sanitize_flags 'sanitize';
 }
 
 .auto_build;
-.task stage;
 
 # testing
 
@@ -360,6 +359,16 @@ sanitize_flags 'sanitize';
 
 # installation
 
+.task 'install-local' {
+  .task stage;
+  .task install_files_local;
+}
+
+.task 'install-sudo' {
+  .task stage;
+  .task install_files_sudo;
+}
+
 # staging
 
 .task stage {
@@ -374,3 +383,10 @@ sanitize_flags 'sanitize';
 
 # installation
 
+.task install_files_local {
+  .command ./mkc-install ${MKC_PROJECT_NAME};
+}
+
+.task install_files_sudo {
+  .command sudo ./mkc-install ${MKC_PROJECT_NAME};
+}

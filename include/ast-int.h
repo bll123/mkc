@@ -15,6 +15,7 @@
 #include "mkc_option.h"
 #include "procstmt.h"
 #include "scopedvar.h"
+#include "task.h"
 #include "value.h"
 
 #if defined (__cplusplus) || defined (c_plusplus)
@@ -156,12 +157,13 @@ typedef struct astnode_t {
 typedef struct astmain_t {
   astnode_t         * mainnode;
   scopedvar_t       * sv;
-  procstmt_t         * process;
+  procstmt_t        * process;
   context_t         * context;
   astnode_t         ** nodelist;
   mkc_error_t       * mkcerr;
   mkc_log_t         * log;
   mkc_option_t      * mkcoptions;
+  task_t            * tasks;
   int32_t           allocsz;
   int32_t           sz;
   int32_t           ccidx;

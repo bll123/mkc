@@ -45,6 +45,7 @@
 #include "procstmt.h"
 #include "scopedvar.h"
 #include "strutil.h"
+#include "task.h"
 #include "target.h"
 #include "tmppath.h"
 #include "tmutil.h"
@@ -93,6 +94,7 @@ typedef struct procstmt_t {
   mkc_option_t      * mkcoptions;
   char              * projectname;
   chmod_t           * chm;
+  task_t            * tasks;
   /* filename extensions */
   const char        * ext_object;
   const char        * ext_exec;
@@ -274,7 +276,7 @@ static void procstmt_dbg_print_info (procstmt_t *process);
 MKC_NODISCARD
 procstmt_t *
 procstmt_init (scopedvar_t *sv,
-    mkc_log_t *log, context_t *context,
+    task_t *tasks, mkc_log_t *log, context_t *context,
     mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
 {
   procstmt_t   * process;
@@ -361,6 +363,7 @@ procstmt_init (scopedvar_t *sv,
   process->variadicmacro = MKC_VARIADIC_MACRO_SUPPORTED;
   process->compiler_mm = false;
 
+  process->tasks = tasks;
   process->chm = chmod_init (process->mkcerr);
 
   tbuff = tmppath_get (process->tmppath);
@@ -1573,10 +1576,15 @@ procstmt_stmt_chmod (procstmt_t *process, value_t *val)
 void
 procstmt_stmt_command (procstmt_t *process, value_t *val)
 {
+  int     rc;
+
   if (process == NULL || val == NULL) {
     return;
   }
-  target_run_command (process->target, val);
+  rc = target_run_command (process->target, val);
+  if (rc != MKC_OK) {
+    mkc_error_set (process->mkcerr, MKC_ERR_BUILD_FAILURE, 0, NULL);
+  }
 }
 
 void
@@ -4193,35 +4201,12 @@ procstmt_set_project_name (procstmt_t *process, const char *nm)
 bool
 procstmt_check_task_list (procstmt_t *process, value_t *valtask)
 {
-  const char    ** tasks;
-  int           count;
-  int32_t       tasklistsz;
   char          * target_task;
 
   target_task = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, valtask, target_task, MKC_PATH_MAX);
 
-  tasks = chararr_get_arr (process->mkcoptions->tasklist);
-  if (tasks == NULL) {
-    tmppath_release (process->tmppath, target_task);
-    return false;
-  }
-  tasklistsz = chararr_size (process->mkcoptions->tasklist);
-
-  count = 0;
-  while (count < tasklistsz) {
-    const char    * task;
-
-    task = tasks [count];
-    if (strcmp (task, target_task) == 0) {
-      tmppath_release (process->tmppath, target_task);
-      return true;
-    }
-    count += 1;
-  }
-
-  tmppath_release (process->tmppath, target_task);
-  return false;
+  return task_check (process->tasks, target_task);
 }
 
 void
@@ -4232,6 +4217,7 @@ procstmt_stmt_task (procstmt_t *process, value_t *valtask)
   target_task = tmppath_get (process->tmppath);
   sv_value_get_str (process->sv, valtask, target_task, MKC_PATH_MAX);
   mkc_message (MKC_V_BASIC, "-- task: %s\n", target_task);
+  task_set_executed (process->tasks, target_task);
   tmppath_release (process->tmppath, target_task);
 }
 
@@ -4251,7 +4237,7 @@ procstmt_add_task (procstmt_t *process, value_t *valtask)
     return;
   }
 
-  chararr_append (process->mkcoptions->tasklist, target_task);
+  task_add (process->tasks, target_task);
   tmppath_release (process->tmppath, target_task);
   return;
 }
@@ -5601,7 +5587,6 @@ procstmt_clean_build_data (procstmt_t *process MKC_UNUSED_ARG)
     }
 
     dname = dict_iter_get_name (ditem);
-fprintf (stderr, "clean build data: %s\n", dname);
   }
 
   tmp = tmppath_get (process->tmppath);

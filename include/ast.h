@@ -14,6 +14,7 @@
 #include "mkc_option.h"
 #include "var.h"
 #include "scopedvar.h"
+#include "task.h"
 
 #if defined (__cplusplus) || defined (c_plusplus)
 extern "C" {
@@ -63,7 +64,7 @@ MKC_NODISCARD astnode_t * ast_mk_attr_nodelist (astmain_t *astmain, astnode_t *l
 MKC_NODISCARD astnode_t * ast_mk_attr_stmtblock (astmain_t *astmain, astnode_t *stmtblock, astnode_token_t asttype, int32_t lineno, int colno);
 MKC_NODISCARD astnode_t * ast_mk_attr_val2 (astmain_t *astmain, astnode_t *valstr, astnode_t *value, astnode_token_t asttype, int32_t lineno, int colno);
 
-MKC_NODISCARD astmain_t * ast_init (mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
+MKC_NODISCARD astmain_t * ast_init (mkc_log_t *log, task_t *tasks, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
 void ast_free (astmain_t *astmain);
 astnode_t * ast_get_main (astmain_t *astmain);
 char * ast_get_cache_name (astmain_t *astmain, astnode_t *nm);

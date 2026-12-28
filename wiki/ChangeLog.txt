@@ -10,6 +10,7 @@
     * Fixed processing on prefix change.
     * Improve error message display.
 * Changes:
+    * Tasks may now be pre-defined.
 * New Features:
     * Added mkc-copy utility.
     * .chmod

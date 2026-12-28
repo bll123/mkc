@@ -36,15 +36,16 @@
 #include "mkc_util.h"
 #include "pathutil.h"
 #include "strutil.h"
+#include "task.h"
 #include "tmppath.h"
 #include "tmutil.h"
 
-static mkc_err_code_t mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy, mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *error);
+static mkc_err_code_t mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy, task_t *tasks, mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *error);
 void mkc_main_set_home (void);
 void mkc_main_set_prefix (void);
 void mkc_main_set_exec_path (argcopy_t *argcopy);
 static void mkc_main_print_version (mkc_option_t *mkcoptions);
-static void main_process_arguments (mkc_option_t *mkcoptions, int argc, char * const * targv, mkc_error_t *mkcerr);
+static void main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions, int argc, char * const * targv, mkc_error_t *mkcerr);
 
 int
 main (int argc, char *argv [])
@@ -60,6 +61,7 @@ main (int argc, char *argv [])
   tmppath_t       * tmppath = NULL;
   char            * cachename = NULL;
   char            * tbuff = NULL;
+  task_t          * tasks;
   mstime_t        starttm;
   mstime_t        proctm;
   int64_t         etm;
@@ -74,8 +76,6 @@ main (int argc, char *argv [])
   *mkcoptions.mkc_filename = '\0';
   mkcoptions.stage = NULL;
   mkcoptions.prefix = NULL;
-  mkcoptions.tasklist = chararr_init (mkcerr);
-  chararr_set_duplicate (mkcoptions.tasklist);
   mkcoptions.verbose = MKC_V_STATS;
   mkcoptions.clean = false;
   mkcoptions.cleancache = false;
@@ -88,6 +88,7 @@ main (int argc, char *argv [])
   mkcoptions.cache_processed = false;
 
   mkcerr = mkc_error_init ();
+  tasks = task_init (mkcerr);
   args_copy (&argcopy, argc, argv, mkcerr);
 
 #if _function_geteuid
@@ -106,7 +107,7 @@ main (int argc, char *argv [])
 #endif
 
   if (mkc_error_chk_err (mkcerr)) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -133,13 +134,13 @@ main (int argc, char *argv [])
     }
     targv = chararr_get_arr (carr);
     sz = chararr_size (carr);
-    main_process_arguments (&mkcoptions, sz, (char * const *) targv, mkcerr);
+    main_process_arguments (tasks, &mkcoptions, sz, (char * const *) targv, mkcerr);
     chararr_free (carr);
   }
 
-  main_process_arguments (&mkcoptions, argcopy.nargc, argcopy.utf8argv, mkcerr);
+  main_process_arguments (tasks, &mkcoptions, argcopy.nargc, argcopy.utf8argv, mkcerr);
   if (mkc_error_chk_err (mkcerr)) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -147,7 +148,7 @@ main (int argc, char *argv [])
   fnidx = optind;
   if (fnidx >= argcopy.nargc) {
     mkc_error_set (mkcerr, MKC_ERR_MISSING_FILENAME, 0, NULL);
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -158,7 +159,7 @@ main (int argc, char *argv [])
 
   rc = mkc_create_dir_tmp (tbuff, MKC_PATH_MAX, mkcerr);
   if (rc != 0) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -177,14 +178,14 @@ main (int argc, char *argv [])
   fh = fileop_open (mkcoptions.mkc_filename, "r");
   if (fh == NULL) {
     mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, errno, mkcoptions.mkc_filename);
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
 
-  astmain = ast_init (log, &mkcoptions, mkcerr);
+  astmain = ast_init (log, tasks, &mkcoptions, mkcerr);
   if (mkc_error_chk_err (mkcerr)) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -197,7 +198,7 @@ main (int argc, char *argv [])
   parsefn_set (parsefn, mkcoptions.mkc_filename);
   parse_start (parse, fh);
   if (mkc_error_chk_err (mkcerr)) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -233,7 +234,7 @@ main (int argc, char *argv [])
   }
 
   if (mkc_error_chk_err (mkcerr)) {
-    rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+    rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
     return rc;
   }
@@ -247,7 +248,7 @@ main (int argc, char *argv [])
   mkc_message (MKC_V_STATS, "-- total time: %s\n", tbuff);
   mkc_log (log, MKC_LOG_STATISTICS, "-- total time: %s\n", tbuff);
 
-  rc = mkc_cleanup (astmain, &argcopy, log, &mkcoptions, mkcerr);
+  rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
   tmppath_free (tmppath);
   return rc;
 }
@@ -255,7 +256,7 @@ main (int argc, char *argv [])
 /* internal routines */
 
 static mkc_err_code_t
-mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
+mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy, task_t *tasks,
     mkc_log_t *log, mkc_option_t *mkcoptions, mkc_error_t *mkcerr)
 {
   mkc_err_code_t  rc;
@@ -268,7 +269,7 @@ mkc_cleanup (astmain_t *astmain, argcopy_t *argcopy,
   datafree (mkcoptions->lib_method);
   datafree (mkcoptions->lib_runpath);
   datafree (mkcoptions->runpath);
-  chararr_free (mkcoptions->tasklist);
+  task_free (tasks);
 
   mkc_error_print (mkcerr);
   rc = mkc_error_value (mkcerr);
@@ -343,7 +344,7 @@ mkc_main_print_version (mkc_option_t *mkcoptions)
 
 /* targv has to match what getopt_long expects */
 static void
-main_process_arguments (mkc_option_t *mkcoptions,
+main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions,
     int targc, char * const *targv, mkc_error_t *mkcerr)
 {
   int     c;
@@ -396,7 +397,7 @@ main_process_arguments (mkc_option_t *mkcoptions,
 
         p = str_token (optarg, ",", &tokstr);
         while (p != NULL) {
-          chararr_append (mkcoptions->tasklist, p);
+          task_add (tasks, p);
           p = str_token (NULL, ",", &tokstr);
         }
         break;

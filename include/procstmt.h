@@ -15,6 +15,7 @@
 #include "mkc_option.h"
 #include "value.h"
 #include "var.h"
+#include "task.h"
 #include "scopedvar.h"
 
 #if defined (__cplusplus) || defined (c_plusplus)
@@ -29,7 +30,7 @@ enum {
 typedef struct mkc_foreach_t mkc_foreach_t;
 typedef struct procstmt_t procstmt_t;
 
-MKC_NODISCARD procstmt_t *procstmt_init (scopedvar_t *scope, mkc_log_t *log, context_t *context, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
+MKC_NODISCARD procstmt_t *procstmt_init (scopedvar_t *scope, task_t *tasks, mkc_log_t *log, context_t *context, mkc_option_t *mkcoptions, mkc_error_t *mkcerr);
 void procstmt_free (procstmt_t *process);
 
 void procstmt_range_init (procstmt_t *process, value_t *value, value_t *beg, value_t *end, value_t *incr);

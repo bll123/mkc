@@ -7,47 +7,19 @@
 
     .task <taskname> { <statement-list> };
 
-The first form adds _taskname_ to the task list.
+The first form adds _taskname_ to the task list -- the list of tasks
+to be executed.  If the task has already been defined, the task will
+be executed.
 
-A task cannot be processed unless it appears
-after the point where the task was added to the task list.
+The second form defines _taskname_.  If _taskname_ is in the task
+list, it will be executed.
 
-In the second form, if _taskname_ was specified on the command line,
-or added to the task list using the first form, then the statements in
-_statement-list_ will be processed.
+The tasks to be executed are specified on the command line using the
+__&#8209;&#8209;task__ command line argument, or within the .mkc file
+using the first form.
 
-The tasks are specified on the
-command line using the __&#8209;&#8209;task__ command line argument,
-or within the .mkc file using the first form.
-
-Note that the first form only adds the task name to the list of tasks
-to be run.
-
-    .set .local mydir "${MKC_PATH_HOME}/mydir";
-    .task all {
-      # adds 'create_dirs' to the list of tasks to be processed.
-      .task create_dirs;
-      # this will not work, 'create_dirs' has not yet been processed.
-      .copy 'myfile' ${mydir};
-    }
-    .task create_dirs {
-      .mkdir ${mydir};
-    }
-
-Instead use:
-
-    .set .local mydir "${MKC_PATH_HOME}/mydir";
-    .task all {
-      .task create_dirs;
-      .task copy_files;
-    }
-    .task create_dirs {
-      .mkdir ${mydir};
-    }
-    .task copy_files {
-      .copy 'myfile' ${mydir};
-    }
-
+If a task is added to the task list, but it is never executed, an
+error is generated when _mkc_ finishes processing the .mkc file.
 
 ##### Examples
 
@@ -55,47 +27,26 @@ Instead use:
       .version '1.0';
     }
 
-    .task all {
-      .task pre_checks;
-      .task build_optimize;
-      .task post_checks;
-      .task stage;
-      .task package;
-    }
-
-    .task package {
-      .set .local pdir "${MKC_PROJECT_NAME}-${MKC_PROJECT_VERSION}";
-      .rmdir ${pdir};
-      .mkdir ${pdir};
-      .copy 'test.mkc' 'include' ${pdir};
-      .copy_match '.' '\.c$' '\.h$' ${pdir};
-      .command tar -c -f ${pdir}.tar.gz -z ${pdir};
-      .rmdir ${pdir};
-    }
-
+    # define task 'a'
     .task a {
-      .print 'aaa';
+      .print 'task a';
     }
 
-    .task will_not_run {
-      # task 'a' will not be processed, as it does not appear after this task.
+    # add 'mytask' to the task list
+    .task mytask;
+
+    # 'mytask' will be executed, as it is in the task list
+    .task mytask {
+      # As task 'a' is aleady defined, it will be run immediately when
+      # 'mytask' is executed.
       .task a;
+      # Task 'b' has not yet been defined.  It is added to the task list,
+      # and will be run when it is defined.
+      .task b;
     }
 
-    .task will_not_work_properly {
-      # task 'c' and 'd' are added to the list of tasks to run.
-      # but since 'c' is defined after 'd', task 'd' is run first,
-      # then task 'c' is run.
-      .task c;
-      .task d;
-    }
-
-    .task d {
-      .print 'd';
-    }
-
-    .task c {
-      .print 'c';
+    .task b {
+      .print 'task b';
     }
 
 [Wiki Home](Home)
