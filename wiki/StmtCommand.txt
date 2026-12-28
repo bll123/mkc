@@ -7,17 +7,41 @@
 
 The __.command__ statement may be used anywhere.
 
-The __.command__ attribute is used with a
-[.build_file](StmtBuildFile) statement.
+The __.command__ attribute is used with a [.build_file](StmtBuildFile)
+statement.
 
-The tokens in _command-line_ do not need to be quoted.
+The tokens in _command-line_ do not need to be quoted unless they
+contain spaces.
+
+The output from running the command will be present in the
+MKC_COMMAND_OUTPUT variable.
+
+    .command date '+%Y-%m-%d';
+    .set .local dt ${MKC_COMMAND_OUTPUT};
+    .print "date: ${dt}";
+
+__.command__ can only perform simple re-direction of output (in which
+case, MKC_COMMAND_OUTPUT will be empty):
+
+    .command grep ^.project ${MKC_PROJECT_NAME} > projectname.txt;
+
+__.command__ does not pass the command to a shell, and cannot process
+pipelines or do any of the shell command line expansions.
+
+If you need to re-direct standard error, use a pipeline, or perform
+expansions, &etc, pass the command to a shell:
+
+    .command sh -c "grep stuff myfile.txt | sed 's,^..,,' > nfile.txt";
 
 Repeatable: __yes__
 
 ##### Examples
 
     .command bison -o grammar.c --defines=grammar.h grammar.y;
-    .command cp -fp a.txt b.txt;
+    # simple re-direction
+    .command sed -e 's,yynerrs = 0;,yynerrs YY_ATTRIBUTE_UNUSED = 0;,'
+        mkc_grammar.c > mkc_grammar.c.n;
+    .command mv mkc_grammar.c.n mkc_grammar.c;
 
 [Wiki Home](Home)
 <br>[Syntax](Syntax)

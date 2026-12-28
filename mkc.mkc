@@ -35,6 +35,17 @@
   .command mv mkc_grammar.c.n mkc_grammar.c;
 }
 
+# cleaning
+
+.task clean_temporary_files {
+  .command sh -c "find . -name '*.orig' -print | xargs rm -f";
+  .command sh -c "find . -name '*~' -print | xargs rm -f";
+  .command sh -c "rm -rf share/mkc/examples/*/mkc_files";
+  .command sh -c "rm -rf tests/data/*/mkc_files";
+  .command sh -c "rm -f share/mkc/examples/*/ww";
+  .command sh -c "rm -f tests/tmp/*";
+}
+
 # packaging
 #   Do this before the build process, but after the lexical and grammar
 #   files have been built.
@@ -43,6 +54,7 @@
   .print '-- create source package';
 
   .task build_parse_source;
+  .task clean_temporary_files;
   .task update_version_file;
   .task package_files;
   .task package_exit;
@@ -360,11 +372,13 @@ sanitize_flags 'sanitize';
 # installation
 
 .task 'install-local' {
+  .task clean_temporary_files;
   .task stage;
   .task install_files_local;
 }
 
 .task 'install-sudo' {
+  .task clean_temporary_files;
   .task stage;
   .task install_files_sudo;
 }

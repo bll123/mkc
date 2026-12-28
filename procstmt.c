@@ -895,34 +895,6 @@ procstmt_include (procstmt_t *process,
   tmppath_release (process->tmppath, tbuff);
 }
 
-void
-procstmt_cache (procstmt_t *process,
-    value_t *valname, char *buff, size_t sz)
-{
-  char      * projnm;
-
-  if (process == NULL) {
-    return;
-  }
-  if (valname == NULL) {
-    mkc_error_set (process->mkcerr, MKC_ERR_NULL_ARGUMENT, 0, NULL);
-    return;
-  }
-
-  projnm = tmppath_get (process->tmppath);
-  *projnm = '\0';
-
-  sv_value_get_str (process->sv, valname, projnm, MKC_PATH_MAX);
-  if (mkc_error_chk_err (process->mkcerr)) {
-    tmppath_release (process->tmppath, projnm);
-    return;
-  }
-
-  procstmt_set_project_name (process, projnm);
-  path_build (MKC_PATHBLD_CACHE_NAME, buff, sz, NULL, process->mkcerr);
-  tmppath_release (process->tmppath, projnm);
-}
-
 /* control statements */
 
 mkc_foreach_t *
@@ -2362,7 +2334,6 @@ procstmt_stmt_loadcache_post (procstmt_t *process)
   if (process->cache_status == MKC_CACHE_RESET_BUILD) {
     mkc_message (MKC_V_BASIC, "-- rebuild required\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "-- rebuild required\n");
-
     process->reset_build = true;
   }
 
@@ -4188,6 +4159,12 @@ procstmt_set_project_name (procstmt_t *process, const char *nm)
 
   tbuff = tmppath_get (process->tmppath);
 
+  if (process->projectname != NULL &&
+      strcmp (process->projectname, nm) != 0) {
+    /* remove old cache */
+    path_build (MKC_PATHBLD_CACHE_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
+    fileop_file_delete (tbuff);
+  }
   datafree (process->projectname);
   process->projectname = strdup (nm);
   path_set_dir_relative (MKC_IDIR_PROJECT, nm);
@@ -5269,9 +5246,9 @@ procstmt_check_mkc_timestamp (procstmt_t *process)
       process->mkcoptions->mkc_filename);
 
   if (process->mkc_ts > cachedts) {
-    mkc_message (MKC_V_TMI, ".mkc ts: changed: true\n");
     changed = true;
     process->mkc_changed = true;
+    mkc_message (MKC_V_INFO, "-- .mkc changed; reset-build\n");
     mkc_log (process->log, MKC_LOG_GENERAL, ".mkc change, reset-build\n");
     process->reset_build = true;
   }

@@ -204,9 +204,11 @@ main (int argc, char *argv [])
   }
 
   cachename = tmppath_get (tmppath);
-  /* try loading the cache based on the name of the .mkc file */
-  /* note that the cache may not exist if the .mkc name and the project */
-  /* name set in the .mkc differ */
+  /* Try loading the cache based on the name of the .mkc file. */
+  /* This needs to be done if there is no .project */
+  /*   statement in the .mkc file. */
+  /* Note that the cache may not exist if the .mkc name and the project */
+  /*   name set in the .mkc differ. */
   path_build (MKC_PATHBLD_CACHE_NAME, cachename, MKC_PATH_MAX, NULL, mkcerr);
   mkcoptions.cache_processed = parse_load_cache (parse, parsefn, cachename,
       mkcoptions.cleancache, mkcoptions.cache_processed, mkcerr);

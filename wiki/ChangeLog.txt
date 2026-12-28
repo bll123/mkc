@@ -9,6 +9,7 @@
 * Bug Fixes:
     * Fixed processing on prefix change.
     * Improve error message display.
+    * Remove any old cache when .mkc and project names differ.
 * Changes:
     * Tasks may now be pre-defined.
 * New Features:
