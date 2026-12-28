@@ -184,6 +184,7 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".executable"                 { return T_STMT_EXECUTABLE; }
 ".hardlink"                   { return T_STMT_HARDLINK; }
 ".include"                    { return T_STMT_INCLUDE; }
+".install"                    { return T_STMT_INSTALL; }
 ".library"                    { return T_STMT_LIBRARY; }
 ".load_cache"                 { return T_STMT_LOADCACHE; }
 ".mark"                       { return T_STMT_MARK_VAR; }
@@ -191,6 +192,8 @@ WHITESPACE            [ \t\r\n]|{COMMENT}
 ".mkdir"                      { return T_STMT_MKDIR; }
 ".move"                       { return T_STMT_MOVE; }
 ".object"                     { return T_STMT_OBJECT; }
+".post_install"               { return T_STMT_INSTALL_POST; }
+".pre_install"                { return T_STMT_INSTALL_PRE; }
 ".project"                    { return T_STMT_PROJECT; }
 ".remove"                     { return T_STMT_REMOVE; }
 ".rmdir"                      { return T_STMT_RMDIR; }

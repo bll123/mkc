@@ -100,7 +100,6 @@ typedef struct procstmt_t {
   const char        * ext_exec;
   const char        * ext_lib_shared;
   const char        * ext_lib_static;
-  const char        * mkc_prefix;
   mkc_regex_t       * rxshellvar;
   mkc_regex_t       * rxincguard;
   list_t            * user_rx_list;
@@ -224,8 +223,10 @@ typedef struct mkc_prog_chk_t {
 /* windres : compiles windows resource files */
 static mkc_prog_chk_t proglist [] = {
   { "ar", false },
+  { "mkc-copy", false },
   { "pkgconf", false },
   { "pkg-config", false },
+  { "sudo", false },
   { "windres", false },
   { NULL, false },
 };
@@ -2020,6 +2021,99 @@ procstmt_stmt_function_call (procstmt_t *process,
 void
 procstmt_stmt_function_call_finish (procstmt_t *process MKC_UNUSED_ARG)
 {
+  return;
+}
+
+void
+procstmt_stmt_install (procstmt_t *process, value_t *valpath,
+    astnode_token_t asttype)
+{
+  chararr_t   * cmd;
+  char        * path;
+  char        * destpath;
+  char        * prefix;
+  char        * p;
+  const char  * dest;
+  value_t     * tvalue;
+
+  prefix = tmppath_get (process->tmppath);
+
+  path_build (MKC_PATHBLD_PREFIX, prefix, MKC_PATH_MAX, NULL, process->mkcerr);
+  if (! *prefix) {
+    mkc_error_set (process->mkcerr, MKC_ERR_PREFIX_NOT_SET, 0, NULL);
+    tmppath_release (process->tmppath, prefix);
+    return;
+  }
+
+  p = strstr (prefix + 1, "/");
+  if (p != NULL) {
+    *p = '\0';
+  }
+
+  path = tmppath_get (process->tmppath);
+  destpath = tmppath_get (process->tmppath);
+
+  /* Use first part of prefix... */
+  /* [sudo] mkc-copy ${stagedir}/home ${dest} */
+
+  cmd = chararr_init (process->mkcerr);
+  chararr_set_duplicate (cmd);
+
+  if (process->mkcoptions->install_sudo) {
+    tvalue = sv_get_value (process->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_SUDO, NULL);
+    if (tvalue != NULL) {
+      sv_value_get_str (process->sv, tvalue, path, MKC_PATH_MAX);
+      chararr_append (cmd, path);
+    }
+  }
+
+  dest = "/";
+  *destpath = '\0';
+  env_get ("DESTDIR", destpath, MKC_PATH_MAX);
+  if (* destpath) {
+    dest = destpath;
+  }
+
+  if (asttype == MKC_T_STMT_INSTALL_POST ||
+      asttype == MKC_T_STMT_INSTALL_PRE) {
+    /* pre/post-install.sh project stage-dir-with-pfx dest-dir */
+    sv_value_get_str (process->sv, valpath, path, MKC_PATH_MAX);
+    if (! fileop_exists (path)) {
+      mkc_error_set (process->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, path);
+      tmppath_release (process->tmppath, path);
+      tmppath_release (process->tmppath, destpath);
+      chararr_free (cmd);
+      return;
+    }
+    path_realpath (path, MKC_PATH_MAX);
+    fileop_normalize_path (path, MKC_PATH_MAX);
+    chararr_append (cmd, path);
+
+    chararr_append (cmd, process->projectname);
+    path_build (MKC_PATHBLD_STAGE, path, MKC_PATH_MAX, NULL, process->mkcerr);
+    chararr_append (cmd, path);
+    chararr_append (cmd, dest);
+  }
+
+  if (asttype == MKC_T_STMT_INSTALL) {
+    tvalue = sv_get_value (process->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_MKCCOPY, NULL);
+    sv_value_get_str (process->sv, tvalue, path, MKC_PATH_MAX);
+    chararr_append (cmd, path);
+
+    path_build (MKC_PATHBLD_PROJECT_STAGE, path, MKC_PATH_MAX, NULL, process->mkcerr);
+    p = path + strlen (path);
+    p = stpecpy (p, path + MKC_PATH_MAX, prefix);
+    chararr_append (cmd, path);
+
+    chararr_append (cmd, dest);
+  }
+
+  chararr_append (cmd, NULL);
+chararr_dump (cmd, "install-cmd");
+
+  chararr_free (cmd);
+  tmppath_release (process->tmppath, path);
+  tmppath_release (process->tmppath, destpath);
   return;
 }
 
@@ -4809,7 +4903,7 @@ procstmt_find_executables (procstmt_t *process)
   list_t          * pathlist;
   listidx_t       iteridx;
   listidx_t       lidx;
-  value_t         *valpath;
+  value_t         * valpath;
   int             chkcount;
   int             chkfound = 0;
 
@@ -4835,6 +4929,12 @@ procstmt_find_executables (procstmt_t *process)
     while (chk->program != NULL) {
       char    * p;
 
+      if (chk->found) {
+        chk += 1;
+        chkcount += 1;
+        continue;
+      }
+
       p = stpecpy (chkpath, chkend, testpath);
       p = stpecpy (p, chkend, "/");
       p = stpecpy (p, chkend, chk->program);
@@ -4842,16 +4942,35 @@ procstmt_find_executables (procstmt_t *process)
 
       if (fileop_exists (chkpath)) {
         sv_set_str (process->sv, SV_T_PROGRAM_PATHS, chk->program,
-            chk->program, chkpath, MKC_VCTXT_RESET);
+            NULL, chkpath, MKC_VCTXT_RESET);
         chk->found = true;
         chkfound += 1;
       }
+
       chk += 1;
       chkcount += 1;
     }
 
     if (chkfound >= chkcount) {
       break;
+    }
+  }
+
+  /* mkc-copy is a special case. */
+  /* If it is not in the path, locate the executable in either */
+  /*    the exec-path directory, or within the staging directory */
+  valpath = sv_get_value (process->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_MKCCOPY, NULL);
+  if (valpath == NULL) {
+    path_build (MKC_PATHBLD_EXEC_PATH, chkpath, MKC_PATH_MAX, "mkc-copy", process->mkcerr);
+    if (! fileop_exists (chkpath)) {
+      path_build (MKC_PATHBLD_STAGE_BIN, chkpath, MKC_PATH_MAX, "mkc-copy", process->mkcerr);
+      if (! fileop_exists (chkpath)) {
+        *chkpath = '\0';
+      }
+    }
+    if (*chkpath) {
+      sv_set_str (process->sv, SV_T_PROGRAM_PATHS, "mkc-copy",
+          NULL, chkpath, MKC_VCTXT_RESET);
     }
   }
 
@@ -5317,11 +5436,9 @@ procstmt_set_runpath (procstmt_t *process, const char *tgtnm)
   const char  * runpath_override = NULL;
   char        * runpath;
   char        * tbuff;
-  char        * mkc_prefix;
   char        * p = NULL;
   const char  * runpathtype;
   const char  * runpathstr;
-  value_t     * value;
   const char  * linkrunpath;
   bool        runpathset = false;
 
@@ -5363,7 +5480,6 @@ procstmt_set_runpath (procstmt_t *process, const char *tgtnm)
     }
   }
 
-  mkc_prefix = tmppath_get (process->tmppath);
   tbuff = tmppath_get (process->tmppath);
   *tbuff = '\0';
   runpath = tmppath_get (process->tmppath);
@@ -5371,10 +5487,6 @@ procstmt_set_runpath (procstmt_t *process, const char *tgtnm)
 
   linkrunpath =
       compiler_get_flag (process->attr.compid, MKC_COMP_FLAG_LIB_RUNPATH);
-
-  value = sv_get_value (process->sv, SV_T_INTERNAL,
-      path_get_name (MKC_PATHBLD_PREFIX), NULL);
-  sv_value_get_str (process->sv, value, mkc_prefix, MKC_PATH_MAX);
 
   p = runpath;
   if (runpathtype != NULL) {
@@ -5429,7 +5541,6 @@ procstmt_set_runpath (procstmt_t *process, const char *tgtnm)
         tgtnm, MKC_C_BVAR_LINKFLAGS, tbuff, MKC_VCTXT_BUILD);
   }
 
-  tmppath_release (process->tmppath, mkc_prefix);
   tmppath_release (process->tmppath, runpath);
   tmppath_release (process->tmppath, tbuff);
 }

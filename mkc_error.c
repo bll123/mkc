@@ -94,6 +94,8 @@ static const mkc_err_info_t mkcerrorinfo [] = {
       "path is absolute", MKC_ERR_EXTERNAL },
   [MKC_ERR_PKGCONF_NOT_FOUND] = {
       "pkgconf not found", MKC_ERR_EXTERNAL },
+  [MKC_ERR_PREFIX_NOT_SET] = {
+      "prefix not set", MKC_ERR_EXTERNAL },
   [MKC_ERR_PROC_INVALID_MARK] = {
       "invalid mark", MKC_ERR_EXTERNAL },
   [MKC_ERR_PROC_INVALID_METHOD] = {

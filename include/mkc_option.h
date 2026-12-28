@@ -29,6 +29,7 @@ typedef struct mkc_option_t {
   bool          clean;
   bool          cleancache;
   bool          cleanexit;
+  bool          install_sudo;
   bool          parsedebug;
   bool          retest;
   bool          vtimestamp;

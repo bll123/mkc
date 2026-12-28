@@ -371,21 +371,16 @@ sanitize_flags 'sanitize';
 
 # installation
 
-.task 'install-local' {
-  .task clean_temporary_files;
+.task install {
   .task stage;
-  .task install_files_local;
-}
-
-.task 'install-sudo' {
-  .task clean_temporary_files;
-  .task stage;
-  .task install_files_sudo;
+  .task install_files;
 }
 
 # staging
 
 .task stage {
+  .task clean_temporary_files;
+
   # finish setting up the staging directory
   # clean out any possible old files in share/ first
   .rmdir ${MKC_PATH_STAGE_SHARE};
@@ -397,10 +392,6 @@ sanitize_flags 'sanitize';
 
 # installation
 
-.task install_files_local {
-  .command ./mkc-install ${MKC_PROJECT_NAME};
-}
-
-.task install_files_sudo {
-  .command sudo ./mkc-install ${MKC_PROJECT_NAME};
+.task install_files {
+  .install;
 }

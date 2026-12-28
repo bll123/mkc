@@ -72,17 +72,18 @@ main (int argc, char *argv [])
   mkcoptions.lib_link_method = NULL;
   mkcoptions.lib_method = NULL;
   mkcoptions.lib_runpath = NULL;
-  mkcoptions.runpath = NULL;
   *mkcoptions.mkc_filename = '\0';
-  mkcoptions.stage = NULL;
+  mkcoptions.loglevel = MKC_LOG_NORMAL;
   mkcoptions.prefix = NULL;
+  mkcoptions.runpath = NULL;
+  mkcoptions.stage = NULL;
   mkcoptions.verbose = MKC_V_STATS;
-  mkcoptions.clean = false;
   mkcoptions.cleancache = false;
   mkcoptions.cleanexit = false;
-  mkcoptions.retest = false;
-  mkcoptions.loglevel = MKC_LOG_NORMAL;
+  mkcoptions.clean = false;
+  mkcoptions.install_sudo = false;
   mkcoptions.parsedebug = false;
+  mkcoptions.retest = false;
   mkcoptions.vtimestamp = false;
   mkcoptions.cache_loaded = false;
   mkcoptions.cache_processed = false;
@@ -356,6 +357,7 @@ main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions,
     { "clean",                no_argument,        NULL, 4   },
     { "clean-cache",          no_argument,        NULL, 1   },
     { "exit",                 no_argument,        NULL, 7   },
+    { "sudo",                 no_argument,        NULL, 14  },
     { "lib-link-method",      required_argument,  NULL, 13  },
     { "lib-method",           required_argument,  NULL, 12  },
     { "lib-runpath",          required_argument,  NULL, 10  },
@@ -491,6 +493,10 @@ main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions,
           datafree (mkcoptions->lib_link_method);
           mkcoptions->lib_link_method = strdup (optarg);
         }
+        break;
+      }
+      case 14: {
+        mkcoptions->install_sudo = true;
         break;
       }
       default: {

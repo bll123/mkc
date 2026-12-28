@@ -61,6 +61,7 @@ int procstmt_stmt_debug (procstmt_t *process, value_t *value, value_t *subvalue)
 void procstmt_stmt_executable (procstmt_t *process, value_t *valnm);
 void procstmt_stmt_function_call (procstmt_t *process, value_t *valparams, value_t *valfuncargs);
 void procstmt_stmt_function_call_finish (procstmt_t *process);
+void procstmt_stmt_install (procstmt_t *process, value_t *valpath, astnode_token_t asttype);
 void procstmt_stmt_library (procstmt_t *process, value_t *valnm);
 void procstmt_stmt_loadcache (procstmt_t *process, value_t *valvers);
 void procstmt_stmt_loadcache_post (procstmt_t *process);

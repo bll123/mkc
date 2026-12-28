@@ -545,6 +545,16 @@ ast_process (astmain_t *astmain, astprocstmt_t *astproc, astnode_t *astnode,
       break;
     }
 
+    case MKC_T_STMT_INSTALL:
+    case MKC_T_STMT_INSTALL_POST:
+    case MKC_T_STMT_INSTALL_PRE: {
+      value_t * val;
+
+      val = ast_get_value (astmain, astnode->stmt_val.vala);
+      procstmt_stmt_install (astmain->process, val, astnode->asttype);
+      break;
+    }
+
     case MKC_T_STMT_LIBRARY: {
       value_t   *valnm;
 

@@ -45,8 +45,10 @@ extern char const * const MKC_C_SUPPORTS_MM;
 
 extern char const * const MKC_C_PROG_AR;
 extern char const * const MKC_C_PROG_AR_ARGS;
+extern char const * const MKC_C_PROG_MKCCOPY;
 extern char const * const MKC_C_PROG_PKGCONFIG;
 extern char const * const MKC_C_PROG_PKGCONF;
+extern char const * const MKC_C_PROG_SUDO;
 extern char const * const MKC_C_PROG_WINDRES;
 
 extern char const * const MKC_C_MKC_CACHE_FN;

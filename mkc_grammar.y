@@ -155,6 +155,9 @@
 %token T_STMT_EXECUTABLE      ".executable"
 %token T_STMT_HARDLINK        ".hardlink"
 %token T_STMT_INCLUDE         ".include"
+%token T_STMT_INSTALL         ".install"
+%token T_STMT_INSTALL_POST    ".post_install"
+%token T_STMT_INSTALL_PRE     ".pre_install"
 %token T_STMT_LIBRARY         ".library"
 %token T_STMT_LOADCACHE       ".load_cache"
 %token T_STMT_MARK_VAR        ".mark"
@@ -270,7 +273,7 @@
 %type <astnode> stmt_chmod stmt_command
 %type <astnode> stmt_configure stmt_copy stmt_copy_match
 %type <astnode> stmt_build_file stmt_executable
-%type <astnode> stmt_hardlink
+%type <astnode> stmt_hardlink stmt_install stmt_install_post stmt_install_pre
 %type <astnode> stmt_library stmt_mark_var stmt_mkdir stmt_move stmt_object
 %type <astnode> stmt_print stmt_profile stmt_project stmt_remove stmt_rmdir
 %type <astnode> stmt_set stmt_symlink stmt_task stmt_win_icon
@@ -442,6 +445,18 @@ stmt[v]:
   | stmt_include
     {
       $v = NULL;
+    }
+  | stmt_install[a]
+    {
+      $v = $a;
+    }
+  | stmt_install_post[a]
+    {
+      $v = $a;
+    }
+  | stmt_install_pre[a]
+    {
+      $v = $a;
     }
   | stmt_library[a]
     {
@@ -1055,6 +1070,30 @@ stmt_include:
   | T_STMT_INCLUDE pathname[a] T_SEMICOLON
     {
       parse_process_include (&yyloc, parse, ast, NULL, $a, parsefn);
+    }
+  ;
+
+stmt_install[v]:
+    T_STMT_INSTALL T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, NULL, MKC_T_STMT_INSTALL,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_install_post[v]:
+    T_STMT_INSTALL_POST pathname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_INSTALL_POST,
+          yylloc.first_line, yylloc.first_column);
+    }
+  ;
+
+stmt_install_pre[v]:
+    T_STMT_INSTALL_PRE pathname[a] T_SEMICOLON
+    {
+      $v = ast_mk_stmt_val (ast, $a, MKC_T_STMT_INSTALL_PRE,
+          yylloc.first_line, yylloc.first_column);
     }
   ;
 
