@@ -9,6 +9,8 @@ line options.
   Clean the object and staging directories first.
 * --clean-cache
   Remove the cache for the project.
+* --distclean
+  Removes the _mkc_files_ directory if present.
 * --exit
   Exit after performing any clean operations.
 * --lib-method _method_

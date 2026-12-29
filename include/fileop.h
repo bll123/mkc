@@ -43,14 +43,9 @@ void fileop_normalize_path (char *path, size_t sz);
 const char * fileop_filename (const char *path);
 const char * fileop_extension (const char *path);
 void fileop_copy_permissions (const char *from, const char *target, mkc_error_t *mkcerr);
-
-#if _function_symlink || (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
+int fileop_readlink (const char *fn, char *buff, size_t bz);
 int fileop_symlink_create (const char *target, const char *linkpath);
-#endif /* _function_symlink*/
-
-#if _function_link || (MKC_BOOTSTRAP && ! MKC_BOOTSTRAP_WIN)
 int fileop_hardlink_create (const char *target, const char *linkpath);
-#endif  /* _function_link */
 
 bool fileop_is_directory (const char *fname);
 

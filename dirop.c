@@ -32,6 +32,7 @@
 #include "fileop.h"
 #include "mkc_nodiscard.h"
 #include "strutil.h"
+#include "tmppath.h"
 
 typedef struct mkc_dirhandle_t {
   DIR       * dh;
@@ -197,6 +198,7 @@ dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
   char            * fname;
   char            * temp = NULL;
   int             rc = MKC_OK;
+  tmppath_t       * tmppath;
 
   if (! fileop_exists (dirname)) {
     /* not an error */
@@ -214,9 +216,10 @@ dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
     return MKC_ERR_FAILURE;
   }
 
-  temp = malloc (MKC_PATH_MAX);
-  if (temp == NULL) {
-    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+  tmppath = tmppath_init (mkcerr, 1, "dirop-delete");
+
+  temp = tmppath_get (tmppath);
+  if (mkc_error_chk_err (mkcerr)) {
     return MKC_ERR_FAILURE;
   }
 
@@ -247,7 +250,7 @@ dirop_delete (const char *dirname, int flags, mkc_error_t *mkcerr)
   }
 
   dirop_close (dh);
-  free (temp);
+  tmppath_free (tmppath);
 
   /* in case the dir is actually a link... */
   fileop_file_delete (dirname);
@@ -391,7 +394,9 @@ dirop_copy (const char *fromdir, const char *todir, int flags,
   char            * fname;
   char            * ftemp = NULL;
   char            * ttemp = NULL;
+  char            * tbuff = NULL;
   int             rc = MKC_OK;
+  tmppath_t       * tmppath;
 
   if (! fileop_exists (fromdir)) {
     mkc_error_set (mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, fromdir);
@@ -420,15 +425,14 @@ dirop_copy (const char *fromdir, const char *todir, int flags,
     return MKC_ERR_FAILURE;
   }
 
-  ftemp = malloc (MKC_PATH_MAX);
-  if (ftemp == NULL) {
-    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
-    return MKC_ERR_FAILURE;
-  }
-
-  ttemp = malloc (MKC_PATH_MAX);
-  if (ttemp == NULL) {
-    mkc_error_set (mkcerr, MKC_ERR_OUT_OF_MEMORY, 0, NULL);
+  tmppath = tmppath_init (mkcerr, 3, "dirop-copy");
+  ftemp = tmppath_get (tmppath);
+  *ftemp = '\0';
+  ttemp = tmppath_get (tmppath);
+  *ttemp = '\0';
+  tbuff = tmppath_get (tmppath);
+  *tbuff = '\0';
+  if (mkc_error_chk_err (mkcerr)) {
     return MKC_ERR_FAILURE;
   }
 
@@ -447,7 +451,18 @@ dirop_copy (const char *fromdir, const char *todir, int flags,
     snprintf (ftemp, MKC_PATH_MAX, "%s/%s", fromdir, fname);
     snprintf (ttemp, MKC_PATH_MAX, "%s/%s", todir, fname);
 
-    if (fileop_is_directory (ftemp)) {
+    if (fileop_is_link (ftemp)) {
+      int     trc;
+
+      trc = fileop_readlink (ftemp, tbuff, MKC_PATH_MAX);
+      if (trc == 0) {
+        fileop_file_delete (ttemp);
+        trc = fileop_symlink_create (ttemp, tbuff);
+        if (trc != 0) {
+          mkc_error_set (mkcerr, MKC_ERR_FILE_WRITE_ERROR, errno, ttemp);
+        }
+      }
+    } else if (fileop_is_directory (ftemp)) {
       bool    new = false;
 
       if (! fileop_is_directory (ttemp)) {
@@ -463,6 +478,7 @@ dirop_copy (const char *fromdir, const char *todir, int flags,
         fileop_copy_permissions (ftemp, ttemp, mkcerr);
       }
     } else {
+      /* normal file */
       fileop_file_copy (ftemp, ttemp, mkcerr);
       fileop_copy_permissions (ftemp, ttemp, mkcerr);
     }
@@ -471,8 +487,7 @@ dirop_copy (const char *fromdir, const char *todir, int flags,
 
   dirop_close (idh);
   dirop_close (odh);
-  free (ftemp);
-  free (ttemp);
+  tmppath_free (tmppath);
 
   return rc;
 }

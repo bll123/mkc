@@ -45,7 +45,7 @@ void mkc_main_set_home (void);
 void mkc_main_set_prefix (void);
 void mkc_main_set_exec_path (argcopy_t *argcopy);
 static void mkc_main_print_version (mkc_option_t *mkcoptions);
-static void main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions, int argc, char * const * targv, mkc_error_t *mkcerr);
+static void main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions, int argc, char * const * targv, char *tbuff, size_t tbsz, mkc_error_t *mkcerr);
 
 int
 main (int argc, char *argv [])
@@ -130,16 +130,20 @@ main (int argc, char *argv [])
     int32_t     sz;
 
     carr = chararr_init (mkcerr);
-    while ((p = str_token (tbuff, " ", &tokstr)) != NULL) {
+    p = str_token (tbuff, " ", &tokstr);
+    while (p != NULL) {
       chararr_append (carr, p);
+      p = str_token (NULL, " ", &tokstr);
     }
     targv = chararr_get_arr (carr);
     sz = chararr_size (carr);
-    main_process_arguments (tasks, &mkcoptions, sz, (char * const *) targv, mkcerr);
+    main_process_arguments (tasks, &mkcoptions, sz, (char * const *) targv,
+        tbuff, MKC_PATH_MAX, mkcerr);
     chararr_free (carr);
   }
 
-  main_process_arguments (tasks, &mkcoptions, argcopy.nargc, argcopy.utf8argv, mkcerr);
+  main_process_arguments (tasks, &mkcoptions, argcopy.nargc, argcopy.utf8argv,
+      tbuff, MKC_PATH_MAX, mkcerr);
   if (mkc_error_chk_err (mkcerr)) {
     rc = mkc_cleanup (astmain, &argcopy, tasks, log, &mkcoptions, mkcerr);
     tmppath_free (tmppath);
@@ -348,7 +352,8 @@ mkc_main_print_version (mkc_option_t *mkcoptions)
 /* targv has to match what getopt_long expects */
 static void
 main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions,
-    int targc, char * const *targv, mkc_error_t *mkcerr)
+    int targc, char * const *targv, char *tbuff, size_t tbsz,
+    mkc_error_t *mkcerr)
 {
   int     c;
   int     option_index;
@@ -356,6 +361,7 @@ main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions,
   static struct option mkc_cli_opts [] = {
     { "clean",                no_argument,        NULL, 4   },
     { "clean-cache",          no_argument,        NULL, 1   },
+    { "distclean",            no_argument,        NULL, 15   },
     { "exit",                 no_argument,        NULL, 7   },
     { "sudo",                 no_argument,        NULL, 14  },
     { "lib-link-method",      required_argument,  NULL, 13  },
@@ -497,6 +503,14 @@ main_process_arguments (task_t *tasks, mkc_option_t *mkcoptions,
       }
       case 14: {
         mkcoptions->install_sudo = true;
+        break;
+      }
+      case 15: {
+        path_build (MKC_PATHBLD_MKCFILES, tbuff, tbsz, NULL, mkcerr);
+        if (fileop_is_directory (tbuff)) {
+          dirop_delete (tbuff, DIROP_ALL, mkcerr);
+        }
+        exit (0);
         break;
       }
       default: {

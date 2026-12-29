@@ -1,37 +1,58 @@
 # this code is in the public domain
 
-PROJECT=myproject
+# Set the project name.
+PROJECT =
+# MKC_FLAGS will be passed to all $(MKC) invocations.
+MKC_FLAGS =
+# If the project .mkc file does not have a 'clean' task,
+# edit r-distclean below.
+
+MAKEFLAGS += --no-print-directory
+MKC_BUILD_LOG=mkc-build-log.txt
 MKC=
+MAKEFILE = $(PROJECT).mk
 
-.PHONY all
-all: buildmkc setmkc project
+all:
+	$(MAKE) -f $(MAKEFILE) MKC=$${MKC} TARGET=project mkccheck
 
-.PHONY setmkc
-setmkc:
-	@if [ -d mkc ]; then \
-	  MKC=./mkc/mkc; \
-	fi
+.DEFAULT:
+	$(MAKE) -f $(MAKEFILE) MKC=$${MKC} TARGET=r-$@ mkccheck
 
-.PHONY project
-project: buildmkc
-        setmkc
-	$(MKC) $(PROJECT).mkc
+# macos does not handle a comment within the script correctly
+mkccheck:
+	@if [ "$(MKC)" = "" ]; then \
+	  MKC=`which mkc` ;  \
+	fi ; \
+	if [ "$${MKC}" = "" ]; then \
+	  MKC=./mkc/mkc ; \
+	  if [ ! -f $${MKC} ]; then \
+	    echo "-- Building mkc" ; \
+	    $(MAKE) -f $(MAKEFILE) MKC=$${MKC} buildmkc \
+	        > $(MKC_BUILD_LOG) 2>&1 ; \
+	  fi ; \
+	fi ; \
+	: echo "Using $${MKC}" ; \
+	$(MAKE) -f $(MAKEFILE) MKC=$${MKC} $(TARGET)
 
-.PHONY clean
-clean:
-        setmkc
-	$(MKC) --clean -exit
+project:
+	$(MKC) $(MKC_FLAGS) $(PROJECT).mkc
 
-.PHONY distclean
-distclean:
-        setmkc
-	$(MKC) --clean-cache --clean -exit
+r-clean:
+	$(MKC) $(MKC_FLAGS) --clean -exit $(PROJECT).mkc
 
-# if an mkc directory is present, build mkc first
+r-distclean:
+	# assumes that the project has a 'clean' task.
+	$(MKC) -t clean $(MKC_FLAGS) $(PROJECT).mkc
+	@-rm -f $(MKC_BUILD_LOG)
+	$(MKC) $(MKC_FLAGS) --distclean
+
+r-test:
+	$(MKC) $(MKC_FLAGS) -t test $(PROJECT).mkc
+
+r-install:
+	$(MKC) $(MKC_FLAGS) -t install $(PROJECT).mkc
 
 buildmkc:
 	@if [ -d mkc ]; then \
-	  cd mkc; \
-	  $(MAKE); \
-	  cd ..; \
+	  $(MAKE) -C mkc ; \
 	fi

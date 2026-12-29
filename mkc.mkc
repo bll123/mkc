@@ -37,6 +37,16 @@
 
 # cleaning
 
+.task clean {
+  .task clean_build;
+  .task clean_temporary_files;
+  .task clean_exit;
+}
+
+.task clean_build {
+  ;
+}
+
 .task clean_temporary_files {
   .command sh -c "find . -name '*.orig' -print | xargs rm -f";
   .command sh -c "find . -name '*~' -print | xargs rm -f";
@@ -44,6 +54,10 @@
   .command sh -c "rm -rf tests/data/*/mkc_files";
   .command sh -c "rm -f share/mkc/examples/*/ww";
   .command sh -c "rm -f tests/tmp/*";
+}
+
+.task clean_exit {
+  .exit 0 "clean";
 }
 
 # packaging
@@ -132,6 +146,9 @@
 }
 .check_function nanosleep {
   .header time.h;
+}
+.check_function readlink {
+  .header unistd.h;
 }
 .check_function realpath;
 .check_function setenv;

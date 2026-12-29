@@ -96,7 +96,6 @@ EXEEXT =
 
 # initial targets
 
-.PHONY: start
 start:
 	@$(MAKE) -f $(SRC_REL)$(MAKEFILE) \
 	    CFLAGS="$(CONF_CFLAGS)" \
@@ -105,7 +104,6 @@ start:
 	    MKC_PROFILE=$(CONF_MKC_PROFILE) \
 	    real-start
 
-.PHONY: sanitize
 sanitize:
 	@$(MAKE) -f $(SRC_REL)$(MAKEFILE) \
 	    CFLAGS="$(SAN_CFLAGS)" \
@@ -114,7 +112,6 @@ sanitize:
 	    MKC_PROFILE=$(SAN_MKC_PROFILE) \
 	    real-start
 
-.PHONY: debug
 debug:
 	@$(MAKE) -f $(SRC_REL)$(MAKEFILE) \
 	    CFLAGS="$(DBG_CFLAGS)" \
@@ -123,7 +120,6 @@ debug:
 	    MKC_PROFILE=$(DBG_MKC_PROFILE) \
 	    real-start
 
-.PHONY: real-start
 real-start:
 	@$(MAKE) -f $(SRC_REL)$(MAKEFILE) \
 	    CFLAGS="$(CFLAGS)" \
@@ -140,7 +136,6 @@ SHARE_INC_FILES = share/mkc/include/mkc_def.h share/mkc/include/mkc_compiler.h
 
 # bootstrap process
 
-# .PHONY: bootstrap-init
 bootstrap-init: $(BOOTSTRAP_TMPDIR) $(BOOTSTRAP_MKC_DIRS) $(SHARE_INC_FILES)
 	@:
 
@@ -198,7 +193,6 @@ $(MKC_TARGET): bootstrap-pass2
 	    WIN=$(WIN) \
 	    bootstrap-process
 
-.PHONY: bootstrap-process
 bootstrap-process:
 	@./$(MKC_EXEC) --timestamp \
 	    --profile $(MKC_PROFILE) $(MKC_DEBUG) $(MKC_MKC)
@@ -231,7 +225,6 @@ $(BOOTSTRAP_MKC_DIRS):
 	@test -d $(DIR_MKCF_TMP) || mkdir $(DIR_MKCF_TMP)
 	@touch $(BOOTSTRAP_MKC_DIRS)
 
-.PHONY: oscheck
 oscheck:
 	if [ `$(SRC_REL)utils/chkforwin.sh` = T ]; then \
 	  $(MAKE) -f $(SRC_REL)$(MAKEFILE) windows-$(TARGET) ; \
@@ -239,7 +232,6 @@ oscheck:
 	  $(MAKE) -f $(SRC_REL)$(MAKEFILE) other-$(TARGET) ; \
 	fi
 
-.PHONY: windows-bootstrap
 windows-bootstrap:
 	@$(MAKE) -f $(SRC_REL)$(MAKEFILE) \
 	    CFLAGS="$(CFLAGS) -m64 -mconsole \
@@ -249,7 +241,6 @@ windows-bootstrap:
 	    EXEEXT=".exe" \
 	    $(MKC_LOCAL)
 
-.PHONY: other-bootstrap
 other-bootstrap:
 	@$(MAKE) -f $(SRC_REL)$(MAKEFILE) $(MKC_LOCAL)
 

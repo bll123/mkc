@@ -9,12 +9,10 @@ INST_SHARE = $(PREFIX)/share/mkc
 
 CP = cp
 
-.PHONY: install
 install:
 	@if [ "$(PREFIX)" = "" ]; then echo "No prefix set"; exit 1; fi
 	$(MAKE) -f $(MAKEFILE) TARGET=$@ oscheck
 
-.PHONY: oscheck
 oscheck:
 	@if [ `./utils/chkforwin.sh` = T ]; then \
 	  $(MAKE) -f $(MAKEFILE) windows-$(TARGET) ; \
@@ -22,15 +20,12 @@ oscheck:
 	  $(MAKE) -f $(MAKEFILE) other-$(TARGET) ; \
 	fi
 
-.PHONY: windows-install
 windows-install:
 	$(MAKE) -f $(MAKEFILE) EXEEXT=".exe" real-$(TARGET)
 
-.PHONY: other-install
 other-install:
 	$(MAKE) -f $(MAKEFILE) EXEEXT="" real-$(TARGET)
 
-.PHONY: real-install
 real-install:
 	test -d $(INST_BIN) || mkdir -p $(INST_BIN)
 	test -d $(INST_SHARE) || mkdir -p $(INST_SHARE)

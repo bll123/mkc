@@ -21,7 +21,7 @@ using the first form.
 If a task is added to the task list, but it is never executed, an
 error is generated when _mkc_ finishes processing the .mkc file.
 
-##### Examples
+##### Example 1
 
     .project mkctest {
       .version '1.0';
@@ -47,6 +47,27 @@ error is generated when _mkc_ finishes processing the .mkc file.
 
     .task b {
       .print 'task b';
+    }
+
+##### Example 2
+
+    .task clean {
+      .task clean_temporary_files;
+      # The .exit statement would not work as expected.
+      # 'clean_temporary_files' is added to the task list, but it
+      #   has not been run yet, and the .exit statement would exit without
+      #   cleaning anything.
+      .exit 0 "clean";
+      # Instead, do:
+      .task clean_exit;
+    }
+
+    .task clean_temporary_files {
+      .command sh -c "rm -f *~";
+    }
+
+    .task clean_exit {
+      .exit 0 "clean";
     }
 
 [Wiki Home](Home)

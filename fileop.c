@@ -85,6 +85,7 @@ fileop_exists (const char *fname)
   {
     struct stat statbuf;
 
+    memset (&statbuf, '\0', sizeof (struct stat));
     rc = stat (fname, &statbuf);
   }
 #endif
@@ -131,6 +132,7 @@ fileop_modtime (const char *fname)
     int rc;
     struct stat statbuf;
 
+    memset (&statbuf, '\0', sizeof (struct stat));
     rc = stat (fname, &statbuf);
     if (rc != 0) {
       return tm;
@@ -175,6 +177,7 @@ fileop_perms (const char *fname)
     int rc;
     struct stat statbuf;
 
+    memset (&statbuf, '\0', sizeof (struct stat));
     rc = stat (fname, &statbuf);
     if (rc == 0) {
       mode = statbuf.st_mode;
@@ -210,6 +213,7 @@ fileop_size (const char *fname)
     int rc;
     struct stat statbuf;
 
+    memset (&statbuf, '\0', sizeof (struct stat));
     rc = stat (fname, &statbuf);
     if (rc == 0) {
       sz = statbuf.st_size;
@@ -226,21 +230,17 @@ fileop_is_link (const char *fname MKC_UNUSED_ARG)
   int   rc = -1;
   bool  brc = false;
 
-#if _function_symlink
+#if defined (S_IFLNK)
   {
     struct stat   statbuf;
 
     memset (&statbuf, '\0', sizeof (struct stat));
-    rc = stat (fname, &statbuf);
-    if (rc == 0 && (statbuf.st_mode & S_IFMT) != S_IFLNK) {
-      rc = -1;
+    rc = lstat (fname, &statbuf);
+    if (rc == 0 && (statbuf.st_mode & S_IFMT) == S_IFLNK) {
+      brc = true;
     }
   }
 #endif
-  /* had some trouble with the optimizer, so spell out the values */
-  if (rc == 0) {
-    brc = true;
-  }
 
   return brc;
 }
@@ -618,29 +618,45 @@ fileop_copy_permissions (const char *from, const char *target,
   }
 }
 
-#if _function_symlink
+int
+fileop_readlink (const char *fn, char *buff, size_t bsz)
+{
+  int       rc = 1;
+
+#if _function_readlink
+  {
+    ssize_t   retsz;
+
+    retsz = readlink (fn, buff, bsz);
+    if (retsz >= 0) {
+      rc = 0;
+      buff [retsz] = '\0';
+    }
+  }
+#endif
+  return rc;
+}
 
 /* 'path' is the target path */
 /* 'name' is the name/path the target points to */
 int
 fileop_symlink_create (const char *path, const char *name)
 {
-  int rc;
+  int rc = 1;
 
+#if _function_symlink
   rc = symlink (name, path);
+#endif
   return rc;
 }
-
-#endif /* lib_symlink */
-
-#if _function_link
 
 /* 'path' is the target path */
 /* 'name' is name the link points to */
 int
 fileop_hardlink_create (const char *path, const char *name)
 {
-  int   rc;
+  int   rc = 1;
+#if _function_link
   char  srcpath [MKC_PATH_MAX];
   char  * p = srcpath;
   char  * tp;
@@ -655,10 +671,9 @@ fileop_hardlink_create (const char *path, const char *name)
   }
   p = stpecpy (p, srcpath + MKC_PATH_MAX, name);
   rc = link (srcpath, path);
+#endif
   return rc;
 }
-
-#endif /* lib_symlink */
 
 /* directory operations */
 
@@ -699,4 +714,3 @@ fileop_is_directory (const char *fname)
 
   return brc;
 }
-
