@@ -41,6 +41,7 @@
 #include "mkc_option.h"
 #include "mkc_regex.h"
 #include "mkc_util.h"
+#include "os_process.h"
 #include "pathutil.h"
 #include "procstmt.h"
 #include "scopedvar.h"
@@ -244,6 +245,7 @@ static void procstmt_configure_auto (procstmt_t *process, const char *autooutnm,
 static value_t * procstmt_chk_cache (procstmt_t *process, const char *disp, const char *nm);
 static void procstmt_get_path (procstmt_t *process);
 static void procstmt_find_executables (procstmt_t *process);
+static void procstmt_find_mkccopy (procstmt_t *process);
 
 static mkc_user_regex_t *procstmt_user_regex_init (procstmt_t *process, const char *pattern);
 static void procstmt_user_regex_free (void *turx);
@@ -413,6 +415,7 @@ procstmt_init (scopedvar_t *sv,
 
   procstmt_get_path (process);
   procstmt_find_executables (process);
+  procstmt_find_mkccopy (process);
   check_getconf (process->check);
 
   {
@@ -1504,6 +1507,7 @@ procstmt_stmt_autobuild (procstmt_t *process)
   process->attr.printerrors = true;
 
   target_build (process->target, blist);
+  procstmt_find_mkccopy (process);
 
   procstmt_attr_clear (process);
   list_free (blist);
@@ -1531,6 +1535,7 @@ procstmt_stmt_build (procstmt_t *process, value_t *vallist)
   process->attr.printerrors = true;
 
   target_build (process->target, blist);
+  procstmt_find_mkccopy (process);
 
   list_free (blist);
   procstmt_attr_clear (process);
@@ -2035,6 +2040,11 @@ procstmt_stmt_install (procstmt_t *process, value_t *valpath,
   char        * p;
   const char  * dest;
   value_t     * tvalue;
+  const char  ** targv;
+  int         rc;
+  char        * rbuff;
+  size_t      retsz;
+  size_t      rsz = MKC_SMALL_BUFF_SZ;
 
   prefix = tmppath_get (process->tmppath);
 
@@ -2076,7 +2086,8 @@ procstmt_stmt_install (procstmt_t *process, value_t *valpath,
 
   if (asttype == MKC_T_STMT_INSTALL_POST ||
       asttype == MKC_T_STMT_INSTALL_PRE) {
-    /* pre/post-install.sh project stage-dir-with-pfx dest-dir */
+    /* pre/post-install.sh <project> <stage-dir-with-pfx> <dest-dir> */
+
     sv_value_get_str (process->sv, valpath, path, MKC_PATH_MAX);
     if (! fileop_exists (path)) {
       mkc_error_set (process->mkcerr, MKC_ERR_FILE_NOT_FOUND, 0, path);
@@ -2096,6 +2107,7 @@ procstmt_stmt_install (procstmt_t *process, value_t *valpath,
   }
 
   if (asttype == MKC_T_STMT_INSTALL) {
+    /* mkc-copy <stage-dir>/<top-level> <dest-dir> */
     tvalue = sv_get_value (process->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_MKCCOPY, NULL);
     sv_value_get_str (process->sv, tvalue, path, MKC_PATH_MAX);
     chararr_append (cmd, path);
@@ -2109,9 +2121,21 @@ procstmt_stmt_install (procstmt_t *process, value_t *valpath,
   }
 
   chararr_append (cmd, NULL);
-chararr_dump (cmd, "install-cmd");
+  targv = chararr_get_arr (cmd);
+  mkc_message_chararr (MKC_V_COMMANDS, NULL, cmd);
 
+  rbuff = malloc (rsz);
+  *rbuff = '\0';
+
+  rc = os_process_pipe (targv,
+      OS_PROC_WAIT | OS_PROC_NOWINDOW, rbuff, rsz, &retsz);
+  if (rc != 0 || retsz > 0) {
+    fprintf (stderr, "%s", rbuff);
+  }
+
+  free (rbuff);
   chararr_free (cmd);
+  tmppath_release (process->tmppath, prefix);
   tmppath_release (process->tmppath, path);
   tmppath_release (process->tmppath, destpath);
   return;
@@ -2415,7 +2439,6 @@ procstmt_stmt_loadcache_post (procstmt_t *process)
     procstmt_set_defaults (process);
     procstmt_initial_checks (process);
     procstmt_get_path (process);
-    procstmt_find_executables (process);
     check_getconf (process->check);
 
     path_build (MKC_PATHBLD_LOG_NAME, tbuff, MKC_PATH_MAX, NULL, process->mkcerr);
@@ -2429,6 +2452,7 @@ procstmt_stmt_loadcache_post (procstmt_t *process)
     mkc_message (MKC_V_BASIC, "-- rebuild required\n");
     mkc_log (process->log, MKC_LOG_GENERAL, "-- rebuild required\n");
     process->reset_build = true;
+    procstmt_get_path (process);
   }
 
   /* set various internal variables from the cache */
@@ -4956,20 +4980,48 @@ procstmt_find_executables (procstmt_t *process)
     }
   }
 
+  tmppath_release (process->tmppath, testpath);
+  tmppath_release (process->tmppath, chkpath);
+}
+
+static void
+procstmt_find_mkccopy (procstmt_t *process)
+{
+  char            * testpath = NULL;
+  char            * chkpath = NULL;
+  bool            recheck = false;
+  value_t         * valpath;
+
+  testpath = tmppath_get (process->tmppath);
+  *testpath = '\0';
+  chkpath = tmppath_get (process->tmppath);
+  *chkpath = '\0';
+
   /* mkc-copy is a special case. */
   /* If it is not in the path, locate the executable in either */
   /*    the exec-path directory, or within the staging directory */
   valpath = sv_get_value (process->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_MKCCOPY, NULL);
   if (valpath == NULL) {
-    path_build (MKC_PATHBLD_EXEC_PATH, chkpath, MKC_PATH_MAX, "mkc-copy", process->mkcerr);
+    recheck = true;
+  } else {
+    sv_value_get_str (process->sv, valpath, testpath, MKC_PATH_MAX);
+    if (! fileop_exists (testpath)) {
+      recheck = true;
+    }
+  }
+
+  if (recheck) {
+    path_build (MKC_PATHBLD_EXEC_PATH, chkpath, MKC_PATH_MAX,
+        MKC_C_PROG_MKCCOPY, process->mkcerr);
     if (! fileop_exists (chkpath)) {
-      path_build (MKC_PATHBLD_STAGE_BIN, chkpath, MKC_PATH_MAX, "mkc-copy", process->mkcerr);
+      path_build (MKC_PATHBLD_STAGE_BIN, chkpath, MKC_PATH_MAX,
+          MKC_C_PROG_MKCCOPY, process->mkcerr);
       if (! fileop_exists (chkpath)) {
         *chkpath = '\0';
       }
     }
     if (*chkpath) {
-      sv_set_str (process->sv, SV_T_PROGRAM_PATHS, "mkc-copy",
+      sv_set_str (process->sv, SV_T_PROGRAM_PATHS, MKC_C_PROG_MKCCOPY,
           NULL, chkpath, MKC_VCTXT_RESET);
     }
   }
