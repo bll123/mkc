@@ -302,7 +302,6 @@ dirop_basic_list (const char *dirname, mkc_error_t *mkcerr)
     }
 
     list_set (filelist, &fname);
-    free (fname);
   }
   dirop_close (dh);
 

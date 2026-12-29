@@ -1376,7 +1376,7 @@ target_get_timestamp (target_t *target, const char *tgtnm)
     } else {
       tvalue = sv_get_value (target->sv, SV_T_BUILD_DATA, tgtnm, MKC_C_BVAR_PATH);
       if (tvalue == NULL) {
-        mkc_error_set (target->mkcerr, MKC_ERR_FATAL_ERROR, 0, tgtnm);
+//        mkc_error_set (target->mkcerr, MKC_ERR_FATAL_ERROR, 0, tgtnm);
         tmppath_release (target->tmppath, path);
         return 0;
       }

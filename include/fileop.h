@@ -7,8 +7,9 @@
 
 #include <stdio.h>
 #include <stddef.h>
+#include <stdbool.h>
 #include <stdint.h>
-#include <time.h>
+#include <sys/stat.h>
 
 #include "mkc_error.h"
 #include "mkc_nodiscard.h"
